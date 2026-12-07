@@ -22,7 +22,7 @@
   href={linkHref(href)}
   class="text-primary decoration-primary/40 underline-offset-2 hover:underline"
 >{@render children()}</a>{/if}{/snippet}
-{#snippet noteNode(node: Extract<Inline, { kind: "note" }>)}{#if note}{@render note(node)}{:else}<BibleFootnote note={node} label={footnoteLabel} />{/if}{/snippet}
+{#snippet noteNode(node: Extract<Inline, { kind: "note" }>)}{#if note}{@render note(node)}{:else}<BibleFootnote note={node} label={footnoteLabel} options={{ links, linkHref, link, footnoteLabel }} />{/if}{/snippet}
 {#snippet inlines(nodes: readonly (Inline | DecoratedInline<T>)[], red = false)}{#each nodes as node}{#if node.kind === "text"}{@const annotations = "annotations" in node ? node.annotations : []}{#if annotations.length}{#snippet run()}{@render textNode(node.text, red)}{/snippet}{#if mark}{@render mark(annotations, run)}{:else}{@render defaultMark(annotations, run)}{/if}{:else}{@render textNode(node.text, red)}{/if}{:else if node.kind === "wj"}{@render inlines(node.children, true)}{:else if node.kind === "em"}<em>{@render inlines(node.children, red)}</em>{:else if node.kind === "char"}<span data-char={node.marker}>{@render inlines(node.children, red)}</span>{:else if node.kind === "break"}<br />{:else if node.kind === "note"}{@render noteNode(node)}{:else}{#snippet children()}{@render inlines(node.children, red)}{/snippet}{@render linkNode(node.href, children)}{/if}{/each}{/snippet}
 {@render inlines(content, red)}
 

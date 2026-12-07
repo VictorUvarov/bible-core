@@ -43,7 +43,12 @@ export type BibleInlinesProps<T extends BibleHighlight = BibleHighlight> = Inlin
   red?: boolean;
 };
 
-export type BibleFootnoteProps = { note: BibleNote; label?: string };
+/** Note content is unannotated; custom note renderers are not forwarded recursively. */
+export type BibleFootnoteProps = {
+  note: BibleNote;
+  label?: string;
+  options?: Pick<InlineOptions, "links" | "linkHref" | "link" | "footnoteLabel">;
+};
 export type BibleTextProps<T extends BibleHighlight = BibleHighlight> =
   HTMLAttributes<HTMLElement> &
     InlineOptions<T> & {
