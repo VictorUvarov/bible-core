@@ -1,11 +1,12 @@
 import { fromUsj } from "@bible-atlas/bible-core/adapters/usj";
-import { verseText, type Passage } from "@bible-atlas/bible-core/passage";
-import { Window, type Element, type HTMLElement } from "happy-dom";
+import { verseText } from "@bible-atlas/bible-core/passage";
+import { Window, type HTMLElement } from "happy-dom";
 import { render } from "svelte/server";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import BibleFootnote from "./bible-footnote.svelte";
 import BibleInlines from "./bible-inlines.svelte";
 import BibleText from "./bible-text.svelte";
+import { expectVerseOffsets, selectionText } from "./test-helpers.js";
 import type { BibleHighlight, BibleTextProps } from "./types.js";
 
 function fixture() {
@@ -107,48 +108,6 @@ function parse(html: string) {
 afterEach(async () => {
   await Promise.all(windows.splice(0).map((window) => window.happyDOM.close()));
 });
-
-// Walk text nodes like selection consumers. Only verse-number anchors are excluded:
-// any whitespace or footnote text leaking into a verse must fail the invariant.
-function selectionText(element: Element): string {
-  const walker = element.ownerDocument.createTreeWalker(
-    element,
-    element.ownerDocument.defaultView!.NodeFilter.SHOW_TEXT,
-  );
-
-  let text = "";
-  let node = walker.nextNode();
-
-  while (node) {
-    if (!node.parentElement?.closest("a[data-verse-number]")) text += node.textContent;
-    node = walker.nextNode();
-  }
-
-  return text;
-}
-
-function expectVerseOffsets(
-  root: { querySelectorAll(selectors: string): Iterable<Element> },
-  passage: Passage,
-  verses: readonly number[] = [11, 13, 14, 15],
-): void {
-  for (const verse of verses) {
-    const expected = verseText(passage, verse);
-    const segments = [...root.querySelectorAll(`[data-verse="${verse}"]`)];
-    expect(segments.length).toBeGreaterThan(0);
-    let offset = 0;
-
-    for (const span of segments) {
-      const text = selectionText(span);
-      expect(Number(span.getAttribute("data-offset"))).toBe(offset);
-      expect(text).toBe(expected.slice(offset, offset + text.length));
-      offset += text.length;
-    }
-
-    expect(segments.map(selectionText).join("")).toBe(expected);
-    expect(offset).toBe(expected.length);
-  }
-}
 
 function renderPassage(options: Partial<BibleTextProps<BibleHighlight>> = {}) {
   const data = fixture();

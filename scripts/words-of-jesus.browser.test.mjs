@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { createServer } from "node:net";
 import { readFile } from "node:fs/promises";
-import { after, test } from "node:test";
-import { chromium } from "playwright";
+import { test } from "node:test";
+import {
+  killApps,
+  launchBrowser,
+  startApp,
+  WJ_SELECTION_EXCLUDED,
+  PAGE_TIMEOUT_MS,
+  TEST_TIMEOUT_MS,
+} from "./browser-test-helpers.mjs";
 
-const SERVER_READY_ATTEMPTS = 100;
-const SERVER_READY_DELAY_MS = 100;
-const SERVER_PROBE_TIMEOUT_MS = 1000;
-const PAGE_TIMEOUT_MS = 15_000;
-const TEST_TIMEOUT_MS = 120_000;
 const DEFAULT_WJ_COLOR = "oklch(0.55 0.2 27)";
 const HOST_TEXT_COLOR = "rgb(12, 34, 56)";
 const HOST_RED = "rgb(185, 28, 28)"; // #b91c1c in the docs example
@@ -19,110 +19,6 @@ const FRAMEWORKS = [
   { dir: "ui-react", packageName: "@bible-atlas/ui-react", cssFromRegistryJson: true },
   { dir: "ui-svelte", packageName: "@bible-atlas/ui-svelte", cssFromRegistryJson: false },
 ];
-
-const children = new Set();
-let browser;
-
-function killApps() {
-  for (const child of children) {
-    if (!child.pid) continue;
-
-    try {
-      // pnpm and Vite both spawn descendants. Kill their entire process group,
-      // even if the pnpm parent has already exited.
-      process.kill(-child.pid, "SIGKILL");
-    } catch (error) {
-      if (error.code !== "ESRCH") throw error;
-    }
-  }
-
-  children.clear();
-}
-
-after(async () => {
-  killApps();
-  await browser?.close();
-});
-
-for (const signal of ["SIGINT", "SIGTERM"]) {
-  process.once(signal, () => {
-    killApps();
-    if (browser) browser.close().finally(() => process.exit(1));
-    else process.exit(1);
-  });
-}
-
-async function freePort() {
-  const server = createServer();
-
-  await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", resolve);
-  });
-
-  const { port } = server.address();
-
-  await new Promise((resolve, reject) =>
-    server.close((error) => (error ? reject(error) : resolve())),
-  );
-
-  return port;
-}
-
-async function startApp(packageName) {
-  const port = await freePort();
-  const url = `http://127.0.0.1:${port}`;
-
-  const child = spawn(
-    "pnpm",
-    [
-      "--filter",
-      packageName,
-      "run",
-      "dev",
-      "--host",
-      "127.0.0.1",
-      "--port",
-      String(port),
-      "--strictPort",
-    ],
-    { stdio: "pipe", detached: true },
-  );
-
-  children.add(child);
-  let spawnError;
-
-  child.on("error", (error) => {
-    spawnError = error;
-  });
-
-  let output = "";
-
-  child.stdout.on("data", (data) => {
-    output += data;
-  });
-
-  child.stderr.on("data", (data) => {
-    output += data;
-  });
-
-  for (let attempt = 0; attempt < SERVER_READY_ATTEMPTS; attempt++) {
-    if (spawnError) throw spawnError;
-    if (child.exitCode !== null || child.signalCode !== null)
-      throw new Error(`App exited: ${output}`);
-
-    try {
-      if ((await fetch(url, { signal: AbortSignal.timeout(SERVER_PROBE_TIMEOUT_MS) })).ok)
-        return url;
-    } catch {
-      /* not listening yet; retry */
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, SERVER_READY_DELAY_MS));
-  }
-
-  throw new Error(`App did not start: ${output}`);
-}
 
 function cssBlockAfter(markdown, marker, source) {
   const section = markdown.split(marker)[1];
@@ -205,7 +101,7 @@ async function replaceDemoWjRule(page, css) {
 
 async function recordColorModes(page, hostStylesheet) {
   return page.evaluate(
-    ({ hostStylesheet, articleSelector, defaultColor, hostTextColor }) => {
+    ({ hostStylesheet, articleSelector, defaultColor, hostTextColor, excluded }) => {
       const article = document.querySelector(articleSelector);
       const wj = article.querySelector(".wj");
       article.style.color = hostTextColor;
@@ -215,8 +111,6 @@ async function recordColorModes(page, hostStylesheet) {
         segments: [...article.querySelectorAll("[data-verse]")].map((span) => {
           const walker = document.createTreeWalker(span, NodeFilter.SHOW_TEXT);
           const textNodes = [];
-          // Mirrors selectionText in packages/ui-react/src/registry/bible-text/test-helpers.tsx.
-          const excluded = "a[data-verse-number], button[data-slot=popover-trigger]";
 
           while (walker.nextNode()) {
             if (!walker.currentNode.parentElement?.closest(excluded))
@@ -263,6 +157,7 @@ async function recordColorModes(page, hostStylesheet) {
       articleSelector: ARTICLE_SELECTOR,
       defaultColor: DEFAULT_WJ_COLOR,
       hostTextColor: HOST_TEXT_COLOR,
+      excluded: WJ_SELECTION_EXCLUDED,
     },
   );
 }
@@ -284,10 +179,7 @@ test(
   "registry styles preserve color, markup and offsets in Chromium",
   { timeout: TEST_TIMEOUT_MS },
   async (t) => {
-    browser = await chromium.launch({
-      headless: true,
-      executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
-    });
+    const browser = await launchBrowser();
 
     for (const framework of FRAMEWORKS) {
       await t.test(framework.packageName, async () => {

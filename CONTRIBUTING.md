@@ -93,7 +93,7 @@ pnpm run lint
 pnpm test
 ```
 
-`pnpm run test:browser` checks registry words-of-Jesus colors in real Chromium. `pnpm test` includes this test.
+`pnpm run test:browser` checks registry words-of-Jesus colors in real Chromium and real footnote popovers in both demo apps for pointer, Enter/Space, Escape, focus return, and portal placement, while verse text and offsets remain unchanged. `pnpm test` includes this test.
 
 For changes to exports, build output, packaging, or release scripts, also run:
 
