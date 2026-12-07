@@ -264,8 +264,73 @@ it("exposes typed translation details", () => {
   });
 
   const source = fixture();
+
+  const translation = {
+    ...source.translation,
+    name: "Sample translation",
+    extra: { retained: true },
+  };
+
+  const output = fromFreeUseBible({ ...source, translation });
+
+  expect(output.translation).toEqual({
+    id: "sample",
+    name: "Sample translation",
+    language: "ara",
+    direction: "rtl",
+  });
+
+  expect(output.metadata?.translation).toEqual(translation);
+
   source.translation = { ...source.translation, id: 7 } as never;
   expect(fromFreeUseBible(source).translation).toBeUndefined();
+});
+
+it("wraps words of Jesus in a descriptive span", () => {
+  const source = fixture();
+
+  const chapter = {
+    ...source.chapter,
+    content: [
+      {
+        type: "verse",
+        number: 1,
+        content: [{ text: "Title", descriptive: true, wordsOfJesus: true }],
+      },
+    ],
+  };
+
+  expect(fromFreeUseBible({ ...source, chapter }).blocks).toEqual([
+    {
+      kind: "para",
+      verses: [
+        {
+          verse: 1,
+          start: true,
+          content: [
+            {
+              kind: "char",
+              marker: "d",
+              children: [{ kind: "wj", children: [{ kind: "text", text: "Title" }] }],
+            },
+          ],
+        },
+      ],
+    },
+  ]);
+});
+
+it("rejects a string descriptive flag at its source field", () => {
+  const source = fixture();
+
+  const chapter = {
+    ...source.chapter,
+    content: [{ type: "verse", number: 1, content: [{ text: "Title", descriptive: "yes" }] }],
+  };
+
+  expect(() => fromFreeUseBible({ ...source, chapter })).toThrowError(
+    new SourceError("Expected a boolean", "$.chapter.content[0].content[0].descriptive"),
+  );
 });
 
 it.each([
@@ -276,6 +341,9 @@ it.each([
   [["end", { noteId: 0 }], "end"],
   [[{ noteId: 0 }, "start"], "start"],
   [["line", { noteId: 0 }, { text: "next", poem: 1 }], "linenext"],
+  [["only\t", { noteId: 0 }, "Son"], "only\tSon"],
+  [["only", { noteId: 0 }, { text: "\nSon" }], "only\nSon"],
+  [["only", { noteId: 0 }, ""], "only"],
 ])("restores the space a footnote marker replaces in %j", (content, text) => {
   const source = fixture();
   source.chapter.content = [{ type: "verse", number: 1, content }] as never;
