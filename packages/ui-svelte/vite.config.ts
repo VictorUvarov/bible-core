@@ -5,6 +5,7 @@ import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   // happy-dom files need Svelte's client entry; node SSR tests keep server resolution.
+  // Gated on VITEST because this list replaces Vite's default client conditions for dev and build.
   ...(process.env.VITEST
     ? { environments: { client: { resolve: { conditions: ["browser"] } } } }
     : {}),

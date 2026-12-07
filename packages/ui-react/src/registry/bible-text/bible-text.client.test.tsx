@@ -57,8 +57,8 @@ describe("client rendering", () => {
 
     const snapshot = () =>
       [...host.querySelectorAll("[data-verse]")].map((node) => ({
-        verse: node.getAttribute("data-verse"),
-        offset: node.getAttribute("data-offset"),
+        verse: Number(node.getAttribute("data-verse")),
+        offset: Number(node.getAttribute("data-offset")),
         text: selectionText(node),
       }));
 
