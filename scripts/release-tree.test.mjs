@@ -1,0 +1,73 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+import { coreName, createReleaseTree, releaseManifest } from "./release-tree.mjs";
+
+test("unknown package exits nonzero without leaving a release", () => {
+  const temp = mkdtempSync(join(tmpdir(), "release-invalid-"));
+  try {
+    const out = join(temp, "release");
+    const result = spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL("./release-tree.mjs", import.meta.url)), "unknown", "--out", out],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Unknown or unsupported package/);
+    assert.equal(existsSync(out), false);
+    assert.deepEqual(readdirSync(temp), []);
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+});
+
+for (const field of ["dependencies", "peerDependencies", "optionalDependencies"]) {
+  test(`${field} rejects workspace protocols before producing any output`, () => {
+    const temp = mkdtempSync(join(tmpdir(), "release-workspace-"));
+    try {
+      const packageDir = join(temp, "packages/bible-core");
+      mkdirSync(packageDir, { recursive: true });
+      writeFileSync(
+        join(packageDir, "package.json"),
+        JSON.stringify({ name: coreName, [field]: { sibling: "workspace:*" } }),
+      );
+      assert.throws(
+        () => createReleaseTree(coreName, join(temp, "release"), temp),
+        new RegExp(`Unsupported ${field}`),
+      );
+      assert.equal(existsSync(join(temp, "release")), false);
+      assert.deepEqual(readdirSync(temp), ["packages"]);
+    } finally {
+      rmSync(temp, { recursive: true, force: true });
+    }
+  });
+}
+
+test("release metadata preserves consumer fields and removes all scripts and dev dependencies", () => {
+  const manifest = {
+    name: coreName,
+    dependencies: { external: "^1.0.0" },
+    scripts: { prepare: "build", preinstall: "build", test: "test" },
+    devDependencies: { typescript: "*" },
+  };
+  assert.deepEqual(releaseManifest(manifest), {
+    name: coreName,
+    dependencies: { external: "^1.0.0" },
+  });
+  assert.ok(manifest.scripts.prepare);
+});
+
+test("an existing output is preserved", () => {
+  const temp = mkdtempSync(join(tmpdir(), "release-existing-"));
+  try {
+    writeFileSync(join(temp, "keep"), "keep");
+    assert.throws(() => createReleaseTree(coreName, temp), /already exists/);
+    assert.deepEqual(readdirSync(temp), ["keep"]);
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+});

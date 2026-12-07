@@ -1,50 +1,19 @@
 {
-  "name": "@bible-atlas/bible-core",
-  "version": "0.1.0",
+  "name": "bible-core-workspace",
   "private": true,
-  "description": "Bible book metadata, references, passage models, and source adapters",
-  "files": [
-    "dist",
-    "docs",
-    "README.md"
-  ],
   "type": "module",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    },
-    "./books": {
-      "types": "./dist/books.d.ts",
-      "default": "./dist/books.js"
-    },
-    "./refs": {
-      "types": "./dist/refs.d.ts",
-      "default": "./dist/refs.js"
-    },
-    "./passage": {
-      "types": "./dist/passage.d.ts",
-      "default": "./dist/passage.js"
-    },
-    "./adapters/usj": {
-      "types": "./dist/adapters/usj.d.ts",
-      "default": "./dist/adapters/usj.js"
-    },
-    "./adapters/free-use-bible": {
-      "types": "./dist/adapters/freeUseBible.d.ts",
-      "default": "./dist/adapters/freeUseBible.js"
-    }
-  },
   "scripts": {
-    "build": "node scripts/clean.mjs && tsc -p tsconfig.build.json && node scripts/rewrite-declarations.mjs",
-    "prepare": "pnpm run build",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "pnpm -r run build",
+    "typecheck": "pnpm -r run typecheck",
     "format": "vp fmt",
     "format:check": "vp fmt --check",
     "lint": "vp lint --deny-warnings",
-    "test": "vp test --run",
-    "test:pack": "node scripts/test-packed.mjs",
-    "fallow": "fallow"
+    "test": "pnpm -r run test && pnpm run test:release",
+    "test:pack": "pnpm -r run test:pack",
+    "fallow": "fallow",
+    "release:tree": "node scripts/release-tree.mjs",
+    "test:release": "node --test scripts/release-tree.test.mjs",
+    "test:git": "node packages/bible-core/scripts/test-git.mjs"
   },
   "devDependencies": {
     "fallow": "3.42.0",

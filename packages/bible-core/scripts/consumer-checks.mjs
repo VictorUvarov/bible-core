@@ -1,55 +1,32 @@
 import { execFileSync } from "node:child_process";
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const packageDir = fileURLToPath(new URL("..", import.meta.url));
+const packageName = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8")).name;
 
-const temp = mkdtempSync(join(tmpdir(), "bible-core-consumer-"));
-const stale = join(packageDir, "dist/__stale_pack_test__.js");
-
-try {
-  mkdirSync(join(packageDir, "dist"), { recursive: true });
-  writeFileSync(stale, "export const stale = true;\n");
-  execFileSync("pnpm", ["build"], { cwd: packageDir, stdio: "inherit" });
-  if (existsSync(stale)) throw new Error("Build retained a stale output file");
-  execFileSync("pnpm", ["pack", "--pack-destination", temp], { cwd: packageDir, stdio: "inherit" });
-  const archive = readdirSync(temp).find((name) => name.endsWith(".tgz"));
-  if (!archive) throw new Error("Package archive was not created");
-  const consumer = join(temp, "consumer");
-  mkdirSync(consumer);
-  writeFileSync(join(consumer, "package.json"), JSON.stringify({ private: true, type: "module" }));
+export function verifyConsumer(consumer) {
+  const installedDir = join(consumer, "node_modules", packageName);
   copyFileSync(
     join(packageDir, "src/adapters/__fixtures__/free-use-bible.json"),
     join(consumer, "chapter.json"),
   );
-  execFileSync(
-    "pnpm",
-    [
-      "add",
-      join(temp, archive),
-      "--offline",
-      "--ignore-scripts",
-      "--store-dir",
-      join(temp, "store"),
-    ],
-    { cwd: consumer, stdio: "inherit" },
-  );
-
   const entries = ["", "/books", "/refs", "/passage", "/adapters/usj", "/adapters/free-use-bible"];
   const imports = entries
-    .map((entry, i) => `import * as entry${i} from "@bible-atlas/bible-core${entry}";`)
+    .map((entry, i) => `import * as entry${i} from "${packageName}${entry}";`)
     .join("\n");
+  verifyRuntime(consumer, imports);
+  verifyTypes(consumer, imports, entries);
+  const installed = JSON.parse(readFileSync(join(installedDir, "package.json"), "utf8"));
+  if (Object.keys(installed.exports).length !== entries.length)
+    throw new Error("Update packed consumer coverage for the public exports");
+  const notice = readFileSync(join(installedDir, "docs/NOTICE.md"), "utf8");
+  if (notice !== readFileSync(join(packageDir, "docs/NOTICE.md"), "utf8"))
+    throw new Error("Installed notice differs");
+}
+
+function verifyRuntime(consumer, imports) {
   const assertion = `
     if (entry0.resolveBook !== entry1.resolveBook || entry0.fromFreeUseBible !== entry5.fromFreeUseBible) throw new Error("Root exports differ");
     if (entry1.resolveBook("JHN")?.osis !== "John") throw new Error("Book lookup failed");
@@ -77,7 +54,9 @@ try {
     ],
     { cwd: consumer, stdio: "inherit" },
   );
+}
 
+function verifyTypes(consumer, imports, entries) {
   writeFileSync(
     join(consumer, "consumer.ts"),
     `${imports}\n${entries.map((_, i) => `void entry${i};`).join("\n")}\nvoid entry0.fromFreeUseBible;\nvoid entry0.parseUsfmRef;\n`,
@@ -97,17 +76,11 @@ try {
   );
   execFileSync(
     process.execPath,
-    [join(packageDir, "node_modules/typescript/bin/tsc"), "-p", join(consumer, "tsconfig.json")],
+    [
+      fileURLToPath(import.meta.resolve("typescript/bin/tsc")),
+      "-p",
+      join(consumer, "tsconfig.json"),
+    ],
     { cwd: consumer, stdio: "inherit" },
   );
-
-  const installed = JSON.parse(
-    readFileSync(join(consumer, "node_modules/@bible-atlas/bible-core/package.json"), "utf8"),
-  );
-  if (Object.keys(installed.exports).length !== entries.length)
-    throw new Error("Update packed consumer coverage for the public exports");
-  console.log("Packed package imports and declarations passed in an independent consumer.");
-} finally {
-  rmSync(stale, { force: true });
-  rmSync(temp, { recursive: true, force: true });
 }
