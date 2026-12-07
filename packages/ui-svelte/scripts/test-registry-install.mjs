@@ -12,6 +12,7 @@ const ui = fileURLToPath(new URL("..", import.meta.url));
 const root = fileURLToPath(new URL("../../..", import.meta.url));
 const fixture = join(ui, "fixtures/existing-app");
 const manifest = JSON.parse(await readFile(join(ui, "package.json"), "utf8"));
+const COMMAND_TIMEOUT_MS = 180_000;
 assert.equal(manifest.devDependencies["shadcn-svelte"], "1.8.2");
 const cli = join(ui, "node_modules/shadcn-svelte/dist/index.mjs");
 const temp = await mkdtemp(join(tmpdir(), "bible-registry-existing-app-"));
@@ -35,7 +36,7 @@ function run(command, args, cwd, declineOverwrites = false) {
     const timer = setTimeout(() => {
       failure = new Error(`Timed out: ${command} ${args.join(" ")}`);
       child.kill("SIGKILL");
-    }, 180_000);
+    }, COMMAND_TIMEOUT_MS);
 
     child.stdin?.on("error", (error) => {
       failure = error;
@@ -95,6 +96,9 @@ async function checksums(dir, prefix = "") {
 
   return result;
 }
+
+let bodyError;
+let cleanupError;
 
 try {
   await run("pnpm", ["--filter", "@bible-atlas/ui-svelte", "run", "registry:build"], root);
@@ -206,10 +210,24 @@ try {
   console.log(
     "PASS: both registry items resolve through #lib; customized primitives remain byte-identical.",
   );
+} catch (error) {
+  bodyError = error;
 } finally {
-  if (server)
-    await new Promise((resolve, reject) =>
-      server.close((error) => (error ? reject(error) : resolve())),
-    );
-  await rm(temp, { recursive: true, force: true });
+  try {
+    if (server)
+      await new Promise((resolve, reject) =>
+        server.close((error) => (error ? reject(error) : resolve())),
+      );
+  } catch (error) {
+    cleanupError = error;
+  } finally {
+    try {
+      await rm(temp, { recursive: true, force: true });
+    } catch (error) {
+      cleanupError ??= error;
+    }
+  }
 }
+
+if (bodyError) throw bodyError;
+if (cleanupError) throw cleanupError;
