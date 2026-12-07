@@ -169,17 +169,22 @@ describe("verse selections", () => {
     ["4-6", [4, 5, 6]],
     ["1-3,5", [1, 2, 3, 5]],
     ["5,1-2,2", [1, 2, 5]],
+    ["3-5,1,4", [1, 3, 4, 5]],
   ])("parses %s", (selection, verses) => {
     expect(parseVerseSelection(selection)).toEqual(verses);
   });
 
-  it.each(["", "0", "01", "3-2", "1,", "1 - 2", "1;2", "a", "177"])("rejects %j", (selection) => {
-    expect(parseVerseSelection(selection)).toBeNull();
-  });
+  it.each(["", "0", "01", "3-2", "5-3", "1,,2", "1,", "1 - 2", "1 - 3", "1;2", "a", "177"])(
+    "rejects %j",
+    (selection) => {
+      expect(parseVerseSelection(selection)).toBeNull();
+    },
+  );
 
   it("bounds selections by the supplied verse count", () => {
     expect(parseVerseSelection("1-31", 31)).toHaveLength(31);
     expect(parseVerseSelection("1-32", 31)).toBeNull();
+    expect(parseVerseSelection("1-40", 31)).toBeNull();
     expect(parseVerseSelection("1", 0)).toBeNull();
   });
 
@@ -190,7 +195,7 @@ describe("verse selections", () => {
   });
 
   it("round-trips a formatted selection", () => {
-    const verses = [1, 2, 4, 6, 7, 8];
-    expect(parseVerseSelection(formatVerseSelection(verses))).toEqual(verses);
+    const verses = [8, 1, 2, 4, 6, 7, 8, 2];
+    expect(parseVerseSelection(formatVerseSelection(verses))).toEqual([1, 2, 4, 6, 7, 8]);
   });
 });
