@@ -94,11 +94,29 @@ export type Block =
       attributes?: Record<string, unknown>;
     }
   | { kind: "lineBreak"; marker?: string };
+/** Translation details copied from the source. Values are not checked against any registry. */
+export type PassageTranslation = {
+  /** Source identifier, such as `BSB`. */
+  id: string;
+  /** Display name. */
+  name?: string;
+  /** Language code as given by the source, such as ISO 639-3 `eng`. */
+  language?: string;
+  /** Writing direction of the text. */
+  direction?: "ltr" | "rtl";
+};
+
 /** One chapter of scripture represented as ordered renderable blocks. */
 export type Passage = {
+  /** Book code as given by the source, usually USFM such as `JHN`. */
   book: string;
+  /** One-based chapter number. */
   chapter: number;
+  /** Ordered renderable blocks. */
   blocks: Block[];
+  /** Translation details, when the source identifies them. */
+  translation?: PassageTranslation;
+  /** Source-specific data that has no typed field. */
   metadata?: Record<string, unknown>;
 };
 
@@ -203,6 +221,174 @@ export function verseText(passage: Passage, verse: number): string {
     .filter((segment) => segment.verse === verse)
     .map((segment) => inlineText(segment.content))
     .join("");
+}
+
+/** A broken passage guarantee, located by a JSONPath-like `path` such as `$.blocks[2].verses[0]`. */
+export type PassageIssue = { path: string; message: string };
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isCount = (value: unknown, min: number): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= min;
+
+/** Shared state while checking one passage. */
+type Check = {
+  report: (path: string, message: string) => void;
+  /** Verse numbers whose start segment has been seen. */
+  started: Set<number>;
+};
+
+/** Run `visit` for each item of an array, or report that the value is not an array. */
+function eachItem(
+  value: unknown,
+  path: string,
+  check: Check,
+  visit: (item: unknown, at: string) => void,
+) {
+  if (!Array.isArray(value)) return check.report(path, "Expected an array");
+  value.forEach((item, i) => visit(item, `${path}[${i}]`));
+}
+
+const INLINE_FIELDS: Record<
+  string,
+  (node: Record<string, unknown>) => [string, string] | undefined
+> = {
+  text: (node) => (typeof node.text === "string" ? undefined : ["text", "Expected a string"]),
+  note: (node) => (typeof node.text === "string" ? undefined : ["text", "Expected a string"]),
+  link: (node) => (typeof node.href === "string" ? undefined : ["href", "Expected a string"]),
+  char: (node) =>
+    typeof node.marker === "string" && node.marker ? undefined : ["marker", "Expected a marker"],
+  em: () => undefined,
+  wj: () => undefined,
+  break: () => undefined,
+};
+
+function checkInline(node: unknown, at: string, check: Check): void {
+  if (!isObject(node)) return check.report(at, "Expected an inline node");
+  const field = INLINE_FIELDS[String(node.kind)];
+  if (!field) return check.report(`${at}.kind`, "Unknown inline kind");
+  const issue = field(node);
+  if (issue) check.report(`${at}.${issue[0]}`, issue[1]);
+
+  if (node.kind === "note") {
+    if (node.content !== undefined) checkInlines(node.content, `${at}.content`, check);
+  } else if (node.kind !== "text" && node.kind !== "break") {
+    checkInlines(node.children, `${at}.children`, check);
+  }
+}
+
+function checkInlines(nodes: unknown, path: string, check: Check): void {
+  eachItem(nodes, path, check, (node, at) => checkInline(node, at, check));
+}
+
+function checkStart(verse: number, start: unknown, at: string, check: Check): void {
+  if (start === true) {
+    if (check.started.has(verse)) check.report(at, `Verse ${verse} starts more than once`);
+    check.started.add(verse);
+  } else if (start !== false) check.report(at, "Expected a boolean");
+  else if (!check.started.has(verse)) check.report(at, `Verse ${verse} continues before it starts`);
+}
+
+function checkIdentity(verse: number, identity: unknown, at: string, check: Check): void {
+  if (identity === undefined) return;
+  const start = isObject(identity) && isObject(identity.start) ? identity.start.number : undefined;
+  const end = isObject(identity) && isObject(identity.end) ? identity.end.number : undefined;
+  if (start !== verse) check.report(`${at}.start`, "Expected the segment's verse number");
+  if (end !== undefined && (!isCount(end, 0) || end < verse))
+    check.report(`${at}.end`, "Expected a verse number at or after the start");
+}
+
+function checkSegment(segment: unknown, at: string, check: Check): void {
+  if (!isObject(segment)) return check.report(at, "Expected a verse segment");
+  const verse = segment.verse;
+  if (!isCount(verse, 0)) return check.report(`${at}.verse`, "Expected a verse number");
+  checkStart(verse, segment.start, `${at}.start`, check);
+  checkIdentity(verse, segment.identity, `${at}.identity`, check);
+  checkInlines(segment.content, `${at}.content`, check);
+}
+
+function checkVerses(segments: unknown, path: string, check: Check): void {
+  eachItem(segments, path, check, (segment, at) => checkSegment(segment, at, check));
+}
+
+function checkHeading(block: Record<string, unknown>, at: string, check: Check): void {
+  if (!isCount(block.level, 0)) check.report(`${at}.level`, "Expected a nonnegative integer");
+  if (typeof block.text !== "string") return check.report(`${at}.text`, "Expected a string");
+  if (block.content === undefined) return;
+  checkInlines(block.content, `${at}.content`, check);
+
+  if (Array.isArray(block.content) && inlineText(block.content as Inline[]) !== block.text)
+    check.report(`${at}.text`, "Expected the visible text of content");
+}
+
+function checkTable(block: Record<string, unknown>, at: string, check: Check): void {
+  eachItem(block.rows, `${at}.rows`, check, (row, rowPath) => {
+    if (!isObject(row)) return check.report(rowPath, "Expected a table row");
+
+    eachItem(row.cells, `${rowPath}.cells`, check, (cell, cellPath) => {
+      if (!isObject(cell)) return check.report(cellPath, "Expected a table cell");
+      if (cell.colspan !== undefined && !isCount(cell.colspan, 1))
+        check.report(`${cellPath}.colspan`, "Expected a positive integer");
+      checkVerses(cell.verses, `${cellPath}.verses`, check);
+    });
+  });
+}
+
+function checkBlock(block: unknown, at: string, check: Check): void {
+  if (!isObject(block)) return check.report(at, "Expected a block");
+
+  switch (block.kind) {
+    case "heading":
+      return checkHeading(block, at, check);
+    case "poetry":
+      if (![1, 2, 3, 4].includes(block.indent as number))
+        check.report(`${at}.indent`, "Expected 1, 2, 3 or 4");
+
+      return checkVerses(block.verses, `${at}.verses`, check);
+    case "para":
+      return checkVerses(block.verses, `${at}.verses`, check);
+    case "table":
+      return checkTable(block, at, check);
+    case "lineBreak":
+      return;
+    default:
+      check.report(`${at}.kind`, "Unknown block kind");
+  }
+}
+
+function checkTranslation(translation: unknown, check: Check): void {
+  if (translation === undefined) return;
+  if (!isObject(translation) || typeof translation.id !== "string" || !translation.id)
+    return check.report("$.translation.id", "Expected a translation ID");
+  if (
+    translation.direction !== undefined &&
+    !["ltr", "rtl"].includes(translation.direction as string)
+  )
+    check.report("$.translation.direction", "Expected ltr or rtl");
+}
+
+/**
+ * Check a value against the guarantees documented for `Passage`, for adapter tests and untrusted input.
+ * @param passage - Value to check; it need not be typed as a passage.
+ * @returns Every issue found, in document order; empty when the passage meets all guarantees.
+ */
+export function validatePassage(passage: unknown): PassageIssue[] {
+  if (!isObject(passage)) return [{ path: "$", message: "Expected an object" }];
+  const issues: PassageIssue[] = [];
+
+  const check: Check = {
+    report: (path, message) => void issues.push({ path, message }),
+    started: new Set(),
+  };
+
+  if (typeof passage.book !== "string" || !passage.book)
+    check.report("$.book", "Expected a book code");
+  if (!isCount(passage.chapter, 1)) check.report("$.chapter", "Expected a positive integer");
+  checkTranslation(passage.translation, check);
+  eachItem(passage.blocks, "$.blocks", check, (block, at) => checkBlock(block, at, check));
+
+  return issues;
 }
 
 /** Decorate verse-relative UTF-16 ranges and record each segment's offset. Ranges are not validated or clamped. */
