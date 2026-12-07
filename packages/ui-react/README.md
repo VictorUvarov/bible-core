@@ -1,6 +1,6 @@
 # @bible-atlas/ui-react
 
-Copy-in React 19 components for Bible Core passages, distributed through a shadcn GitHub source registry. This private Vite app provides the registry source and an invented-text demo. Apps own the installed source. Bible Core's Git release and pack tooling stays separate.
+Copy-in React 19 components for Bible Core passages, distributed through a shadcn GitHub source registry. Registry source and an invented-text demo are provided by this private Vite app. Installed source is owned by the application. Bible Core's Git release and pack tooling is kept separate.
 
 ## Components and props
 
@@ -11,7 +11,7 @@ Copy-in React 19 components for Bible Core passages, distributed through a shadc
 | `BibleFootnote`     | Required rendered `children`; `label="Footnote"`; icon-only trigger and portaled popover                                                                                                                                                                                                      |
 | `BibleTextSkeleton` | `label="Loading chapter"`; optional `srLabel` adds screen-reader text; fixed layout with busy/polite semantics                                                                                                                                                                                |
 
-`BibleText` and `BibleInlines` share `links=true`, `linkHref` (identity), `highlightLabel` (English default), `footnoteLabel="Footnote"`, `renderMark`, `renderNote` and `renderLink`. `BibleHighlight` has `id`, `start`, `end`, optional `color` and `hasNote`. Generic annotations preserve host fields in labels and render props. See [shared types](./src/registry/bible-text/types.ts).
+`BibleText` and `BibleInlines` share `links=true`, `linkHref` (identity), `highlightLabel` (English default), `footnoteLabel="Footnote"`, `renderMark`, `renderNote` and `renderLink`. `BibleHighlight` has `id`, `start`, `end`, optional `color` and `hasNote`. Host annotation fields are preserved in labels and render props. See [shared types](./src/registry/bible-text/types.ts).
 
 | Svelte snippet | React render prop                              |
 | -------------- | ---------------------------------------------- |
@@ -22,7 +22,7 @@ Copy-in React 19 components for Bible Core passages, distributed through a shadc
 
 Render props return `ReactNode` and must preserve the text and markup needed by the host. Unlike Svelte's `BibleFootnote({ note, label, options })`, React's footnote takes only `label` and rendered `children`. `BibleInlines` renders default note content before the client boundary with the host's `links`, `linkHref`, `renderLink` and `footnoteLabel`. Note overrides are not recursively applied inside default notes; unannotated note content does not receive mark options.
 
-Styling hooks, shared props and accessibility notes for both frameworks are in [Component customization](../../docs/customization.md). Structural elements carry `data-slot` (`bible-text`, `bible-heading`, `bible-paragraph`, `bible-poetry`, `bible-table`). Headings also carry `data-level`; headings, paragraphs and poetry carry the source `data-marker`. The footnote trigger carries `data-footnote`. `dir` defaults to `passage.translation.direction`.
+Styling hooks, shared props and accessibility notes for both frameworks are in [Component customization](../../docs/customization.md). Structural elements are marked with `data-slot`. Slots are `bible-text`, `bible-heading`, `bible-paragraph`, `bible-poetry` and `bible-table`. Headings are also marked with `data-level`. Source markers are kept in `data-marker` on headings, paragraphs and poetry. Footnote triggers are marked with `data-footnote`. `dir` defaults to `passage.translation.direction`.
 
 ## DOM and offset contract
 
@@ -85,7 +85,7 @@ pnpm --filter @bible-atlas/ui-react run test
 pnpm run registry:validate
 ```
 
-The app builds into gitignored `packages/ui-react/dist`. The root [registry.json](../../registry.json) is the React registry source; the Svelte registry remains separate. `registry:validate` invokes the pinned React CLI at the repository root, validating the schema and referenced file paths. For a temporary local trial build outside the repository, from `packages/ui-react`:
+The app is built into gitignored `packages/ui-react/dist`. The root [registry.json](../../registry.json) is the React registry source. The Svelte registry is kept separate. Both registry schemas and source paths are checked by `registry:validate` with the pinned CLI. For a temporary local trial build outside the repository, from `packages/ui-react`:
 
 ```sh
 pnpm exec shadcn build --cwd ../.. --output /absolute/scratch/directory/r

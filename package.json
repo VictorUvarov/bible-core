@@ -15,7 +15,7 @@
     "release:tree": "node scripts/release-tree.mjs",
     "test:release": "node --test scripts/release-tree.test.mjs",
     "test:git": "node packages/bible-core/scripts/test-git.mjs",
-    "registry:validate": "pnpm --filter @bible-atlas/ui-react exec shadcn registry validate --cwd ../.."
+    "registry:validate": "pnpm --filter @bible-atlas/ui-react exec shadcn registry validate --cwd ../.. && pnpm --filter @bible-atlas/ui-react exec shadcn registry validate --cwd ../ui-svelte"
   },
   "devDependencies": {
     "@stylistic/eslint-plugin": "6.0.1",
