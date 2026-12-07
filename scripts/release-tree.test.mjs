@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -109,6 +118,58 @@ test("an existing output is preserved", () => {
     writeFileSync(join(temp, "keep"), "keep");
     assert.throws(() => createReleaseTree(coreName, temp), /already exists/);
     assert.deepEqual(readdirSync(temp), ["keep"]);
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+});
+
+test("trusted release tool packs the selected source root", () => {
+  const temp = mkdtempSync(join(tmpdir(), "release-source-root-"));
+
+  try {
+    const source = join(temp, "historical-source");
+    const packageDir = join(source, "packages/bible-core");
+    const packed = join(temp, "packed/package");
+    const bin = join(temp, "bin");
+    const manifest = JSON.stringify({ name: coreName, version: "0.3.7", exports: {} });
+
+    mkdirSync(packageDir, { recursive: true });
+    mkdirSync(packed, { recursive: true });
+    mkdirSync(bin);
+    writeFileSync(join(packageDir, "package.json"), manifest);
+    writeFileSync(join(packed, "package.json"), manifest);
+
+    for (const doc of RELEASE_DOCS) {
+      mkdirSync(join(packed, doc, ".."), { recursive: true });
+      writeFileSync(join(packed, doc), `Historical ${doc}`);
+    }
+
+    const archive = join(temp, "fixture.tgz");
+
+    execFileSync("tar", ["-czf", archive, "-C", join(temp, "packed"), "package"]);
+    writeFileSync(join(bin, "pnpm"), '#!/bin/sh\ncp "$FIXTURE_ARCHIVE" "$3/fixture.tgz"\n');
+    chmodSync(join(bin, "pnpm"), 0o755);
+    const output = join(temp, "out");
+
+    const result = spawnSync(
+      process.execPath,
+      [
+        fileURLToPath(new URL("./release-tree.mjs", import.meta.url)),
+        coreName,
+        "--root",
+        source,
+        "--out",
+        output,
+      ],
+      {
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, FIXTURE_ARCHIVE: archive },
+        encoding: "utf8",
+      },
+    );
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(JSON.parse(readFileSync(join(output, "package.json"), "utf8")).version, "0.3.7");
+    assert.equal(readFileSync(join(output, "README.md"), "utf8"), "Historical README.md");
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }

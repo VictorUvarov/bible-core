@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { prepareRelease, publishRelease, releaseTag, validateSource } from "./git-release.mjs";
 import { RELEASE_DOCS } from "./release-tree.mjs";
@@ -170,5 +171,54 @@ test("a rejected atomic push publishes neither branch nor tag", () => {
     assert.equal(git(f.root, "ls-remote", "--refs", f.remote, "refs/heads/release/bible-core"), "");
   } finally {
     rmSync(f.root, { recursive: true, force: true });
+  }
+});
+
+test("hosted consumer forwards askpass credentials without embedding them in the Git URL", () => {
+  const root = mkdtempSync(join(tmpdir(), "release-askpass-"));
+
+  try {
+    const askpass = join(root, "askpass");
+    const pnpm = join(root, "pnpm");
+    const resultFile = join(root, "result");
+    const token = "dummy-private-release-token";
+    writeFileSync(askpass, '#!/bin/sh\nprintf "%s" "$GH_TOKEN"\n', { mode: 0o700 });
+
+    writeFileSync(
+      pnpm,
+      '#!/bin/sh\n[ "$("$GIT_ASKPASS" Password)" = "$GH_TOKEN" ] || exit 11\ncase "$(cat package.json)" in *"$GH_TOKEN"*) exit 12;; esac\nprintf ok > "$RESULT_FILE"\nexit 13\n',
+      { mode: 0o700 },
+    );
+
+    const verifier = fileURLToPath(
+      new URL("../packages/bible-core/scripts/verify-git-release.mjs", import.meta.url),
+    );
+
+    const result = spawnSync(
+      process.execPath,
+      [
+        verifier,
+        "https://github.com/example/private.git",
+        "bible-core-v1.2.3",
+        "a".repeat(40),
+        "1.2.3",
+      ],
+      {
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          PATH: `${root}:${process.env.PATH}`,
+          GIT_ASKPASS: askpass,
+          GH_TOKEN: token,
+          RESULT_FILE: resultFile,
+        },
+      },
+    );
+
+    assert.notEqual(result.status, 0);
+    assert.equal(readFileSync(resultFile, "utf8"), "ok");
+    assert.ok(!result.stdout.includes(token) && !result.stderr.includes(token));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });
