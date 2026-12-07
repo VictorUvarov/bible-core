@@ -44,7 +44,7 @@ npx shadcn@4.24.1 add VictorUvarov/bible-core/bible-text#<tag-or-full-sha>
 npx shadcn@4.24.1 add VictorUvarov/bible-core/bible-text-skeleton#<tag-or-full-sha>
 ```
 
-The GitHub source syntax is `owner/repo/item#ref`. Pin a tag or full commit SHA; omitting the ref follows the moving default branch. The repository is public and needs no authentication, registry server or committed generated JSON. The GitHub-source install remains unverified until task 5.4 is run against a pushed ref; the verified local trial is recorded below.
+The GitHub source syntax is `owner/repo/item#ref`. Pin a tag or full commit SHA; omitting the ref follows the moving default branch. The repository is public and needs no authentication, registry server or committed generated JSON. Verified local and GitHub-source trials are recorded below.
 
 The text item declares `lucide-react` and upstream `popover`. The standalone skeleton item declares upstream `skeleton` and does not need Bible Core. Primitive and utility imports are rewritten to the consumer's configured aliases. Sibling imports remain relative. The registry copies individual files; the workspace barrel is not installed.
 
@@ -102,4 +102,10 @@ Both items were built from the repository root into the adjacent scratch `build/
 - `src/reader/components/bible-text-skeleton.tsx`
 - Upstream primitives at `src/reader/ui/popover.tsx` and `src/reader/ui/skeleton.tsx`; initialization utility at `src/reader/lib/utils.ts`.
 
-Primitive and utility imports use the custom aliases; `./bible-inlines`, `./bible-footnote` and `./types` resolve unchanged. `src/index.css` contains all four `:where()` rules in order. `tsc --noEmit -p tsconfig.app.json`, `tsc --noEmit -p tsconfig.node.json` and the production build passed without editing installed components. No explicit file targets or CSS fallback was needed. The temporary localhost server was stopped after verification. GitHub-source alias rewriting requires the separate pushed-ref trial.
+Primitive and utility imports use the custom aliases; `./bible-inlines`, `./bible-footnote` and `./types` resolve unchanged. `src/index.css` contains all four `:where()` rules in order. `tsc --noEmit -p tsconfig.app.json`, `tsc --noEmit -p tsconfig.node.json` and the production build passed without editing installed components. No explicit file targets or CSS fallback was needed. The temporary localhost server was stopped after verification.
+
+### Verified GitHub-source install
+
+Verified on **2026-12-06** with **shadcn 4.24.1**, installing both items from `VictorUvarov/bible-core` at **`d3bae24fb82294d956c77d3474e8be456a77ab13`** into a fresh Vite React TypeScript app at `/private/tmp/claude-501/s/740487461704/scratchpad/react-registry-gh/`. Setup used Tailwind 4, base colour stone, the same custom aliases and a locally packed Bible Core archive.
+
+Targets matched the local trial: `src/reader/components/{bible-text.tsx,bible-inlines.tsx,bible-footnote.tsx,types.ts,bible-text-skeleton.tsx}`, upstream primitives at `src/reader/ui/{popover.tsx,skeleton.tsx}` and the initialization utility at `src/reader/lib/utils.ts`. Primitive/utility alias rewriting, relative sibling imports and the four ordered `:where()` rules in `src/index.css` matched the local trial. Both consumer `tsc --noEmit` checks, the production build and `shadcn registry validate VictorUvarov/bible-core#d3bae24fb82294d956c77d3474e8be456a77ab13` passed. No fallback or installed component edits were needed.
