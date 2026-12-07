@@ -16,8 +16,8 @@
 
 ## 3. Tests
 
-- [ ] 3.1 Add the package `test` script and Vitest config (through `vite-plus`, SvelteKit plugin, node environment, `svelte/server` resolving), wired so the root `pnpm test` runs it; verify `pnpm --filter @bible-atlas/ui-svelte test` runs from the root
-- [ ] 3.2 Write `bible-text.test.ts` (SSR render, happy-dom parse) with an invented passage built through `fromUsj`. Cover:
+- [x] 3.1 Add the package `test` script and Vitest config (through `vite-plus`, SvelteKit plugin, node environment, `svelte/server` resolving), wired so the root `pnpm test` runs it; verify `pnpm --filter @bible-atlas/ui-svelte test` runs from the root
+- [x] 3.2 Write `bible-text.test.ts` (SSR render, happy-dom parse) with an invented passage built through `fromUsj`. Cover:
   - unique IDs, with an ID only on start segments
   - bridge `data-verses` and its label
   - the `pv` prefix with `#vN` hrefs
@@ -31,7 +31,7 @@
 
   Verify all tests pass.
 
-- [ ] 3.3 Add a `BibleInlines` single-verse test and a footnote test (icon trigger, label, no text in the span); verify they pass
+- [x] 3.3 Add a `BibleInlines` single-verse test and a footnote test (icon trigger, label, no text in the span); verify they pass
 
 ## 4. Demo and registry
 
