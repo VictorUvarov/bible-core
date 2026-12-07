@@ -1,6 +1,7 @@
 {
   "name": "bible-core-workspace",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "pnpm -r run build",

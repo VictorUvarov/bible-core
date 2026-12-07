@@ -44,7 +44,7 @@ export function verifyReleaseTree(dir) {
     throw new Error("Release manifest must not contain devDependencies");
   verifyEntries(dir, manifest);
 
-  for (const doc of ["README.md", "docs/API.md", "docs/NOTICE.md"]) {
+  for (const doc of ["LICENSE", "README.md", "docs/API.md", "docs/NOTICE.md"]) {
     if (!readFileSync(join(dir, doc), "utf8").trim())
       throw new Error(`Empty release document: ${doc}`);
   }
