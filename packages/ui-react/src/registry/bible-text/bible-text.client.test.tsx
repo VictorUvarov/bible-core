@@ -5,7 +5,7 @@ import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { BibleText } from "./bible-text";
 import { BibleTextSkeleton } from "./bible-text-skeleton";
-import { expectVerseOffsets, fixture } from "./test-helpers";
+import { expectVerseOffsets, fixture, selectionText } from "./test-helpers";
 
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 const roots: Root[] = [];
@@ -41,6 +41,43 @@ describe("client rendering", () => {
     expect(dialog?.textContent).toBe("Fictional lantern note.");
     expect(dialog?.closest("[data-verse]")).toBeNull();
     expect(host.querySelector("#v11")?.textContent).not.toContain("Fictional lantern note.");
+  });
+
+  it("retains unaffected nodes and exact text and offsets when links toggle", async () => {
+    const { passage, highlights, verses } = fixture();
+    const host = container();
+    const root = createRoot(host);
+    roots.push(root);
+    await act(() => root.render(<BibleText passage={passage} highlights={highlights} />));
+
+    // Marks inside the replaced link subtree are intentionally recreated.
+    const initial = [...host.querySelectorAll("[data-verse], mark, button[data-footnote]")].filter(
+      (node) => !node.closest("a[data-entity-link]"),
+    );
+
+    const snapshot = () =>
+      [...host.querySelectorAll("[data-verse]")].map((node) => ({
+        verse: node.getAttribute("data-verse"),
+        offset: node.getAttribute("data-offset"),
+        text: selectionText(node),
+      }));
+
+    const before = snapshot();
+    expectVerseOffsets(host, passage, verses);
+    expect(host.querySelector(".wj")).not.toBeNull();
+    expect(initial.some((node) => node.matches("mark"))).toBe(true);
+    expect(initial.some((node) => node.matches("button[data-footnote]"))).toBe(true);
+
+    for (const links of [false, true]) {
+      await act(() =>
+        root.render(<BibleText passage={passage} highlights={highlights} links={links} />),
+      );
+
+      expect(host.querySelectorAll("a[data-entity-link]")).toHaveLength(links ? 1 : 0);
+      for (const node of initial) expect(host.contains(node)).toBe(true);
+      expect(snapshot()).toEqual(before);
+      expectVerseOffsets(host, passage, verses);
+    }
   });
 
   it("hydrates the fixed skeleton without mismatch warnings", async () => {
