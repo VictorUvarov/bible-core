@@ -42,20 +42,21 @@ Use `pnpm install --frozen-lockfile` to install exactly what `pnpm-lock.yaml` re
 
 Packages are checked across the workspace by root scripts.
 
-| Command                      | What it does                                                                                                                            |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm run build`             | Runs `build` in every package                                                                                                           |
-| `pnpm run typecheck`         | Runs `typecheck` in every package                                                                                                       |
-| `pnpm test`                  | Runs `test` in every package, then the release generator tests (`pnpm run test:release`) and the browser test (`pnpm run test:browser`) |
-| `pnpm run test:browser`      | Checks registry words-of-Jesus colors in real Chromium                                                                                  |
-| `pnpm run test:pack`         | Builds and packs Bible Core only, then checks imports and declarations in a temporary consumer                                          |
-| `pnpm run test:git`          | Generates a release tree, commits it to a temporary Git repository, and installs it pinned by SHA in a temporary consumer               |
-| `pnpm run format`            | Applies formatting with `vp fmt`                                                                                                        |
-| `pnpm run format:check`      | Checks formatting without changing files                                                                                                |
-| `pnpm run lint`              | Runs `vp lint --deny-warnings`                                                                                                          |
-| `pnpm run fallow`            | Runs Fallow static analysis                                                                                                             |
-| `pnpm run registry:validate` | Checks both registry schemas and source paths with the pinned shadcn CLI                                                                |
-| `pnpm run release:tree`      | Generates a standalone release tree. See [Releasing](./guides/releasing.md)                                                             |
+| Command                          | What it does                                                                                                                            |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm run build`                 | Runs `build` in every package                                                                                                           |
+| `pnpm run typecheck`             | Runs `typecheck` in every package                                                                                                       |
+| `pnpm test`                      | Runs `test` in every package, then the release generator tests (`pnpm run test:release`) and the browser test (`pnpm run test:browser`) |
+| `pnpm run test:registry-install` | Installs both Svelte registry items into an existing-app fixture, preserves customized primitives and type-checks the consumer          |
+| `pnpm run test:browser`          | Checks registry words-of-Jesus colors in real Chromium                                                                                  |
+| `pnpm run test:pack`             | Builds and packs Bible Core only, then checks imports and declarations in a temporary consumer                                          |
+| `pnpm run test:git`              | Generates a release tree, commits it to a temporary Git repository, and installs it pinned by SHA in a temporary consumer               |
+| `pnpm run format`                | Applies formatting with `vp fmt`                                                                                                        |
+| `pnpm run format:check`          | Checks formatting without changing files                                                                                                |
+| `pnpm run lint`                  | Runs `vp lint --deny-warnings`                                                                                                          |
+| `pnpm run fallow`                | Runs Fallow static analysis                                                                                                             |
+| `pnpm run registry:validate`     | Checks both registry schemas and source paths with the pinned shadcn CLI                                                                |
+| `pnpm run release:tree`          | Generates a standalone release tree. See [Releasing](./guides/releasing.md)                                                             |
 
 The full verification sequence is:
 
@@ -69,6 +70,8 @@ pnpm run test:pack
 pnpm run test:git
 pnpm run registry:validate
 ```
+
+`pnpm run test:registry-install` checks that the Svelte registry installs into an existing app while preserving customized primitives. Run it after changing registry items, their dependencies or install docs. It is separate from `pnpm test` because it needs network access. See [verified consumer installation](../packages/ui-svelte/README.md#verified-consumer-installation) for details.
 
 Fallow (`pnpm run fallow`) is separate. At the time of writing it exits non-zero with health findings in `packages/bible-core/src/adapters/usj.ts` and others, so it is advisory and not part of this sequence.
 
