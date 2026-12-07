@@ -1,6 +1,13 @@
 import { describe, it, expect } from "vite-plus/test";
 import { BOOKS, bookBySlug } from "./books.ts";
-import { adjacentChapters, parsePassage, parseUsfmRef, formatUsfmRef } from "./refs.ts";
+import {
+  adjacentChapters,
+  formatUsfmRef,
+  formatVerseSelection,
+  parsePassage,
+  parseUsfmRef,
+  parseVerseSelection,
+} from "./refs.ts";
 
 describe("adjacentChapters", () => {
   it.each([
@@ -154,4 +161,36 @@ it("uses a caller's canon and reports missing verse bounds", async () => {
   expect(validateUsfmRef("XTR.1.4", config)).toEqual({ ok: false, reason: "out-of-range" });
   expect(validateUsfmRef("XTR.2.1", config)).toEqual({ ok: false, reason: "missing-bounds" });
   expect(formatUsfmRef({ book: "Custom", chapter: 1 })).toBe("Custom.1");
+});
+
+describe("verse selections", () => {
+  it.each([
+    ["4", [4]],
+    ["4-6", [4, 5, 6]],
+    ["1-3,5", [1, 2, 3, 5]],
+    ["5,1-2,2", [1, 2, 5]],
+  ])("parses %s", (selection, verses) => {
+    expect(parseVerseSelection(selection)).toEqual(verses);
+  });
+
+  it.each(["", "0", "01", "3-2", "1,", "1 - 2", "1;2", "a", "177"])("rejects %j", (selection) => {
+    expect(parseVerseSelection(selection)).toBeNull();
+  });
+
+  it("bounds selections by the supplied verse count", () => {
+    expect(parseVerseSelection("1-31", 31)).toHaveLength(31);
+    expect(parseVerseSelection("1-32", 31)).toBeNull();
+    expect(parseVerseSelection("1", 0)).toBeNull();
+  });
+
+  it("formats sorted, unique runs", () => {
+    expect(formatVerseSelection([5, 1, 2, 3, 3])).toBe("1-3,5");
+    expect(formatVerseSelection([7])).toBe("7");
+    expect(formatVerseSelection([])).toBe("");
+  });
+
+  it("round-trips a formatted selection", () => {
+    const verses = [1, 2, 4, 6, 7, 8];
+    expect(parseVerseSelection(formatVerseSelection(verses))).toEqual(verses);
+  });
 });
