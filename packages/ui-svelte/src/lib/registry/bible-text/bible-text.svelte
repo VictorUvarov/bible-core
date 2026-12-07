@@ -17,11 +17,11 @@
     idPrefix = "v",
     verseHref = (verse) => `#v${verse}`,
     verseLabel = (segment) =>
-      segment.identity?.end && segment.identity.end.number > segment.verse
-        ? `${segment.verse}-${segment.identity.end.number}`
+      lastVerse(segment) > segment.verse
+        ? `${segment.verse}-${lastVerse(segment)}`
         : String(segment.verse),
     verseAriaLabel = (label, segment) =>
-      segment.identity?.end && segment.identity.end.number > segment.verse
+      lastVerse(segment) > segment.verse
         ? `Verses ${label}`
         : `Verse ${label}`,
     links,
@@ -41,11 +41,12 @@
   const decorated = $derived(decoratePassage(passage, highlights));
   const inlineOptions = $derived({ links, linkHref, highlightLabel, footnoteLabel, mark, note, link } satisfies InlineOptions<T>);
 
-  function numbers(segment: Segment): string {
-    const end = Math.max(
-      segment.verse,
-      segment.identity?.end?.number ?? segment.verse,
-    );
+  function lastVerse(segment: Segment): number {
+    return Math.max(segment.verse, segment.identity?.end?.number ?? segment.verse);
+  }
+
+  function coveredVerseNumbers(segment: Segment): string {
+    const end = lastVerse(segment);
 
     return Array.from(
       { length: end - segment.verse + 1 },
@@ -61,7 +62,7 @@
       verseLabel(segment)}{#if index > 0}{" "}{/if}<span
       id={segment.start ? `${idPrefix}${segment.verse}` : undefined}
       data-verse={segment.verse}
-      data-verses={numbers(segment)}
+      data-verses={coveredVerseNumbers(segment)}
       data-offset={segment.offset}
       class="scroll-mt-24"
     >{#if segment.start}<a
