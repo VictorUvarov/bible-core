@@ -3,28 +3,25 @@ import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const packageDir = fileURLToPath(new URL("..", import.meta.url));
+const packageDir = fileURLToPath(new URL("..", import.meta.url));
+const packageName = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8")).name;
 
 export function verifyConsumer(consumer) {
+  const installedDir = join(consumer, "node_modules", packageName);
   copyFileSync(
     join(packageDir, "src/adapters/__fixtures__/free-use-bible.json"),
     join(consumer, "chapter.json"),
   );
   const entries = ["", "/books", "/refs", "/passage", "/adapters/usj", "/adapters/free-use-bible"];
   const imports = entries
-    .map((entry, i) => `import * as entry${i} from "@bible-atlas/bible-core${entry}";`)
+    .map((entry, i) => `import * as entry${i} from "${packageName}${entry}";`)
     .join("\n");
   verifyRuntime(consumer, imports);
   verifyTypes(consumer, imports, entries);
-  const installed = JSON.parse(
-    readFileSync(join(consumer, "node_modules/@bible-atlas/bible-core/package.json"), "utf8"),
-  );
+  const installed = JSON.parse(readFileSync(join(installedDir, "package.json"), "utf8"));
   if (Object.keys(installed.exports).length !== entries.length)
     throw new Error("Update packed consumer coverage for the public exports");
-  const notice = readFileSync(
-    join(consumer, "node_modules/@bible-atlas/bible-core/docs/NOTICE.md"),
-    "utf8",
-  );
+  const notice = readFileSync(join(installedDir, "docs/NOTICE.md"), "utf8");
   if (notice !== readFileSync(join(packageDir, "docs/NOTICE.md"), "utf8"))
     throw new Error("Installed notice differs");
 }

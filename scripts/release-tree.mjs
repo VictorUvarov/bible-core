@@ -10,6 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { parseArgs } from "node:util";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const workspaceRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -19,37 +20,40 @@ function readManifest(dir) {
   return JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
 }
 
-export function releaseManifest(manifest) {
+function assertNoWorkspaceDependencies(manifest) {
   for (const field of ["dependencies", "peerDependencies", "optionalDependencies"]) {
     for (const [name, version] of Object.entries(manifest[field] ?? {})) {
       if (version.startsWith("workspace:"))
         throw new Error(`Unsupported ${field}: ${name}=${version}`);
     }
   }
+}
+
+export function releaseManifest(manifest) {
+  assertNoWorkspaceDependencies(manifest);
   const { scripts: _scripts, devDependencies: _devDependencies, ...release } = manifest;
   return release;
 }
 
 export function verifyReleaseTree(dir) {
   const manifest = readManifest(dir);
-  if (manifest.name !== coreName || manifest.scripts || manifest.devDependencies)
-    throw new Error("Invalid release manifest");
+  if (manifest.name !== coreName) throw new Error(`Unexpected release package: ${manifest.name}`);
+  if (manifest.scripts) throw new Error("Release manifest must not contain scripts");
+  if (manifest.devDependencies)
+    throw new Error("Release manifest must not contain devDependencies");
   verifyEntries(dir, manifest);
   for (const doc of ["README.md", "docs/API.md", "docs/NOTICE.md"]) {
     if (!readFileSync(join(dir, doc), "utf8").trim())
       throw new Error(`Empty release document: ${doc}`);
   }
-  releaseManifest(manifest);
+  assertNoWorkspaceDependencies(manifest);
 }
 
 function verifyEntries(dir, manifest) {
-  const targets = ["index", "books", "refs", "passage", "adapters/usj", "adapters/freeUseBible"];
-  if (Object.keys(manifest.exports).length !== targets.length)
-    throw new Error("Update release export coverage");
-  for (const target of targets) {
-    for (const extension of ["js", "d.ts"]) {
-      if (!existsSync(join(dir, "dist", `${target}.${extension}`)))
-        throw new Error(`Missing release entry: ${target}.${extension}`);
+  for (const [subpath, target] of Object.entries(manifest.exports)) {
+    for (const file of [target.types, target.default]) {
+      if (!existsSync(join(dir, file)))
+        throw new Error(`Missing release entry for ${subpath}: ${file}`);
     }
   }
 }
@@ -58,21 +62,15 @@ export function createReleaseTree(name, out, root = workspaceRoot) {
   // Additional packages need explicit release support before they can be shipped.
   if (name !== coreName) throw new Error(`Unknown or unsupported package: ${name}`);
   const packageDir = join(root, "packages/bible-core");
-  releaseManifest(readManifest(packageDir));
+  assertNoWorkspaceDependencies(readManifest(packageDir));
   const destination = resolve(out ?? join(root, ".dev/releases/bible-core"));
   if (existsSync(destination))
     throw new Error(`Release destination already exists: ${destination}`);
   mkdirSync(dirname(destination), { recursive: true });
   const temp = mkdtempSync(join(dirname(destination), ".release-tree-"));
   try {
-    execFileSync("pnpm", ["run", "build"], { cwd: packageDir, stdio: "inherit" });
-    execFileSync("pnpm", ["pack", "--pack-destination", temp], {
-      cwd: packageDir,
-      stdio: "inherit",
-    });
-    const archive = readdirSync(temp).find((file) => file.endsWith(".tgz"));
-    if (!archive) throw new Error("Package archive was not created");
-    execFileSync("tar", ["-xzf", join(temp, archive), "-C", temp]);
+    const archive = packArchive(packageDir, temp);
+    execFileSync("tar", ["-xzf", archive, "-C", temp]);
     const tree = join(temp, "package");
     writeFileSync(
       join(tree, "package.json"),
@@ -86,13 +84,27 @@ export function createReleaseTree(name, out, root = workspaceRoot) {
   }
 }
 
+export function packArchive(packageDir, destination) {
+  execFileSync("pnpm", ["pack", "--pack-destination", destination], {
+    cwd: packageDir,
+    stdio: "inherit",
+  });
+  const archive = readdirSync(destination).find((file) => file.endsWith(".tgz"));
+  if (!archive) throw new Error("Package archive was not created");
+  return join(destination, archive);
+}
+
 function main(args) {
   // pnpm forwards an explicit separator to the script.
   if (args[0] === "--") args.shift();
-  const [name, flag, out, ...extra] = args;
-  if (!name || (flag && (flag !== "--out" || !out)) || extra.length)
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { out: { type: "string" } },
+  });
+  if (positionals.length !== 1)
     throw new Error("Usage: pnpm run release:tree -- <package> [--out <dir>]");
-  console.log(`Release tree: ${createReleaseTree(name, out)}`);
+  console.log(`Release tree: ${createReleaseTree(positionals[0], values.out)}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

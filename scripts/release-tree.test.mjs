@@ -35,18 +35,10 @@ for (const field of ["dependencies", "peerDependencies", "optionalDependencies"]
         join(packageDir, "package.json"),
         JSON.stringify({ name: coreName, [field]: { sibling: "workspace:*" } }),
       );
-      // Run in another Node process to check the command's failure status too.
-      const result = spawnSync(
-        process.execPath,
-        [
-          "--input-type=module",
-          "--eval",
-          `import { createReleaseTree } from ${JSON.stringify(new URL("./release-tree.mjs", import.meta.url).href)}; createReleaseTree(${JSON.stringify(coreName)}, ${JSON.stringify(join(temp, "release"))}, ${JSON.stringify(temp)});`,
-        ],
-        { encoding: "utf8" },
+      assert.throws(
+        () => createReleaseTree(coreName, join(temp, "release"), temp),
+        new RegExp(`Unsupported ${field}`),
       );
-      assert.equal(result.status, 1);
-      assert.match(result.stderr, new RegExp(`Unsupported ${field}`));
       assert.equal(existsSync(join(temp, "release")), false);
       assert.deepEqual(readdirSync(temp), ["packages"]);
     } finally {

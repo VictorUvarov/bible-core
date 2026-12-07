@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { isAbsolute, join, relative, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { coreName, createReleaseTree, verifyReleaseTree } from "../../../scripts/release-tree.mjs";
 import { verifyConsumer } from "./consumer-checks.mjs";
@@ -10,7 +10,20 @@ import { verifyConsumer } from "./consumer-checks.mjs";
 const temp = mkdtempSync(join(tmpdir(), "bible-core-git-"));
 try {
   const repo = createReleaseTree(coreName, join(temp, "release"));
-  verifyReleaseTree(repo);
+  const env = isolatedEnv(temp);
+  const sha = commitRelease(repo, env);
+  const consumer = join(temp, "consumer");
+  const installed = assertPinnedGitInstall(consumer, repo, sha, env);
+  verifyReleaseTree(installed);
+  verifyConsumer(consumer);
+  console.log(
+    "Pinned Git package imports, declarations, fixture conversion and notice passed in an isolated consumer.",
+  );
+} finally {
+  rmSync(temp, { recursive: true, force: true });
+}
+
+function isolatedEnv(tempDir) {
   const env = {
     ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_"))),
     GIT_CONFIG_GLOBAL: "/dev/null",
@@ -20,13 +33,17 @@ try {
     GIT_AUTHOR_EMAIL: "release-test@example.invalid",
     GIT_COMMITTER_NAME: "Release test",
     GIT_COMMITTER_EMAIL: "release-test@example.invalid",
-    XDG_CACHE_HOME: join(temp, "cache"),
-    XDG_CONFIG_HOME: join(temp, "config"),
-    XDG_DATA_HOME: join(temp, "data"),
-    XDG_STATE_HOME: join(temp, "state"),
-    npm_config_userconfig: join(temp, "npmrc"),
+    XDG_CACHE_HOME: join(tempDir, "cache"),
+    XDG_CONFIG_HOME: join(tempDir, "config"),
+    XDG_DATA_HOME: join(tempDir, "data"),
+    XDG_STATE_HOME: join(tempDir, "state"),
+    npm_config_userconfig: join(tempDir, "npmrc"),
   };
   writeFileSync(env.npm_config_userconfig, "update-notifier=false\n");
+  return env;
+}
+
+function commitRelease(repo, env) {
   const git = (...args) =>
     execFileSync("git", ["-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false", ...args], {
       cwd: repo,
@@ -36,8 +53,10 @@ try {
   git("init", "--initial-branch=release");
   git("add", "--all");
   git("commit", "-m", "test: standalone release");
-  const sha = git("rev-parse", "HEAD").trim();
-  const consumer = join(temp, "consumer");
+  return git("rev-parse", "HEAD").trim();
+}
+
+function assertPinnedGitInstall(consumer, repo, sha, env) {
   mkdirSync(consumer);
   const dependency = `git+${pathToFileURL(repo).href}#${sha}`;
   writeFileSync(
@@ -47,13 +66,22 @@ try {
   writeFileSync(join(consumer, "pnpm-workspace.yaml"), "packages: []\n");
   execFileSync(
     "pnpm",
-    ["install", "--store-dir", join(temp, "store"), "--cache-dir", join(temp, "cache")],
+    [
+      "install",
+      "--store-dir",
+      join(dirname(consumer), "store"),
+      "--cache-dir",
+      join(dirname(consumer), "cache"),
+    ],
     { cwd: consumer, env, stdio: "inherit" },
   );
   const installed = realpathSync(join(consumer, "node_modules", coreName));
-  const location = relative(realpathSync(consumer), installed);
+  const isInside = (parent, child) => {
+    const rel = relative(parent, child);
+    return !isAbsolute(rel) && rel !== ".." && !rel.startsWith(`..${sep}`);
+  };
   assert.ok(
-    !isAbsolute(location) && location !== ".." && !location.startsWith(`..${sep}`),
+    isInside(realpathSync(consumer), installed),
     "Package escaped isolated consumer (workspace link)",
   );
   const lock = readFileSync(join(consumer, "pnpm-lock.yaml"), "utf8");
@@ -65,11 +93,5 @@ try {
     !lock.includes("link:") && !lock.includes("workspace:"),
     "Workspace dependency leaked into consumer",
   );
-  verifyReleaseTree(installed);
-  verifyConsumer(consumer);
-  console.log(
-    "Pinned Git package imports, declarations, fixture conversion and notice passed in an isolated consumer.",
-  );
-} finally {
-  rmSync(temp, { recursive: true, force: true });
+  return installed;
 }
