@@ -111,7 +111,11 @@ afterEach(async () => {
 // Walk text nodes like selection consumers. Only verse-number anchors are excluded:
 // any whitespace or footnote text leaking into a verse must fail the invariant.
 function selectionText(element: Element): string {
-  const walker = element.ownerDocument.createTreeWalker(element, 4);
+  const walker = element.ownerDocument.createTreeWalker(
+    element,
+    element.ownerDocument.defaultView!.NodeFilter.SHOW_TEXT,
+  );
+
   let text = "";
   let node = walker.nextNode();
 
@@ -210,7 +214,10 @@ describe("BibleText", () => {
       expect(segments.map(selectionText).join("")).toBe(expected);
       expect(offset).toBe(expected.length);
     }
+  });
 
+  it("renders every block kind and inline wrapper", () => {
+    const { document } = renderPassage();
     expect(document.querySelectorAll('[data-verse="14"]')).toHaveLength(3);
     expect(document.querySelectorAll('[data-verse="13"]')).toHaveLength(2);
     expect(document.querySelector("td[colspan='2'] [data-verse='15']")).not.toBeNull();
@@ -231,10 +238,15 @@ describe("BibleText", () => {
   it("places exactly one separator space outside consecutive verse spans", () => {
     const { document } = renderPassage();
     const first = document.querySelector("#v11")!;
-    const siblings = [...first.parentElement!.childNodes].filter((node) => node.nodeType !== 8);
+    const Node = document.defaultView!.Node;
+
+    const siblings = [...first.parentElement!.childNodes].filter(
+      (node) => node.nodeType !== Node.COMMENT_NODE,
+    );
+
     expect(siblings).toHaveLength(3);
     expect(siblings[0]).toBe(first);
-    expect(siblings[1].nodeType).toBe(3);
+    expect(siblings[1].nodeType).toBe(Node.TEXT_NODE);
     expect(siblings[1].textContent).toBe(" ");
     expect(siblings[2]).toBe(document.querySelector("#v13"));
   });
@@ -324,10 +336,10 @@ describe("BibleText", () => {
     }
 
     for (const element of document.querySelectorAll("*")) {
-      expect(element.className).not.toMatch(/\b(?:pl-|ml-|left-)/);
+      expect(element.className).not.toMatch(/\b(?:[pm][lr]-|left-|right-|text-(?:left|right))/);
 
       expect(element.getAttribute("style") ?? "").not.toMatch(
-        /(?:padding-left|margin-left|\bleft\s*:)/,
+        /(?:(?:padding|margin)-(?:left|right)|\b(?:left|right)\s*:)/,
       );
     }
   });

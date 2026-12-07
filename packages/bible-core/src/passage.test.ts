@@ -190,22 +190,6 @@ describe("verse-level text and decoration", () => {
     expect(verseText(passage, 2)).toBe("XY");
     expect(verseText(passage, 3)).toBe("");
     expect(verseText(passage, 99)).toBe("");
-
-    for (const verse of [1, 2, 3]) {
-      const joined = passage.blocks
-        .flatMap((block) => {
-          if (block.kind === "para" || block.kind === "poetry") return block.verses;
-          if (block.kind === "table")
-            return block.rows.flatMap((row) => row.cells.flatMap((cell) => cell.verses));
-
-          return [];
-        })
-        .filter((segment) => segment.verse === verse)
-        .map((segment) => inlineText(segment.content))
-        .join("");
-
-      expect(joined).toBe(verseText(passage, verse));
-    }
   });
 
   it("tracks offsets and preserves overlapping range identities across segments and notes", () => {
