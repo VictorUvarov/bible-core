@@ -1,0 +1,45 @@
+{
+  "translation": {
+    "id": "sample",
+    "language": "ara",
+    "textDirection": "rtl",
+    "licenseUrl": "https://example.org/license",
+    "licenseNotes": null
+  },
+  "book": { "id": "PSA" },
+  "chapter": {
+    "number": 1,
+    "footnotes": [
+      { "noteId": 0, "text": "First note", "caller": "+" },
+      { "noteId": 1, "text": "Second note", "caller": null }
+    ],
+    "content": [
+      { "type": "heading", "content": ["A", "heading"] },
+      { "type": "line_break", "paragraph": "p" },
+      {
+        "type": "hebrew_subtitle",
+        "content": ["Title ", { "text": "quote", "wordsOfJesus": true }, { "noteId": 0 }]
+      },
+      {
+        "type": "verse",
+        "number": 1,
+        "content": [
+          "First ",
+          { "noteId": 0 },
+          { "text": "spoken", "wordsOfJesus": true },
+          { "lineBreak": true, "paragraph": "m" },
+          "continued",
+          { "noteId": 1 }
+        ]
+      },
+      {
+        "type": "verse",
+        "number": 2,
+        "content": [
+          { "text": "Line one", "poem": 1 },
+          { "text": "Line two", "poem": 2 }
+        ]
+      }
+    ]
+  }
+}
