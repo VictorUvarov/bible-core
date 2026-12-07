@@ -7,9 +7,9 @@
 
 ## 2. Independent releases
 
-- [ ] 2.1 Update the existing packed-consumer test for the new paths; verify six runtime entry points, strict NodeNext types, the fixture conversion, and the packaged notice.
-- [ ] 2.2 Implement a local release-tree command derived from a clean package build and archive, with a root manifest that needs no consumer build; verify its contents and that unknown packages or unsupported `workspace:` dependencies fail without producing a release.
-- [ ] 2.3 Add an isolated Git consumer test that commits the release tree to a temporary repository, installs a pinned commit with pnpm, and verifies all exports, declarations, representative conversion, and the notice without workspace aliases.
+- [x] 2.1 Update the existing packed-consumer test for the new paths; verify six runtime entry points, strict NodeNext types, the fixture conversion, and the packaged notice.
+- [x] 2.2 Implement a local release-tree command derived from a clean package build and archive, with a root manifest that needs no consumer build; verify its contents and that unknown packages or unsupported `workspace:` dependencies fail without producing a release.
+- [x] 2.3 Add an isolated Git consumer test that commits the release tree to a temporary repository, installs a pinned commit with pnpm, and verifies all exports, declarations, representative conversion, and the notice without workspace aliases.
 
 ## 3. Documentation and final checks
 
