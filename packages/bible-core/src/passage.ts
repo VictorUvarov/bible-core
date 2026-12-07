@@ -105,6 +105,25 @@ export type Passage = {
 /** Inline tree with text runs split and annotated by character ranges. */
 export type DecoratedInline<T> = InlineTree<{ kind: "text"; text: string; annotations: T[] }>;
 
+/** A verse segment decorated with its UTF-16 offset within the verse text. */
+export type DecoratedVerseSegment<T> = Omit<VerseSegment, "content"> & {
+  content: DecoratedInline<T>[];
+  /** UTF-16 offset of this segment's first character within verseText(passage, verse). */
+  offset: number;
+};
+export type DecoratedTableCell<T> = Omit<TableCell, "verses"> & {
+  verses: DecoratedVerseSegment<T>[];
+};
+type DecorateBlock<B, T> = B extends { verses: VerseSegment[] }
+  ? Omit<B, "verses"> & { verses: DecoratedVerseSegment<T>[] }
+  : B extends { rows: (infer R)[] }
+    ? Omit<B, "rows"> & {
+        rows: (Omit<R, "cells"> & { cells: DecoratedTableCell<T>[] })[];
+      }
+    : B;
+export type DecoratedBlock<T> = DecorateBlock<Block, T>;
+export type DecoratedPassage<T> = Omit<Passage, "blocks"> & { blocks: DecoratedBlock<T>[] };
+
 /**
  * Split visible text at half-open UTF-16 range boundaries and retain every active annotation.
  * Notes and breaks have zero width and wrappers remain intact. Ranges are not validated.
@@ -116,8 +135,16 @@ export function decorate<T extends { start: number; end: number }>(
   content: readonly Inline[],
   ranges: readonly T[],
 ): DecoratedInline<T>[] {
+  return decorateAt(content, ranges, 0);
+}
+
+function decorateAt<T extends { start: number; end: number }>(
+  content: readonly Inline[],
+  ranges: readonly T[],
+  base: number,
+): DecoratedInline<T>[] {
   const sorted = [...ranges].sort((a, b) => a.start - b.start);
-  let offset = 0;
+  let offset = base;
 
   function visit(nodes: readonly Inline[]): DecoratedInline<T>[] {
     return nodes.flatMap((node): DecoratedInline<T>[] => {
@@ -159,4 +186,63 @@ export function inlineText(content: readonly Inline[]): string {
       return inlineText(node.children);
     })
     .join("");
+}
+
+function segments(block: Block): readonly VerseSegment[] {
+  if (block.kind === "para" || block.kind === "poetry") return block.verses;
+  if (block.kind === "table")
+    return block.rows.flatMap((row) => row.cells.flatMap((cell) => cell.verses));
+
+  return [];
+}
+
+/** Concatenate a verse's visible text in document order without separators. */
+export function verseText(passage: Passage, verse: number): string {
+  return passage.blocks
+    .flatMap(segments)
+    .filter((segment) => segment.verse === verse)
+    .map((segment) => inlineText(segment.content))
+    .join("");
+}
+
+/** Decorate verse-relative UTF-16 ranges and record each segment's offset. Ranges are not validated or clamped. */
+export function decoratePassage<T extends { start: number; end: number }>(
+  passage: Passage,
+  ranges: ReadonlyMap<number, readonly T[]>,
+): DecoratedPassage<T> {
+  const offsets = new Map<number, number>();
+
+  function decorateSegment(segment: VerseSegment): DecoratedVerseSegment<T> {
+    const offset = offsets.get(segment.verse) ?? 0;
+    const end = offset + inlineText(segment.content).length;
+
+    const matching = (ranges.get(segment.verse) ?? []).filter(
+      (range) => range.start < end && range.end > offset,
+    );
+
+    offsets.set(segment.verse, end);
+
+    return { ...segment, offset, content: decorateAt(segment.content, matching, offset) };
+  }
+
+  return {
+    ...passage,
+    blocks: passage.blocks.map((block): DecoratedBlock<T> => {
+      if (block.kind === "para" || block.kind === "poetry") {
+        return { ...block, verses: block.verses.map(decorateSegment) };
+      }
+
+      if (block.kind === "table") {
+        return {
+          ...block,
+          rows: block.rows.map((row) => ({
+            ...row,
+            cells: row.cells.map((cell) => ({ ...cell, verses: cell.verses.map(decorateSegment) })),
+          })),
+        };
+      }
+
+      return block;
+    }),
+  };
 }
