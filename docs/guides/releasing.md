@@ -1,10 +1,12 @@
 # Releasing
 
-Bible Core is distributed as a standalone Git release, not through npm. A release is a directory generated from the workspace and committed at the root of a dedicated release repository or branch. This guide is for maintainers. Local commands never push or modify remotes.
+Bible Core is distributed as a standalone Git release, not through npm. An automated release commits a generated package tree at the root of `release/bible-core` and creates an annotated `bible-core-v<version>` tag on that artifact commit. This guide is for maintainers. Local generation commands never push or modify remotes.
 
 ## Before you start
 
-Run the full verification sequence from the [development guide](./../development.md#commands-from-the-root).
+Choose a reviewed source commit on `main`, and set the version in `packages/bible-core/package.json` before merging it. Use a valid semantic version; the workflow derives `bible-core-v<version>` from it and rejects an existing tag. Versions follow semantic versioning: major versions may break compatibility, minor versions add compatible functionality, and patch versions make compatible fixes. While the major version is zero, compatibility may change between minor versions; inspect release changes and test upgrades. Prerelease versions such as `0.2.0-rc.1` are explicit opt-ins.
+
+Run the full verification sequence from the [development guide](./../development.md#commands-from-the-root). The release workflow also requires the checks to pass for the selected source commit.
 
 Then complete a rights review using the [data provenance notice](../../packages/bible-core/docs/NOTICE.md). Review the verse-count provenance, the attribution and share-alike obligations that may apply, territorial KJV restrictions, and the unidentified sources of the adapted USJ fixtures. Generating a release or passing tests does not resolve distribution rights. The fixtures are excluded from the package archive and release tree. Preserve the notice with every artifact.
 
@@ -31,27 +33,32 @@ Only `@bible-atlas/bible-core` is supported. Unknown packages and `workspace:` r
 
 ## Publish a Git release
 
-Publish the contents of the generated tree at the root of a dedicated release repository or package release branch. Do not publish the enclosing directory or point consumers at the monorepo source root.
+The **Release Bible Core** GitHub Actions workflow is manually dispatched from the source repository. Maintainers need permission to run it and to create `release/bible-core` and `bible-core-v*` refs; repository branch and tag rules must allow its publishing credentials and atomic pushes. The workflow uses a full history to confirm that the selected source commit is on `main`.
 
-1. Record the source commit SHA, package version, check results, and the tree used.
-2. Use a separate checkout. For a dedicated repository, commit the tree at its root. For a branch in the source repository, use a package release branch; create an orphan branch such as `release/bible-core` for the first release. On later releases, replace the tracked contents with the new tree, removing obsolete files. Leave source branches untouched.
-3. Review the staged diff. The root manifest must be the generated release manifest, and the commit must include all built exports, declarations, README, API reference, and notice.
-4. Commit with a release message. Create an annotated, package-specific tag such as `bible-core-v0.1.0` on that commit, and record its full SHA. Never move a tag that has been shared. A tag on a source commit is not a substitute.
-5. Push the branch or repository and the tag through your normal hosting workflow, then run the hosted smoke test before announcing the release.
+1. Complete and record the rights review above. Do not treat an automated check as a substitute.
+2. In GitHub Actions, select **Release Bible Core**, run it with `source_sha` set to the full reviewed source SHA, and set `rights_reviewed` to true only after completing the review.
+3. The workflow checks the version and existing tags, runs the required checks and a local tagged Git consumer test, and generates the standalone artifact. It publishes the artifact branch and annotated tag in one atomic push; a collision or failed pre-publication check leaves both unchanged.
+4. Inspect the workflow result and summary for the version, source SHA, artifact SHA, and verification results. The source SHA and artifact SHA differ: install the tag pointing to the artifact, never the source commit. The hosted smoke test must pass before the release is treated as verified or announced.
+
+The workflow checks out the selected source separately from its current release tooling. It packs and tests the selected source's own files and notice, even when that commit predates the automation. Historical commits must still pass the required checks and contain the required release documents; the workflow does not invent missing licenses or notices. For a private repository, hosted verification uses the workflow's GitHub token through Git's credential prompt, not in the dependency URL.
+
+If the hosted test fails, the published tag and branch remain in place but the release is unverified. Investigate the failure and record the outcome. Never move or reuse a published tag: publish a corrected new version and update consumers to that tag. If publication fails before refs are updated, resolve the cause and retry the same version only after confirming the tag does not exist. If workflow automation is unavailable, disable it and use the manual procedure below for a new version.
+
+For manual recovery, complete the same checks and rights review, then generate a release tree. In a separate checkout of `release/bible-core`, replace its tracked contents with the tree, removing obsolete files, and review the result. Commit the artifact with the source SHA and version in the message, and create an annotated `bible-core-v<version>` tag on that commit. Atomically push the branch and new tag with a lease on the previously fetched branch tip. Record both SHAs, run the hosted smoke test, and announce the release only after it passes. Do not publish the enclosing directory or point consumers at the monorepo source root.
 
 ## Install a release
 
 Consumers install with a pinned tag or SHA:
 
 ```sh
-pnpm add 'git+https://github.com/OWNER/BIBLE-CORE-RELEASE.git#<tag-or-sha>'
+pnpm add 'git+https://github.com/VictorUvarov/bible-core.git#bible-core-v<version>'
 ```
 
-For a release branch in the monorepo repository, use that repository's URL with the tag or SHA of the artifact commit. The package name and imports do not change. Consumers commit the updated `package.json` and `pnpm-lock.yaml` together.
+Replace `<version>` with a published, verified version or use its full artifact SHA. The package name and imports do not change. To update, select a compatible new release, change the pinned ref, run the application's checks, and commit `package.json` and `pnpm-lock.yaml` together. To roll back, restore both files from the previous working ref and run `pnpm install --frozen-lockfile`.
 
 ## Hosted smoke test
 
-`pnpm run test:git` installs from a local temporary repository. It does not verify a hosted release. After hosting a release, test its real HTTPS URL and pinned ref with the Node.js and pnpm versions from the [development guide](./../development.md#requirements). Use a fresh temporary directory outside all workspaces, a fresh pnpm store and cache, and an empty user npmrc. Make sure nothing rewrites the URL to a local checkout. For private hosting, supply credentials through your normal Git credential mechanism.
+`pnpm run test:git` installs from a local temporary repository. It does not verify a hosted release. The release workflow tests the hosted tag after publication in an isolated consumer and checks the resolved artifact SHA. To repeat this check manually, use the Node.js and pnpm versions from the [development guide](./../development.md#requirements), a fresh temporary directory outside all workspaces, a fresh pnpm store and cache, and an empty user npmrc. Make sure nothing rewrites the URL to a local checkout. For private hosting, supply credentials through your normal Git credential mechanism.
 
 From the workspace root, replace the placeholders:
 
@@ -65,7 +72,7 @@ smoke_dir="$(mktemp -d)"
   printf 'update-notifier=false\n' > npmrc
   npm_config_userconfig="$smoke_dir/npmrc" pnpm add \
     --store-dir "$smoke_dir/store" --cache-dir "$smoke_dir/cache" \
-    'git+https://github.com/OWNER/BIBLE-CORE-RELEASE.git#<tag-or-sha>'
+    'git+https://github.com/VictorUvarov/bible-core.git#bible-core-v<version>'
 ) && node --input-type=module - "$workspace_root" "$smoke_dir" <<'JS'
 import { pathToFileURL } from "node:url";
 const [workspace, consumer] = process.argv.slice(2);

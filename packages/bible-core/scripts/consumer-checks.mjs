@@ -6,11 +6,11 @@ import { fileURLToPath } from "node:url";
 const packageDir = fileURLToPath(new URL("..", import.meta.url));
 const packageName = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8")).name;
 
-export function verifyConsumer(consumer) {
+export function verifyConsumer(consumer, sourcePackageDir = packageDir) {
   const installedDir = join(consumer, "node_modules", packageName);
 
   copyFileSync(
-    join(packageDir, "src/adapters/__fixtures__/free-use-bible.json"),
+    join(sourcePackageDir, "src/adapters/__fixtures__/free-use-bible.json"),
     join(consumer, "chapter.json"),
   );
 
@@ -26,7 +26,7 @@ export function verifyConsumer(consumer) {
   if (Object.keys(installed.exports).length !== entries.length)
     throw new Error("Update packed consumer coverage for the public exports");
   const notice = readFileSync(join(installedDir, "docs/NOTICE.md"), "utf8");
-  if (notice !== readFileSync(join(packageDir, "docs/NOTICE.md"), "utf8"))
+  if (notice !== readFileSync(join(sourcePackageDir, "docs/NOTICE.md"), "utf8"))
     throw new Error("Installed notice differs");
 }
 

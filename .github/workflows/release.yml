@@ -1,0 +1,135 @@
+name: Release Bible Core
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full commit SHA on main to release
+        required: true
+        type: string
+      rights_reviewed:
+        description: I completed the distribution rights review described in the release guide
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-bible-core
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require main and completed rights review
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          RIGHTS_REVIEWED: ${{ inputs.rights_reviewed }}
+          WORKFLOW_REF: ${{ github.ref }}
+        run: |
+          test "$WORKFLOW_REF" = refs/heads/main
+          test "$RIGHTS_REVIEWED" = true
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate source ancestry
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: node scripts/git-release.mjs validate . "$SOURCE_SHA"
+
+  verify:
+    needs: preflight
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ inputs.source_sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
+      - run: pnpm run typecheck
+      - run: pnpm run lint
+      - run: pnpm run format:check
+      - run: pnpm test
+      - run: pnpm run test:pack
+      - run: pnpm run test:git
+      - run: pnpm run registry:validate
+
+  publish:
+    needs: [preflight, verify]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ inputs.source_sha }}
+          path: source
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          path: tooling
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          package_json_file: source/package.json
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: source/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --dir ../tooling install --frozen-lockfile
+      - name: Build release tree
+        run: node ../tooling/scripts/release-tree.mjs @bible-atlas/bible-core --root "$PWD" --out "$RUNNER_TEMP/release-tree"
+      - name: Prepare candidate
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          node ../tooling/scripts/git-release.mjs prepare . "$RUNNER_TEMP/release-tree" "https://github.com/$REPOSITORY.git" "$SOURCE_SHA" "$RUNNER_TEMP/candidate" > "$RUNNER_TEMP/release.json"
+      - name: Verify candidate tag in an independent consumer
+        run: |
+          node -e 'const fs = require("fs"); const {pathToFileURL} = require("url"); const m = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/release.json")); require("child_process").execFileSync("node", ["../tooling/packages/bible-core/scripts/verify-git-release.mjs", pathToFileURL(process.env.RUNNER_TEMP + "/candidate").href, m.tag, m.artifact, m.version, process.cwd()], {stdio: "inherit"});'
+      - name: Publish branch and tag atomically
+        env:
+          REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          node ../tooling/scripts/git-release.mjs publish "$RUNNER_TEMP/candidate" "https://github.com/$REPOSITORY.git" "$RUNNER_TEMP/release.json"
+          node -e 'const m = require(process.env.RUNNER_TEMP + "/release.json"); console.log(`Published ${m.tag}: source ${m.source}, artifact ${m.artifact}`)' | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Verify hosted tag
+        env:
+          REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export GIT_ASKPASS="$RUNNER_TEMP/git-askpass"
+          export GIT_TERMINAL_PROMPT=0
+          printf '%s\n' '#!/bin/sh' 'case "$1" in *Username*) printf "%s\n" x-access-token ;; *) printf "%s\n" "$GH_TOKEN" ;; esac' > "$GIT_ASKPASS"
+          chmod 700 "$GIT_ASKPASS"
+          node -e 'const fs = require("fs"); const m = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/release.json")); try { require("child_process").execFileSync("node", ["../tooling/packages/bible-core/scripts/verify-git-release.mjs", `https://github.com/${process.env.REPOSITORY}.git`, m.tag, m.artifact, m.version, process.cwd()], {stdio: "inherit"}); fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Hosted consumer verification passed for ${m.tag}.\n`); } catch (error) { fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Hosted verification FAILED for ${m.tag}. The published tag is unverified; do not move it.\n`); throw error; }'

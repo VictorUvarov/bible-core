@@ -38,10 +38,10 @@ The [SSR contract tests](./src/registry/bible-text/bible-text.test.tsx) and [cli
 
 Start with a React 19 app configured for Tailwind 4 and shadcn (`components.json`, aliases and utils). The source uses style `radix-nova`, base colour `stone` and lucide icons, initialized with **shadcn 4.24.1**.
 
-First install a built Bible Core Git release following [Bible Core installation](../bible-core/README.md#installation). Bible Core is not on npm; this monorepo's source branch is not an installable release. Replace the release URL and refs below with your built release and the registry ref containing these files:
+First install a built Bible Core Git release following [Bible Core installation](../bible-core/README.md#installation). Bible Core is not on npm; this monorepo's source branch is not an installable release. Replace `<version>` with a published Core version and use a registry ref containing these files:
 
 ```sh
-pnpm add 'git+https://github.com/OWNER/BIBLE-CORE-RELEASE.git#<tag-or-full-sha>'
+pnpm add 'git+https://github.com/VictorUvarov/bible-core.git#bible-core-v<version>'
 npx shadcn@4.24.1 add VictorUvarov/bible-core/bible-text#<tag-or-full-sha>
 npx shadcn@4.24.1 add VictorUvarov/bible-core/bible-text-skeleton#<tag-or-full-sha>
 ```

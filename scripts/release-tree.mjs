@@ -111,12 +111,12 @@ function main(args) {
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
-    options: { out: { type: "string" } },
+    options: { out: { type: "string" }, root: { type: "string" } },
   });
 
   if (positionals.length !== 1)
-    throw new Error("Usage: pnpm run release:tree -- <package> [--out <dir>]");
-  console.log(`Release tree: ${createReleaseTree(positionals[0], values.out)}`);
+    throw new Error("Usage: pnpm run release:tree -- <package> [--out <dir>] [--root <dir>]");
+  console.log(`Release tree: ${createReleaseTree(positionals[0], values.out, values.root)}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
