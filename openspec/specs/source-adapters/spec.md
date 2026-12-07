@@ -49,7 +49,7 @@ Every bundled adapter SHALL pass a shared conformance suite over real fixtures. 
 
 - the passage has no guarantee issues;
 - the book and chapter match the source, and the book is known;
-- every verse reference is valid;
+- every fixture verse satisfies its declared canonical reference configuration or explicit source-numbering expectation;
 - each verse's text equals an independent oracle, such as the provider's own plain-text format;
 - the expected block and inline kinds are present;
 - the footnote count matches the source;
@@ -67,3 +67,13 @@ Each adapter SHALL also reject listed invalid inputs with a source error whose p
 
 - **WHEN** the suite runs
 - **THEN** it covers unmodified Free Use Bible API responses for prose, poetry with titles, footnotes, words of Jesus, and right-to-left text
+
+#### Scenario: Source verse zero
+
+- **WHEN** a fixture declares a source-numbering expectation that includes verse 0
+- **THEN** the suite checks that expectation separately from structural validation and does not reject it using positive-only canonical reference parsing
+
+#### Scenario: Different canonical bounds
+
+- **WHEN** a fixture supplies its own reference configuration
+- **THEN** canonical references use that configuration, while fixtures without an override retain default KJV bounds
