@@ -8,6 +8,7 @@ export default defineConfig({
     ignorePatterns: ["**/dist/**", "**/.svelte-kit/**"],
   },
   lint: {
+    plugins: ["unicorn", "typescript", "oxc", "react"],
     ignorePatterns: ["dist/**", "**/dist/**"],
     jsPlugins: ["@stylistic/eslint-plugin"],
     rules: {
