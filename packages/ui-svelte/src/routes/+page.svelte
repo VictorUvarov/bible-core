@@ -1,10 +1,6 @@
 <script lang="ts">
   import type { Block } from "@bible-atlas/bible-core/passage";
-  import {
-    BibleText,
-    BibleInlines,
-    BibleTextSkeleton,
-  } from "$lib/registry/bible-text/index.js";
+  import { BibleText, BibleInlines, BibleTextSkeleton } from "$lib/registry/bible-text/index.js";
   import { passage, highlights } from "$lib/demo/passage.js";
 
   const firstParagraph = passage.blocks.find(
@@ -21,19 +17,12 @@
     </section>
     <section class="space-y-4">
       <h2 class="text-xl font-semibold">Parallel passage · links off</h2>
-      <BibleText
-        {passage}
-        {highlights}
-        idPrefix="pv"
-        links={false}
-      />
+      <BibleText {passage} {highlights} idPrefix="pv" links={false} />
     </section>
   </div>
   <section>
     <h2>Single verse</h2>
-    {#if firstParagraph}<BibleInlines
-        content={firstParagraph.verses[0].content}
-      />{/if}
+    {#if firstParagraph}<BibleInlines content={firstParagraph.verses[0].content} />{/if}
   </section>
   <section>
     <h2>Loading</h2>
