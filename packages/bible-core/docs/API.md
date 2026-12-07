@@ -235,7 +235,7 @@ decoratePassage<T extends { start: number; end: number }>(
 
 `verseText` joins the visible text of all segments for a verse without separators, in block order and, for tables, row and cell order. Headings and line breaks contribute nothing. Bridges are keyed by their start verse; an absent verse returns an empty string. `decoratePassage` uses this text as the basis for verse-relative, half-open UTF-16 ranges, keyed by verse number. Each decorated segment's `offset` is its start within that verse. Ranges are not validated or clamped, and annotations retain the original range objects. Renderers mapping DOM selections back to offsets must not insert text nodes between a verse's segments.
 
-`resolveVerse` returns the original start segment whose numeric coverage includes the requested verse. The optional `identity.end.number` is included. Suffixes are preserved but do not affect numeric matching. Missing coverage returns `undefined`. When identities overlap, the first owning start segment in document order is returned.
+`resolveVerse` returns the original start segment whose numeric coverage includes the requested verse. The optional `identity.end.number` is included. Suffixes are preserved but do not affect numeric matching. Non-integer numbers match nothing. Missing coverage returns `undefined`. When identities overlap, the first owning start segment in document order is returned.
 
 `selectVerses` resolves each requested number with the same rule. Unique groups are returned in passage order. Each group is an array of original segments sharing the owning start key, including all continuations across paragraphs, poetry and table cells. Missing numbers are omitted. Selecting both 11 and 12 from an 11–12 bridge returns that group once.
 

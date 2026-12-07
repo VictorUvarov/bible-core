@@ -218,6 +218,8 @@ function findVerseStart(
   segments: readonly VerseSegment[],
   verse: number,
 ): VerseSegment | undefined {
+  if (!Number.isSafeInteger(verse)) return undefined;
+
   return segments.find(
     (segment) =>
       segment.start &&

@@ -309,6 +309,11 @@ describe("verse coverage and selection", () => {
     expect(resolveVerse(passage, 5)).toBe(suffix);
     expect(resolveVerse(passage, 6)).toBeUndefined();
     expect(resolveVerse(passage, 99)).toBeUndefined();
+    expect(resolveVerse(passage, 11.5)).toBeUndefined();
+    expect(resolveVerse(passage, Infinity)).toBeUndefined();
+    expect(resolveVerse(passage, NaN)).toBeUndefined();
+    expect(resolveVerse(passage, -1)).toBeUndefined();
+    expect(selectVerses(passage, [11.5, Infinity, NaN, -1])).toEqual([]);
   });
 
   it.each([[11], [12], [11, 12], [12, 11, 12]])(
