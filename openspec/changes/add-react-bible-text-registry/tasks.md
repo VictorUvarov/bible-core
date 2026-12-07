@@ -120,7 +120,7 @@
 
   Confirm that the files land under the configured aliases, that sibling imports resolve, that the global CSS contains the `:where()` rules in order, and that `tsc --noEmit` passes. If relative imports or `css` fail, apply the fallback from design decisions 3 and 7, then retry. Stop the server.
 
-- [ ] 5.4 Ask the user before pushing the branch. Once it is pushed, install into a fresh app with `npx shadcn@<pinned> add VictorUvarov/bible-core/bible-text#<full-sha>` (and the skeleton) and repeat the 5.3 checks. Run `shadcn registry validate VictorUvarov/bible-core#<full-sha>`. Record the date, CLI version, SHA and target paths in the package README. If alias rewriting differs from the local trial, apply the fallback from the GitHub-source risk in the design and retry.
+- [x] 5.4 Ask the user before pushing the branch. Once it is pushed, install into a fresh app with `npx shadcn@<pinned> add VictorUvarov/bible-core/bible-text#<full-sha>` (and the skeleton) and repeat the 5.3 checks. Run `shadcn registry validate VictorUvarov/bible-core#<full-sha>`. Record the date, CLI version, SHA and target paths in the package README. If alias rewriting differs from the local trial, apply the fallback from the GitHub-source risk in the design and retry.
 
 ## 6. Documentation and verification
 
@@ -135,4 +135,4 @@
 
   Add the package to the root README packages table, `docs/architecture.md` (tree and package section) and `docs/development.md` (commands). Verify that the links resolve.
 
-- [ ] 6.2 Run the full root sequence `pnpm run build && pnpm run typecheck && pnpm run format:check && pnpm run lint && pnpm test && pnpm run test:pack && pnpm run registry:validate` and confirm that every step exits 0 and that `test:pack` still covers only Bible Core.
+- [x] 6.2 Run the full root sequence `pnpm run build && pnpm run typecheck && pnpm run format:check && pnpm run lint && pnpm test && pnpm run test:pack && pnpm run registry:validate` and confirm that every step exits 0 and that `test:pack` still covers only Bible Core.
