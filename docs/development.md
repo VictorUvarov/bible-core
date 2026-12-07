@@ -11,7 +11,7 @@ This guide covers working in the Bible Core workspace. For the structure of the 
 | Git     | Any recent version                     | Needed for release generation and `test:git`     |
 | `tar`   | Any recent version                     | Needed for release generation                    |
 
-If you use Corepack, it selects the pinned pnpm version automatically.
+The pinned pnpm version is selected automatically by Corepack.
 
 ## Setup
 
@@ -38,7 +38,7 @@ Use `pnpm install --frozen-lockfile` to install exactly what `pnpm-lock.yaml` re
 
 ## Commands from the root
 
-Root scripts run across the workspace.
+Packages are checked across the workspace by root scripts.
 
 | Command                      | What it does                                                                                                              |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -51,7 +51,7 @@ Root scripts run across the workspace.
 | `pnpm run format:check`      | Checks formatting without changing files                                                                                  |
 | `pnpm run lint`              | Runs `vp lint --deny-warnings`                                                                                            |
 | `pnpm run fallow`            | Runs Fallow static analysis                                                                                               |
-| `pnpm run registry:validate` | Validates the React root registry schema and referenced source paths with the pinned shadcn CLI                           |
+| `pnpm run registry:validate` | Checks both registry schemas and source paths with the pinned shadcn CLI                                                  |
 | `pnpm run release:tree`      | Generates a standalone release tree. See [Releasing](./guides/releasing.md)                                               |
 
 The full verification sequence is:
@@ -120,7 +120,7 @@ pnpm --filter @bible-atlas/ui-react run test
 pnpm run registry:validate
 ```
 
-React `dev`, `build` and `preview` use Vite+ with the React and Tailwind plugins; builds write gitignored `packages/ui-react/dist`. Type checking uses the package's strict JSX config, and tests include `*.test.tsx` with React SSR and happy-dom client/hydration checks. The root `registry:validate` script uses shadcn 4.24.1 with `--cwd` set to the repository root, checking both schema and file existence. GitHub source installs read the root `registry.json` directly; temporary `shadcn build` output is only needed for a local trial. See the package README for that command and the verified custom-alias install. GitHub-source verification requires a pushed ref and remains a separate check.
+React `dev`, `build` and `preview` use Vite+ with the React and Tailwind plugins; builds write gitignored `packages/ui-react/dist`. Type checking uses the package's strict JSX config, and tests include `*.test.tsx` with React SSR and happy-dom client/hydration checks. Both registries are checked by `registry:validate` with shadcn 4.24.1. Each registry root is supplied through `--cwd`. Schemas and referenced source paths are checked. The root `registry.json` is read directly for GitHub source installs. Temporary `shadcn build` output is needed only for a local trial. See the package README for that command and the verified custom-alias install. GitHub-source verification requires a pushed ref and remains a separate check.
 
 ## Building
 
@@ -128,7 +128,7 @@ React `dev`, `build` and `preview` use Vite+ with the React and Tailwind plugins
 
 ## Tests
 
-Tests are colocated with the code as `*.test.ts` files and run with Vite+ in a Node environment. Adapter fixtures are in `packages/bible-core/src/adapters/__fixtures__`. `pnpm test` also runs `scripts/release-tree.test.mjs` with `node --test`.
+Tests are colocated with the code as `*.test.ts` files and run with Vite+ in a Node environment. Adapter fixtures are in `packages/bible-core/src/adapters/__fixtures__`. Every adapter also runs the shared conformance suite in `src/adapters/conformance.test.ts`. See [Adapter development](./adapters.md#conformance-tests). `pnpm test` also runs `scripts/release-tree.test.mjs` with `node --test`.
 
 ## Type checking, linting, and formatting
 
@@ -167,6 +167,8 @@ Commit `pnpm-lock.yaml` with the manifest change. To depend on another workspace
 
 ## CI and releases
 
-The repository has no CI workflows. Run the verification sequence locally before opening a pull request.
+The [CI workflow](../.github/workflows/ci.yml) is run on every pull request and push to `main`. The full verification sequence is run on Node.js 22, 24 and 26. Fallow is excluded as an advisory check.
+
+Run the sequence locally before opening a pull request. Local verification is still required.
 
 Releases are standalone Git artifacts prepared by a maintainer. See [Releasing](./guides/releasing.md).

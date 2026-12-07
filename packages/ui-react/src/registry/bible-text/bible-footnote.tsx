@@ -8,6 +8,7 @@ export function BibleFootnote({ label = "Footnote", children }: BibleFootnotePro
   return (
     <Popover>
       <PopoverTrigger
+        data-footnote=""
         className="text-muted-foreground/70 hover:text-foreground mx-0.5 inline-flex align-text-top"
         aria-label={label}
       >

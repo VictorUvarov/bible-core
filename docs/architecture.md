@@ -2,7 +2,7 @@
 
 ## Overview
 
-Bible Core is a pnpm workspace (`pnpm-workspace.yaml` lists `packages/*`). It holds `@bible-atlas/bible-core`, `@bible-atlas/ui-svelte` and `@bible-atlas/ui-react`. The workspace root is private and is not a distributable artifact.
+Bible Core is a monorepo that holds `@bible-atlas/bible-core`, `@bible-atlas/ui-svelte` and `@bible-atlas/ui-react`.
 
 ```text
 .
@@ -21,6 +21,27 @@ Bible Core is a pnpm workspace (`pnpm-workspace.yaml` lists `packages/*`). It ho
 └── vite.config.ts         shared test configuration
 ```
 
+## Package boundaries
+
+Bible Core is split into four layers. Each layer depends only on the layers above it in this table.
+
+| Layer                | Location                                  | Owns                                                                                                                                   | Does not own                          |
+| -------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| Core utilities       | `packages/bible-core/src/*.ts`            | Canon and book metadata, references, verse selections, navigation, the `Passage` model, text and annotation helpers, `validatePassage` | Fetching, rendering, provider formats |
+| Provider adapters    | `packages/bible-core/src/adapters/`       | Mapping one provider's format into a `Passage`, provider identifiers, translation details                                              | Fetching, caching, retries, auth      |
+| Framework components | `packages/ui-react`, `packages/ui-svelte` | Rendering a `Passage`, the DOM and offset contract, accessibility, styling hooks                                                       | Data loading, state, persistence      |
+| Application          | Consumer code                             | Everything else                                                                                                                        |                                       |
+
+Commentaries, study notes, highlights storage and bookmarks are managed by applications. Accounts, audio, search, devotionals, reading state and design are also managed there. Highlight ranges and render props are provided by Bible Core as integration hooks.
+
+Rules for moving code into Bible Core:
+
+- It must be useful to more than one application, or to any reader of a public provider.
+- It must not depend on an application's data, routes, translations or design.
+- It must be possible to test it without a network or a browser.
+
+Provider code belongs in an adapter only when the provider is public. An application's storage adapter is kept in the application.
+
 ## Packages
 
 ### `@bible-atlas/bible-core`
@@ -31,19 +52,17 @@ A library with no runtime dependencies and no workspace dependencies. It owns th
 - **Passage model.** The `Passage`, `Block`, `VerseSegment`, and `Inline` types, plus helpers that flatten and annotate inline content.
 - **Source adapters.** Functions that convert already-loaded USJ and Free Use Bible API data into a `Passage`.
 
-It does not fetch data, render HTML, or contain application code.
-
 ### `@bible-atlas/ui-svelte`
 
-A private SvelteKit app with a shadcn-svelte registry and an invented-text demo. It depends on Bible Core through `workspace:*` for passage types and decoration. `BibleText` decorates a passage once and renders it through recursive `BibleInlines`; `BibleFootnote` uses the upstream popover. `BibleTextSkeleton` is a separate registry item using the upstream skeleton.
+A private SvelteKit app with a shadcn-svelte registry and an invented-text demo. Bible Core is linked through `workspace:*` for passage types and decoration. Each passage is decorated once by `BibleText` and rendered through recursive `BibleInlines`. Footnotes are rendered with the upstream popover. `BibleTextSkeleton` is a separate registry item using the upstream skeleton.
 
-Apps install copied source with the shadcn CLI, which rewrites primitive and utility imports to their aliases. Selection text and verse-relative UTF-16 offsets are checked by SSR tests. Registry JSON is generated separately into gitignored `static/r/`. The root build, typecheck and test commands include this app; pack and Git release checks remain specific to Bible Core. See the [UI package README](../packages/ui-svelte/README.md) for props, the DOM contract and installation.
+Copied source is installed with the shadcn CLI. Primitive and utility imports are rewritten to application aliases. Selection text and verse-relative UTF-16 offsets are checked by SSR tests. Registry JSON is generated separately into gitignored `static/r/`. This app is included in root build, typecheck and test commands. Pack and Git release checks are limited to Bible Core. See the [UI package README](../packages/ui-svelte/README.md) for props, the DOM contract and installation.
 
 ### `@bible-atlas/ui-react`
 
-A private Vite + React 19 app and shadcn GitHub source registry. It depends on Bible Core through `workspace:*` for passage types and decoration, and renders the same DOM and verse-relative UTF-16 offset contract as the Svelte registry. Source lives under `src/registry/bible-text/`; the demo uses invented text. `BibleText`, `BibleInlines` and `BibleTextSkeleton` are server-first; only `BibleFootnote` is a client boundary, accepting a label and rendered children.
+A private Vite + React 19 app and shadcn GitHub source registry. Bible Core is linked through `workspace:*` for passage types and decoration. The same DOM and UTF-16 offset contract is used by both registries. Source is kept under `src/registry/bible-text/`. Invented text is used in the demo. `BibleText`, `BibleInlines` and `BibleTextSkeleton` are server-first; only `BibleFootnote` is a client boundary, accepting a label and rendered children.
 
-The repository-root `registry.json` defines the text and standalone skeleton items. Consumers install copied files with `owner/repo/item#ref`, pinning a tag or full SHA. The CLI rewrites primitive and utility aliases and merges the zero-specificity global styles from the item's CSS. There is no hosted registry or committed generated JSON. Root build, typecheck, lint, format and test commands cover the app; pack and Git release tooling still cover only Bible Core. See the [React package README](../packages/ui-react/README.md) for render props, RSC usage, installation and the verified local consumer trial.
+The text and standalone skeleton items are defined in the root `registry.json`. Copied files are installed with `owner/repo/item#ref`, pinned to a tag or full SHA. Primitive and utility aliases are rewritten by the CLI. Zero-specificity global styles are merged from the item's CSS. There is no hosted registry or committed generated JSON. The app is covered by root build, typecheck, lint, format and test commands. Pack and Git release tooling is limited to Bible Core. See the [React package README](../packages/ui-react/README.md) for render props, RSC usage, installation and the verified local consumer trial.
 
 ## Module structure
 
@@ -77,7 +96,7 @@ Arrows point from a module to the module it imports. `chapterVerseCounts.ts` is 
 A `Passage` is one chapter of scripture in a source-independent form.
 
 ```text
-Passage { book, chapter, blocks[], metadata? }
+Passage { book, chapter, blocks[], translation?, metadata? }
 └── Block (kind: heading | para | poetry | table | lineBreak)
     └── VerseSegment { verse, start, content: Inline[], identity? }
         └── Inline (kind: text | em | link | wj | char | break | note)
@@ -85,7 +104,9 @@ Passage { book, chapter, blocks[], metadata? }
 
 - A verse that spans several blocks has one `VerseSegment` per block, and only the first has `start: true`.
 - `InlineTree<Leaf>` shares the container nodes between `Inline` and `DecoratedInline<T>`, so `decorate` can return the same tree shape with annotated text leaves.
-- Source-specific details, such as the Free Use Bible translation record, travel in `Passage.metadata`.
+- Translation ID, name, language and direction are kept in `Passage.translation` when supplied.
+- Other source-specific details, such as the Free Use Bible license record, are kept in `Passage.metadata`.
+- The full guarantees are in [Passage model](./passage-model.md).
 
 ## Data flow
 
@@ -101,9 +122,9 @@ graph LR
   decorate --> app
 ```
 
-Callers load data themselves and pass it to an adapter. Adapters validate it at runtime and throw `SourceError` with a source `path` when it is malformed or unsupported. Applications then render the passage, optionally after calling `decorate` to attach highlight or search ranges to the text.
+Data is loaded by callers and passed to an adapter. It is validated at runtime. Malformed or unsupported input is rejected with a located `SourceError`. The passage is then rendered by the application. Highlight or search ranges can first be attached with `decorate`.
 
-Reference validation is a separate path. `validateUsfmRef` and `parseUsfmRef` check a string such as `JHN.3.16-18` against a `ReferenceConfig` (a canon plus chapter verse counts), defaulting to `BOOKS` and `CHAPTER_VERSE_COUNTS`.
+Reference validation is a separate path. A string such as `JHN.3.16-18` is checked by `validateUsfmRef` and `parseUsfmRef`. Bounds are supplied through `ReferenceConfig`, a canon and chapter verse counts. `BOOKS` and `CHAPTER_VERSE_COUNTS` are used by default.
 
 ## External data sources
 
@@ -118,10 +139,10 @@ The [data provenance notice](../packages/bible-core/docs/NOTICE.md) is the autho
 
 ## Build and release architecture
 
-- **Build.** `tsc` compiles `src` to `dist` using `tsconfig.build.json`. A script then rewrites `.ts` import specifiers in the generated declarations to `.js`. Source files import siblings with explicit `.ts` extensions.
-- **Release tree.** `scripts/release-tree.mjs` packs the package with `pnpm pack`, extracts the archive, removes `scripts` and `devDependencies` from the manifest, and verifies the result. The output is a standalone directory that can be committed to a release repository or branch.
-- **Distribution.** Consumers install that release from Git. See [Releasing](./guides/releasing.md).
-- **Specification.** `openspec/specs/package-workspace/spec.md` records the workspace requirements the tooling is meant to satisfy.
+- **Build.** Core `src` is compiled to `dist` by `tsc` using `tsconfig.build.json`. Declaration import specifiers are then rewritten from `.ts` to `.js`. Explicit `.ts` extensions are used for sibling imports in core source.
+- **Release tree.** The package is packed and extracted by `scripts/release-tree.mjs`. Scripts and development dependencies are removed from the manifest. The result is verified as a standalone release directory.
+- **Distribution.** That release is installed from Git. See [Releasing](./guides/releasing.md).
+- **Specification.** Workspace requirements are recorded in `openspec/specs/package-workspace/spec.md`.
 
 ## Tooling
 

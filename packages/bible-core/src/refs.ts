@@ -1,4 +1,11 @@
-import { BOOKS, bookByOsis, bookByUsfm, CHAPTER_VERSE_COUNTS, type BibleBook } from "./books.ts";
+import {
+  BOOKS,
+  bookByOsis,
+  bookByUsfm,
+  CHAPTER_VERSE_COUNTS,
+  MAX_VERSE_NUMBER,
+  type BibleBook,
+} from "./books.ts";
 
 /** Split an OSIS reference into book and optional chapter and verse strings, or null for an unknown book. Trailing parts are ignored and numeric parts are not validated. */
 export function parseOsisRef(ref: string) {
@@ -84,6 +91,47 @@ export function parsePassage(versesParam: string | undefined, verseCount: number
   if (match[2] && from === to) return { redirect: String(from) };
 
   return { ok: true, from, to };
+}
+
+/**
+ * Parse a comma-separated list of verses and inclusive ranges, such as `1-3,5`.
+ * @param selection - Positive decimal verses or `from-to` ranges joined by commas, without spaces.
+ * @param verseCount - Highest allowed verse; defaults to {@link MAX_VERSE_NUMBER} so a range from a URL cannot expand without bound.
+ * @returns Sorted, unique verse numbers, or `null` for malformed input, a reversed range, or a verse above `verseCount`.
+ */
+export function parseVerseSelection(
+  selection: string,
+  verseCount: number = MAX_VERSE_NUMBER,
+): number[] | null {
+  if (!Number.isSafeInteger(verseCount) || verseCount < 1) return null;
+  if (!/^[1-9]\d*(?:-[1-9]\d*)?(?:,[1-9]\d*(?:-[1-9]\d*)?)*(?![\s\S])/.test(selection)) return null;
+  const verses = new Set<number>();
+
+  for (const part of selection.split(",")) {
+    const [from, to = from] = part.split("-").map(Number);
+    if (to < from || to > verseCount) return null;
+    for (let verse = from; verse <= to; verse++) verses.add(verse);
+  }
+
+  return [...verses].sort((a, b) => a - b);
+}
+
+/**
+ * Format verse numbers as a compact, comma-separated list of runs: `[1, 2, 3, 5]` becomes `1-3,5`.
+ * Duplicates are removed and order is ignored. Numbers are not validated.
+ */
+export function formatVerseSelection(verses: readonly number[]): string {
+  const sorted = [...new Set(verses)].sort((a, b) => a - b);
+  const runs: string[] = [];
+
+  for (let i = 0; i < sorted.length; i++) {
+    const start = sorted[i];
+    let end = start;
+    while (sorted[i + 1] === end + 1) end = sorted[++i];
+    runs.push(end > start ? `${start}-${end}` : String(start));
+  }
+
+  return runs.join(",");
 }
 
 /** Parsed USFM reference; verseEnd is the inclusive end of a same-chapter range. */

@@ -52,7 +52,8 @@ function verifyRuntime(consumer, imports) {
   execFileSync(
     process.execPath,
     [
-      "--no-strip-types",
+      // Node 22 does not support this flag; keep its built-in type stripping disabled where available.
+      ...(process.allowedNodeEnvironmentFlags.has("--no-strip-types") ? ["--no-strip-types"] : []),
       "--input-type=module",
       "--eval",
       `import { readFileSync } from "node:fs";\n${imports}\n${assertion}`,

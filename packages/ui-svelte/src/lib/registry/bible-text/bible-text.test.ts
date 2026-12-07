@@ -1,5 +1,5 @@
 import { fromUsj } from "@bible-atlas/bible-core/adapters/usj";
-import { verseText } from "@bible-atlas/bible-core/passage";
+import { verseText, type Passage } from "@bible-atlas/bible-core/passage";
 import { Window, type Element, type HTMLElement } from "happy-dom";
 import { render } from "svelte/server";
 import { afterEach, describe, expect, it } from "vite-plus/test";
@@ -127,6 +127,29 @@ function selectionText(element: Element): string {
   return text;
 }
 
+function expectVerseOffsets(
+  root: { querySelectorAll(selectors: string): Iterable<Element> },
+  passage: Passage,
+  verses: readonly number[] = [11, 13, 14, 15],
+): void {
+  for (const verse of verses) {
+    const expected = verseText(passage, verse);
+    const segments = [...root.querySelectorAll(`[data-verse="${verse}"]`)];
+    expect(segments.length).toBeGreaterThan(0);
+    let offset = 0;
+
+    for (const span of segments) {
+      const text = selectionText(span);
+      expect(Number(span.getAttribute("data-offset"))).toBe(offset);
+      expect(text).toBe(expected.slice(offset, offset + text.length));
+      offset += text.length;
+    }
+
+    expect(segments.map(selectionText).join("")).toBe(expected);
+    expect(offset).toBe(expected.length);
+  }
+}
+
 function renderPassage(options: Partial<BibleTextProps<BibleHighlight>> = {}) {
   const data = fixture();
 
@@ -196,24 +219,7 @@ describe("BibleText", () => {
 
   it.each([true, false])("preserves verseText and UTF-16 offsets with links=%s", (links) => {
     const { passage, document } = renderPassage({ links });
-    const spans = [...document.querySelectorAll("span[data-verse]")];
-
-    for (const verse of [11, 13, 14, 15]) {
-      const segments = spans.filter((span) => span.getAttribute("data-verse") === String(verse));
-      expect(segments.length).toBeGreaterThan(0);
-      const expected = verseText(passage, verse);
-      let offset = 0;
-
-      for (const span of segments) {
-        const text = selectionText(span);
-        expect(Number(span.getAttribute("data-offset"))).toBe(offset);
-        expect(text).toBe(expected.slice(offset, offset + text.length));
-        offset += text.length;
-      }
-
-      expect(segments.map(selectionText).join("")).toBe(expected);
-      expect(offset).toBe(expected.length);
-    }
+    expectVerseOffsets(document, passage);
   });
 
   it("renders every block kind and inline wrapper", () => {
@@ -386,4 +392,54 @@ describe("BibleFootnote", () => {
       expect(span.querySelector('[role="dialog"]')).toBeNull();
     },
   );
+});
+
+describe("styling hooks", () => {
+  it("exposes structural slots and source markers", () => {
+    const { document } = renderPassage();
+
+    const attr = (selector: string, name: string) =>
+      [...document.querySelectorAll(selector)].map((element) => element.getAttribute(name));
+
+    expect(attr("article", "data-slot")).toEqual(["bible-text"]);
+    expect(attr("[data-slot=bible-heading]", "data-level")).toEqual(["1"]);
+    expect(attr("[data-slot=bible-heading]", "data-marker")).toEqual(["s1"]);
+    expect(attr("[data-slot=bible-paragraph]", "data-marker")).toEqual(["p", "p"]);
+    expect(attr("[data-slot=bible-poetry]", "data-marker")).toEqual(["q1", "q2", "q3"]);
+    expect(attr("[data-slot=bible-table]", "data-slot")).toEqual(["bible-table"]);
+    expect(attr("[data-footnote]", "aria-label")).toEqual(["Footnote"]);
+    expect(attr("[data-footnote]", "data-slot")).toEqual(["popover-trigger"]);
+  });
+
+  it("renders an m paragraph and a level-2 heading without changing verse text or offsets", () => {
+    const { passage } = fixture();
+    const paragraph = passage.blocks.find((block) => block.kind === "para");
+    if (!paragraph) throw new Error("Expected fixture paragraph");
+    paragraph.marker = "m";
+    passage.blocks.unshift({ kind: "heading", level: 2, text: "Secondary title" });
+    const { document } = renderPassage({ passage });
+    const heading = document.querySelector('h3[data-slot="bible-heading"]')!;
+    expect(heading.getAttribute("data-level")).toBe("2");
+    expect(heading.hasAttribute("data-marker")).toBe(false);
+
+    expect(
+      document.querySelector('p[data-slot="bible-paragraph"][data-marker="m"]'),
+    ).not.toBeNull();
+
+    expectVerseOffsets(document, passage);
+  });
+
+  it("takes its direction from the passage translation unless overridden", () => {
+    const passage = { ...fixture().passage, translation: { id: "x", direction: "rtl" as const } };
+
+    expect(renderPassage({ passage }).document.querySelector("article")?.getAttribute("dir")).toBe(
+      "rtl",
+    );
+
+    expect(
+      renderPassage({ passage, dir: "ltr" }).document.querySelector("article")?.getAttribute("dir"),
+    ).toBe("ltr");
+
+    expect(renderPassage().document.querySelector("article")?.hasAttribute("dir")).toBe(false);
+  });
 });

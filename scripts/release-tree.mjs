@@ -15,6 +15,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const workspaceRoot = fileURLToPath(new URL("..", import.meta.url));
 export const coreName = "@bible-atlas/bible-core";
+export const RELEASE_DOCS = ["LICENSE", "README.md", "docs/API.md", "docs/NOTICE.md"];
 
 function readManifest(dir) {
   return JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
@@ -44,7 +45,7 @@ export function verifyReleaseTree(dir) {
     throw new Error("Release manifest must not contain devDependencies");
   verifyEntries(dir, manifest);
 
-  for (const doc of ["README.md", "docs/API.md", "docs/NOTICE.md"]) {
+  for (const doc of RELEASE_DOCS) {
     if (!readFileSync(join(dir, doc), "utf8").trim())
       throw new Error(`Empty release document: ${doc}`);
   }

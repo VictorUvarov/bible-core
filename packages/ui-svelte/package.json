@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "shadcn-svelte registry of Bible reading components built on @bible-atlas/bible-core",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vp dev",

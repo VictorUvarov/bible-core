@@ -5,7 +5,39 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { coreName, createReleaseTree, releaseManifest } from "./release-tree.mjs";
+import {
+  coreName,
+  createReleaseTree,
+  RELEASE_DOCS,
+  releaseManifest,
+  verifyReleaseTree,
+} from "./release-tree.mjs";
+
+for (const [name, license] of [
+  ["missing", undefined],
+  ["whitespace-only", " \n\t"],
+]) {
+  test(`release verification rejects a ${name} LICENSE`, () => {
+    const temp = mkdtempSync(join(tmpdir(), "release-license-"));
+
+    try {
+      writeFileSync(join(temp, "package.json"), JSON.stringify({ name: coreName, exports: {} }));
+
+      for (const doc of RELEASE_DOCS.filter((doc) => doc !== "LICENSE")) {
+        const path = join(temp, doc);
+        mkdirSync(join(path, ".."), { recursive: true });
+        writeFileSync(path, "content");
+      }
+
+      if (license !== undefined) writeFileSync(join(temp, "LICENSE"), license);
+
+      if (license === undefined) assert.throws(() => verifyReleaseTree(temp));
+      else assert.throws(() => verifyReleaseTree(temp), /Empty release document: LICENSE/);
+    } finally {
+      rmSync(temp, { recursive: true, force: true });
+    }
+  });
+}
 
 test("unknown package exits nonzero without leaving a release", () => {
   const temp = mkdtempSync(join(tmpdir(), "release-invalid-"));

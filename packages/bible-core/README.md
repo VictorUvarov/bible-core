@@ -1,6 +1,6 @@
 # @bible-atlas/bible-core
 
-Book metadata, reference helpers, a passage model, and source adapters for Bible applications. The package is ESM-only, ships TypeScript declarations, and has no runtime dependencies.
+Book metadata, reference helpers, a passage model, and source adapters for Bible applications. The package is ESM-only, with no runtime dependencies. TypeScript declarations are included.
 
 Before sharing or redistributing this package, read [docs/NOTICE.md](./docs/NOTICE.md) for data provenance and unresolved distribution rights.
 
@@ -12,22 +12,22 @@ The package is not published to npm. Install a maintainer-provided standalone re
 pnpm add 'git+https://github.com/OWNER/BIBLE-CORE-RELEASE.git#<tag-or-sha>'
 ```
 
-Pin an immutable tag or full commit SHA. The repository root at that ref must contain the built package (`dist`, `README.md`, `docs`). A monorepo source branch is not an installable release, and consumers need no build step.
+Pin an immutable tag or full commit SHA. Check that the release root contains `dist`, `LICENSE`, `README.md` and `docs`. A monorepo source branch is not an installable release, and consumers need no build step.
 
 Requires Node.js `^22.18.0 || ^24.11.0 || >=26.0.0`.
 
 ## Entry points
 
-Every export is available from the root entry point. Subpaths expose one module each.
+Every export is available from the root entry point. One module is exposed per subpath.
 
-| Import path                                       | Contents                                                  |
-| ------------------------------------------------- | --------------------------------------------------------- |
-| `@bible-atlas/bible-core`                         | Everything below                                          |
-| `@bible-atlas/bible-core/books`                   | `BOOKS`, book lookups, `CHAPTER_VERSE_COUNTS`             |
-| `@bible-atlas/bible-core/refs`                    | USFM and OSIS helpers, chapter navigation, `parsePassage` |
-| `@bible-atlas/bible-core/passage`                 | Passage and inline types, `decorate`, `inlineText`        |
-| `@bible-atlas/bible-core/adapters/usj`            | `fromUsj`, `fromUsjChapters`                              |
-| `@bible-atlas/bible-core/adapters/free-use-bible` | `fromFreeUseBible`                                        |
+| Import path                                       | Contents                                                    |
+| ------------------------------------------------- | ----------------------------------------------------------- |
+| `@bible-atlas/bible-core`                         | Everything below                                            |
+| `@bible-atlas/bible-core/books`                   | `BOOKS`, book lookups, `CHAPTER_VERSE_COUNTS`               |
+| `@bible-atlas/bible-core/refs`                    | USFM and OSIS helpers, verse selections, chapter navigation |
+| `@bible-atlas/bible-core/passage`                 | Passage types, `decorate`, `inlineText`, `validatePassage`  |
+| `@bible-atlas/bible-core/adapters/usj`            | `fromUsj`, `fromUsjChapters`                                |
+| `@bible-atlas/bible-core/adapters/free-use-bible` | `fromFreeUseBible`                                          |
 
 The full signatures, types, and edge cases are in the [API reference](./docs/API.md).
 
@@ -57,11 +57,11 @@ The defaults describe KJV versification, not the bounds of every translation. Su
 
 ### Passage model
 
-A `Passage` has a `book` code, a `chapter` number, ordered `blocks` (headings, paragraphs, poetry, tables, line breaks), and optional `metadata`. Verse text lives in `VerseSegment` values whose `content` is an `Inline[]` tree. A renderer walks the tree and chooses its own markup; the package does not generate or sanitize HTML.
+A `Passage` has a `book` code, a `chapter` number, ordered `blocks` (headings, paragraphs, poetry, tables, line breaks), and optional `metadata`. Verse text is held in `VerseSegment` values, with an `Inline[]` content tree. HTML is neither generated nor sanitized by the package.
 
 ### Source adapters
 
-Adapters convert data you have already loaded. They make no network requests, accept `unknown`, and throw `SourceError` with a `path` (and sometimes a `marker`) when input is malformed or unsupported.
+Already-loaded data is converted by adapters. No network requests are made. Malformed or unsupported input is rejected with `SourceError`. The error is located by `path` and sometimes `marker`.
 
 ```ts
 import { fromUsj, SourceError, type UsjNode } from "@bible-atlas/bible-core";
@@ -83,7 +83,7 @@ try {
 }
 ```
 
-`fromFreeUseBible(input)` converts a standard-format chapter response from the Free Use Bible API and copies its translation metadata, including language, text direction, and license fields, into `passage.metadata.translation`. Word data is not supported and throws `SourceError`. The package has no adapter for YouVersion HTML. See the [API reference](./docs/API.md#free-use-bible) for the accepted input.
+`fromFreeUseBible(input)` converts a standard-format chapter response from the Free Use Bible API. Translation details are set in `passage.translation`. The full translation record, including license fields, is copied into `passage.metadata.translation`. Word data is rejected with `SourceError`. The package has no adapter for YouVersion HTML. See the [API reference](./docs/API.md#free-use-bible) for the accepted input.
 
 ### Annotations and text
 
@@ -102,14 +102,15 @@ decorate(content, [{ start: 1, end: 3, id: "highlight-1" }]);
 // "b" and "c" carry the annotation; the link stays one node.
 ```
 
-Callers must choose offsets that do not split surrogate pairs or grapheme clusters.
+Choose offsets that do not split surrogate pairs or grapheme clusters.
 
 ## Known limitations
 
 - Book lookup does not normalize Unicode or accept localized aliases. Default names are English.
 - Word-level data from the Free Use Bible API is not supported.
-- Language and text direction are available only through adapter metadata. There is no source-independent typed API for them.
+- `passage.translation.language` uses the source's code system, such as ISO 639-3. Convert it to a BCP 47 tag before using it as an HTML `lang` value.
+- Reference parsing covers USFM machine references only, such as `JHN.3.16`. Human-typed references are not parsed.
 
 ## Scope
 
-The package contains no application code. The Bible Atlas application keeps its own adapter for its stored markup, and other applications can convert their data to the shared `Passage` model in the same way.
+The package contains no application code. Application data is converted to the shared `Passage` model by an application-owned adapter.
