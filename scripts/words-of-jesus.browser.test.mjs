@@ -5,6 +5,11 @@ import { readFile } from "node:fs/promises";
 import { after, test } from "node:test";
 import { chromium } from "playwright";
 
+const SERVER_READY_ATTEMPTS = 100;
+const SERVER_READY_DELAY_MS = 100;
+const PAGE_TIMEOUT_MS = 15_000;
+const TEST_TIMEOUT_MS = 120_000;
+
 const children = new Set();
 let browser;
 
@@ -91,7 +96,7 @@ async function startApp(packageName) {
     output += data;
   });
 
-  for (let attempt = 0; attempt < 100; attempt++) {
+  for (let attempt = 0; attempt < SERVER_READY_ATTEMPTS; attempt++) {
     if (spawnError) throw spawnError;
     if (child.exitCode !== null || child.signalCode !== null)
       throw new Error(`App exited: ${output}`);
@@ -100,7 +105,7 @@ async function startApp(packageName) {
       if ((await fetch(url, { signal: AbortSignal.timeout(1000) })).ok) return url;
     } catch {}
 
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await new Promise((resolve) => setTimeout(resolve, SERVER_READY_DELAY_MS));
   }
 
   throw new Error(`App did not start: ${output}`);
@@ -108,7 +113,7 @@ async function startApp(packageName) {
 
 test(
   "registry styles preserve color, markup and offsets in Chromium",
-  { timeout: 120_000 },
+  { timeout: TEST_TIMEOUT_MS },
   async (t) => {
     const registry = JSON.parse(
       await readFile(new URL("../registry.json", import.meta.url), "utf8"),
@@ -155,7 +160,7 @@ test(
         await t.test(packageName, async () => {
           const url = await startApp(packageName);
           const page = await browser.newPage();
-          page.setDefaultTimeout(15_000);
+          page.setDefaultTimeout(PAGE_TIMEOUT_MS);
 
           try {
             await page.goto(url);
