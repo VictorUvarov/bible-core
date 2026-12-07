@@ -55,9 +55,8 @@ Current state:
    - Rejected alternative: snippets local to `bible-text.svelte`. They can't be reused for VerseMarkupText's replacement.
 
 5. **Strict whitespace inside verse spans.**
-   - Svelte keeps whitespace between tags, so markup inside spans and inline output is written without line breaks, as ChapterText does.
+   - Whitespace between child nodes of a verse span or inline tree becomes verse text and shifts offsets. Line breaks inside tags or `{…}` are safe; the offset tests enforce this.
    - The verse separator `" "` sits outside the spans.
-   - Tests check the invariant on rendered HTML. Format tooling won't reflow `.svelte`, so the layout stays as written.
 
 6. **Footnote = popover with an icon-only trigger.**
    - The content is portaled (the upstream `popover-content` uses `PopoverPortal`), so note text never enters a verse span.
