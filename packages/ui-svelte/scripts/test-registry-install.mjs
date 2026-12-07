@@ -7,26 +7,26 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
+import { coreName, packArchive } from "../../../scripts/release-tree.mjs";
 
-const ui = fileURLToPath(new URL("..", import.meta.url));
-const root = fileURLToPath(new URL("../../..", import.meta.url));
-const fixture = join(ui, "fixtures/existing-app");
-const manifest = JSON.parse(await readFile(join(ui, "package.json"), "utf8"));
 const COMMAND_TIMEOUT_MS = 180_000;
-assert.equal(manifest.devDependencies["shadcn-svelte"], "1.8.2");
-const cli = join(ui, "node_modules/shadcn-svelte/dist/index.mjs");
+const ITEMS = ["bible-text", "bible-text-skeleton"];
+const uiDir = fileURLToPath(new URL("..", import.meta.url));
+const workspaceRoot = fileURLToPath(new URL("../../..", import.meta.url));
+const fixture = join(uiDir, "fixtures/existing-app");
+const uiManifest = JSON.parse(await readFile(join(uiDir, "package.json"), "utf8"));
+assert.equal(uiManifest.devDependencies["shadcn-svelte"], "1.8.2");
+const cli = join(uiDir, "node_modules/shadcn-svelte/dist/index.mjs");
 const temp = await mkdtemp(join(tmpdir(), "bible-registry-existing-app-"));
 const consumer = join(temp, "consumer");
 let server;
 
-// Reply only when an overwrite prompt appears. --yes does not answer these prompts.
-// A missing prompt, timeout, closed stdin or failed process must fail the check.
-function run(command, args, cwd, declineOverwrites = false) {
+function run(command, args, { cwd, answerOverwritePrompts = false }) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
       cwd,
       env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: "0" },
-      stdio: [declineOverwrites ? "pipe" : "ignore", "pipe", "pipe"],
+      stdio: [answerOverwritePrompts ? "pipe" : "ignore", "pipe", "pipe"],
     });
 
     let output = "";
@@ -45,7 +45,7 @@ function run(command, args, cwd, declineOverwrites = false) {
     const onData = (data) => {
       process.stdout.write(data);
       output += data.toString();
-      if (!declineOverwrites) return;
+      if (!answerOverwritePrompts) return;
       const prompts = stripVTControlCharacters(output).match(/Would you like to[^\r\n]*\?/g) ?? [];
 
       for (const prompt of prompts) {
@@ -97,21 +97,47 @@ async function checksums(dir, prefix = "") {
   return result;
 }
 
-let bodyError;
-let cleanupError;
-
-try {
-  await run("pnpm", ["--filter", "@bible-atlas/ui-svelte", "run", "registry:build"], root);
-
-  // Pack Core independently; the consumer must not resolve a workspace source link.
-  await run(
-    "pnpm",
-    ["--filter", "@bible-atlas/bible-core", "pack", "--pack-destination", temp],
-    root,
+async function serveRegistryItems(names) {
+  const items = new Map(
+    await Promise.all(
+      names.map(async (name) => [
+        `/r/${name}.json`,
+        await readFile(join(uiDir, `static/r/${name}.json`)),
+      ]),
+    ),
   );
 
-  const archive = (await readdir(temp)).find((name) => name.endsWith(".tgz"));
-  assert.ok(archive, "Core archive was not produced");
+  const registryServer = createServer((request, response) => {
+    const body = items.get(request.url);
+    response.writeHead(body ? 200 : 404, { "Content-Type": "application/json" });
+    response.end(body ?? "{}");
+  });
+
+  await new Promise((resolve, reject) => {
+    registryServer.once("error", reject);
+    registryServer.listen(0, "127.0.0.1", resolve);
+  });
+
+  const url = `http://127.0.0.1:${registryServer.address().port}/r`;
+
+  return { server: registryServer, urls: names.map((name) => `${url}/${name}.json`) };
+}
+
+async function assertInstalledImports(dir) {
+  for (const [file, specifier] of [
+    ["bible-text.svelte", "#lib/utils.js"],
+    ["bible-footnote.svelte", "#lib/ui/popover/index.js"],
+    ["bible-text-skeleton.svelte", "#lib/ui/skeleton/index.js"],
+  ])
+    assert.ok((await readFile(join(dir, file), "utf8")).includes(`from "${specifier}"`), file);
+}
+
+try {
+  await run("pnpm", ["--filter", "@bible-atlas/ui-svelte", "run", "registry:build"], {
+    cwd: workspaceRoot,
+  });
+
+  const archive = packArchive(join(workspaceRoot, "packages/bible-core"), temp);
 
   await cp(fixture, consumer, {
     recursive: true,
@@ -119,48 +145,18 @@ try {
   });
 
   const consumerManifest = JSON.parse(await readFile(join(consumer, "package.json"), "utf8"));
-  await run("pnpm", ["install", "--frozen-lockfile", "--ignore-scripts"], consumer);
-  await run("pnpm", ["add", "--offline", "--ignore-scripts", join(temp, archive)], consumer);
+  await run("pnpm", ["install", "--frozen-lockfile", "--ignore-scripts"], { cwd: consumer });
+  await run("pnpm", ["add", "--offline", "--ignore-scripts", archive], { cwd: consumer });
   const primitives = join(consumer, "src/lib/ui");
   const before = await checksums(primitives);
-
-  // An ephemeral registry transport, never a dev/preview app server. Always closed below.
-  const items = new Map(
-    await Promise.all(
-      ["bible-text", "bible-text-skeleton"].map(async (name) => [
-        `/r/${name}.json`,
-        await readFile(join(ui, `static/r/${name}.json`)),
-      ]),
-    ),
-  );
-
-  server = createServer((request, response) => {
-    const body = items.get(request.url);
-    response.writeHead(body ? 200 : 404, { "Content-Type": "application/json" });
-    response.end(body ?? "{}");
-  });
-
-  await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", resolve);
-  });
-
-  const url = `http://127.0.0.1:${server.address().port}/r`;
+  // Serve only the built registry items to the CLI.
+  const registry = await serveRegistryItems(ITEMS);
+  server = registry.server;
 
   const install = await run(
     process.execPath,
-    [
-      cli,
-      "add",
-      "--cwd",
-      consumer,
-      "--yes",
-      "--no-deps-install",
-      `${url}/bible-text.json`,
-      `${url}/bible-text-skeleton.json`,
-    ],
-    consumer,
-    true,
+    [cli, "add", "--cwd", consumer, "--yes", "--no-deps-install", ...registry.urls],
+    { cwd: consumer, answerOverwritePrompts: true },
   );
 
   assert.equal(
@@ -178,28 +174,11 @@ try {
   const installedManifest = JSON.parse(await readFile(join(consumer, "package.json"), "utf8"));
 
   for (const [name, version] of Object.entries(installedManifest.dependencies ?? {})) {
-    if (name !== "@bible-atlas/bible-core")
-      assert.equal(version, consumerManifest.devDependencies[name]);
+    if (name !== coreName) assert.equal(version, consumerManifest.devDependencies[name]);
   }
 
-  const components = join(consumer, "src/lib/components");
-
-  assert.match(
-    await readFile(join(components, "bible-text.svelte"), "utf8"),
-    /from "#lib\/utils\.js"/,
-  );
-
-  assert.match(
-    await readFile(join(components, "bible-footnote.svelte"), "utf8"),
-    /from "#lib\/ui\/popover\/index\.js"/,
-  );
-
-  assert.match(
-    await readFile(join(components, "bible-text-skeleton.svelte"), "utf8"),
-    /from "#lib\/ui\/skeleton\/index\.js"/,
-  );
-
-  await run("pnpm", ["run", "typecheck"], consumer);
+  await assertInstalledImports(join(consumer, "src/lib/components"));
+  await run("pnpm", ["run", "typecheck"], { cwd: consumer });
 
   assert.deepEqual(
     await checksums(primitives),
@@ -210,24 +189,7 @@ try {
   console.log(
     "PASS: both registry items resolve through #lib; customized primitives remain byte-identical.",
   );
-} catch (error) {
-  bodyError = error;
 } finally {
-  try {
-    if (server)
-      await new Promise((resolve, reject) =>
-        server.close((error) => (error ? reject(error) : resolve())),
-      );
-  } catch (error) {
-    cleanupError = error;
-  } finally {
-    try {
-      await rm(temp, { recursive: true, force: true });
-    } catch (error) {
-      cleanupError ??= error;
-    }
-  }
+  server?.close();
+  await rm(temp, { recursive: true, force: true });
 }
-
-if (bodyError) throw bodyError;
-if (cleanupError) throw cleanupError;
