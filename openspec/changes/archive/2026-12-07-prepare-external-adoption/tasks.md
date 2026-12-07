@@ -48,4 +48,4 @@ Every task below is already implemented in the working tree. Verify each one, fi
 
 - [x] 8.1 Run `pnpm run build`, `typecheck`, `lint`, `format:check`, `test`, `test:pack`, `test:git` and `registry:validate` from the root, and verify all exit 0. Rerun lint once if it fails with "JSON parse failed"
 - [x] 8.2 Verify no files under `~/dev/web/bible-atlas`, `~/dev/web/seed-bible` or `~/dev/web/bible-api` were changed by this work
-- [ ] 8.3 Open the pull request and verify the CI workflow passes on GitHub for both Node versions
+- [x] 8.3 Open the pull request and verify the CI workflow passes on GitHub for both Node versions

@@ -1,0 +1,69 @@
+# source-adapters Specification
+
+## Purpose
+
+Define how source adapters convert provider data into passages, including Free Use Bible API behavior, and the shared conformance checks every bundled adapter must pass.
+
+## Requirements
+
+### Requirement: Free Use Bible descriptive text
+
+The Free Use Bible adapter SHALL accept formatted text marked `descriptive`, such as a Psalm title inside verse 1. That text SHALL stay in its verse as a character span with marker `d`, wrapping any words-of-Jesus span. A `descriptive` value that is not a boolean SHALL be rejected with a located source error.
+
+#### Scenario: Psalm title
+
+- **WHEN** BSB Psalm 23 is converted
+- **THEN** conversion succeeds, verse 1 begins with a `d` character span containing the title, and the verse text equals the API's simple-format text
+
+#### Scenario: Invalid flag
+
+- **WHEN** formatted text has `descriptive: "yes"`
+- **THEN** conversion throws a source error whose path points at that field
+
+### Requirement: Free Use Bible footnote separators
+
+When a footnote marker sits between two words with no whitespace on either side, and the following item is not a poem line, the adapter SHALL insert one space after the note. This SHALL match the API's simple-format text.
+
+#### Scenario: Marker between words
+
+- **WHEN** a verse contains `only`, a footnote, then `Son`
+- **THEN** the verse text reads `only Son`
+
+#### Scenario: Marker at a boundary
+
+- **WHEN** a footnote ends a verse, follows whitespace, or precedes a poem line
+- **THEN** no space is inserted
+
+### Requirement: Free Use Bible translation details
+
+When the source translation has a string ID, the adapter SHALL fill the passage's translation details from its ID, name, language and text direction. The existing translation metadata SHALL be kept unchanged.
+
+#### Scenario: Arabic translation
+
+- **WHEN** an Arabic Van Dyck chapter is converted
+- **THEN** the passage's translation direction is `rtl`
+
+### Requirement: Adapter conformance
+
+Every bundled adapter SHALL pass a shared conformance suite over real fixtures. For each fixture the suite SHALL check that:
+
+- the passage has no guarantee issues;
+- the book and chapter match the source, and the book is known;
+- every verse reference is valid;
+- each verse's text equals an independent oracle, such as the provider's own plain-text format;
+- the expected block and inline kinds are present;
+- the footnote count matches the source;
+- the text direction matches the source;
+- the input is not mutated.
+
+Each adapter SHALL also reject listed invalid inputs with a source error whose path starts with `$`. A failure SHALL name the adapter and fixture.
+
+#### Scenario: New adapter
+
+- **WHEN** a contributor adds an adapter to the suite with fixtures and invalid inputs
+- **THEN** every check above runs for each fixture without new test code
+
+#### Scenario: Real public-domain fixtures
+
+- **WHEN** the suite runs
+- **THEN** it covers unmodified Free Use Bible API responses for prose, poetry with titles, footnotes, words of Jesus, and right-to-left text
