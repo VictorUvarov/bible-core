@@ -35,17 +35,17 @@
 
 ## 4. Demo and registry
 
-- [ ] 4.1 Add `src/lib/demo/passage.ts`, an invented-text USJ passage with a heading, a bridge, a poetry verse over three lines, words of Jesus, a link, a note, a table and a mid-verse paragraph break. Add a demo `src/routes/+page.svelte` showing highlighted text, links off, a `pv` parallel column, single-verse `BibleInlines` and the skeleton. Verify `pnpm --filter @bible-atlas/ui-svelte build` succeeds and the dev server renders the page.
-- [ ] 4.2 Rewrite `registry.json`:
+- [x] 4.1 Add `src/lib/demo/passage.ts`, an invented-text USJ passage with a heading, a bridge, a poetry verse over three lines, words of Jesus, a link, a note, a table and a mid-verse paragraph break. Add a demo `src/routes/+page.svelte` showing highlighted text, links off, a `pv` parallel column, single-verse `BibleInlines` and the skeleton. Verify `pnpm --filter @bible-atlas/ui-svelte build` succeeds and the dev server renders the page.
+- [x] 4.2 Rewrite `registry.json`:
   - name `bible-atlas`
   - `bible-text` item: files, `dependencies: ["@lucide/svelte"]`, `registryDependencies: ["popover"]`, and `docs` covering the Bible Core Git install, the alias note and the offset contract
   - `bible-text-skeleton` item with `registryDependencies: ["skeleton"]`
 
   Verify `pnpm run registry:build` writes `static/r/bible-text.json` and `static/r/bible-text-skeleton.json`.
 
-- [ ] 4.3 Inspect the built JSON. Confirm primitive and utility imports are expressed for alias rewriting and that relative imports between item files survive. Then install `bible-text` into a temporary SvelteKit app outside the workspace (serve `static/` locally, run `shadcn-svelte add <url>`) and run `svelte-check` there. Record the result and the target paths in the package README.
+- [x] 4.3 Inspect the built JSON. Confirm primitive and utility imports are expressed for alias rewriting and that relative imports between item files survive. Then install `bible-text` into a temporary SvelteKit app outside the workspace (serve `static/` locally, run `shadcn-svelte add <url>`) and run `svelte-check` there. Record the result and the target paths in the package README.
 
 ## 5. Documentation and verification
 
-- [ ] 5.1 Write `packages/ui-svelte/README.md` covering the purpose, components and props, the DOM and offset contract, building the registry, installing into an app, and the bible-atlas alias note. Add the package to the root README packages table, `docs/architecture.md` and `docs/development.md` (commands). Verify the links resolve.
-- [ ] 5.2 Run the full root sequence `pnpm run build && pnpm run typecheck && pnpm run format:check && pnpm run lint && pnpm test && pnpm run test:pack` and confirm every step exits 0. `test:pack` must still cover only Bible Core.
+- [x] 5.1 Write `packages/ui-svelte/README.md` covering the purpose, components and props, the DOM and offset contract, building the registry, installing into an app, and the bible-atlas alias note. Add the package to the root README packages table, `docs/architecture.md` and `docs/development.md` (commands). Verify the links resolve.
+- [x] 5.2 Run the full root sequence `pnpm run build && pnpm run typecheck && pnpm run format:check && pnpm run lint && pnpm test && pnpm run test:pack` and confirm every step exits 0. `test:pack` must still cover only Bible Core.
