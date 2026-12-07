@@ -48,7 +48,7 @@ describe("client rendering", () => {
     const host = container();
     const root = createRoot(host);
     roots.push(root);
-    await act(() => root.render(<BibleText passage={passage} highlights={highlights} />));
+    await act(() => root.render(<BibleText passage={passage} highlights={highlights} links />));
 
     // Marks inside the replaced link subtree are intentionally recreated.
     const initial = [...host.querySelectorAll("[data-verse], mark, button[data-footnote]")].filter(
@@ -67,6 +67,7 @@ describe("client rendering", () => {
     expect(host.querySelector(".wj")).not.toBeNull();
     expect(initial.some((node) => node.matches("mark"))).toBe(true);
     expect(initial.some((node) => node.matches("button[data-footnote]"))).toBe(true);
+    expect(host.querySelectorAll("a[data-entity-link]")).toHaveLength(1);
 
     for (const links of [false, true]) {
       await act(() =>
