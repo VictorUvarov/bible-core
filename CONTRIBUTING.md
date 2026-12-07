@@ -91,7 +91,6 @@ pnpm run typecheck
 pnpm run format:check
 pnpm run lint
 pnpm test
-pnpm run test:browser
 ```
 
 `pnpm run test:browser` checks registry words-of-Jesus colors in real Chromium. `pnpm test` includes this test.
