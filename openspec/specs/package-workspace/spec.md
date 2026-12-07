@@ -46,7 +46,7 @@ Bible Core SHALL retain its existing package name, root and subpath exports, run
 
 ### Requirement: Produce standalone Git releases
 
-The repository SHALL provide a repeatable local procedure to produce an installable Git release tree for a selected package without npm publication. Bible Core releases SHALL include built JavaScript, declarations, package documentation, and its provenance notice, and SHALL not depend on a monorepo checkout or a workspace protocol dependency.
+The repository SHALL provide a repeatable local procedure to produce an installable Git release tree for a selected package without npm publication and SHALL automate publication of Bible Core's versioned Git releases. Bible Core releases SHALL include built JavaScript, declarations, package documentation, and its provenance notice, and SHALL not depend on a monorepo checkout or a workspace protocol dependency.
 
 #### Scenario: Install a release ref
 
@@ -60,7 +60,7 @@ The repository SHALL provide a repeatable local procedure to produce an installa
 
 ### Requirement: Release verification and documentation
 
-The repository SHALL document release preparation, installation, ownership transfer, migration from the old root Git dependency, and known distribution-rights limitations. Release verification SHALL exercise an actual Git dependency in an independent pnpm consumer as well as the package archive.
+The repository SHALL document release preparation, installation, ownership transfer, migration from the old root Git dependency, and known distribution-rights limitations. Release verification SHALL exercise an actual Git dependency in an independent pnpm consumer as well as the package archive, including a tagged artifact before publication and the hosted tag after publication.
 
 #### Scenario: Verify package before sharing
 
