@@ -8,6 +8,7 @@ import { test } from "node:test";
 import {
   coreName,
   createReleaseTree,
+  RELEASE_DOCS,
   releaseManifest,
   verifyReleaseTree,
 } from "./release-tree.mjs";
@@ -22,7 +23,7 @@ for (const [name, license] of [
     try {
       writeFileSync(join(temp, "package.json"), JSON.stringify({ name: coreName, exports: {} }));
 
-      for (const doc of ["README.md", "docs/API.md", "docs/NOTICE.md"]) {
+      for (const doc of RELEASE_DOCS.filter((doc) => doc !== "LICENSE")) {
         const path = join(temp, doc);
         mkdirSync(join(path, ".."), { recursive: true });
         writeFileSync(path, "content");
