@@ -6,7 +6,7 @@ Requirements are marked **Required** when a script or configuration in this repo
 
 ## Getting started
 
-Prerequisites are Node.js `^22.18.0 || ^24.11.0 || >=26.0.0` and pnpm `11.13.1`. See [Requirements](./docs/development.md#requirements) for the full list.
+Prerequisites are Node.js `^22.18.0 || ^24.11.0 || >=26.0.0` and pnpm `11.13.1`. The browser test also needs Chromium; install it once with `pnpm exec playwright install chromium`. See [Requirements](./docs/development.md#requirements) for the full list.
 
 ```sh
 git clone https://github.com/<your-username>/bible-core.git
@@ -91,7 +91,10 @@ pnpm run typecheck
 pnpm run format:check
 pnpm run lint
 pnpm test
+pnpm run test:browser
 ```
+
+`pnpm run test:browser` checks registry words-of-Jesus colors in real Chromium. `pnpm test` includes this test.
 
 For changes to exports, build output, packaging, or release scripts, also run:
 
