@@ -128,3 +128,27 @@
     @apply font-sans;
   }
 }
+
+:where(.wj) {
+  color: var(--bible-words-of-jesus, oklch(0.55 0.2 27));
+}
+
+:where(.verses-dimmed span[data-verse]) {
+  opacity: 0.5;
+}
+
+:where(span[data-verse].verse-target) {
+  opacity: 1;
+}
+
+:where(span[data-verse].verse-target-single) {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklch, var(--primary) 70%, transparent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+mark[data-hl-color="yellow"] {
+  background: #fef08a;
+  color: #292524;
+}
