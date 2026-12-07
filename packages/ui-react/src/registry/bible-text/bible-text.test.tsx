@@ -360,6 +360,25 @@ describe("styling hooks", () => {
     expect(attr("[data-slot=bible-poetry]", "data-marker")).toEqual(["q1", "q2", "q3"]);
     expect(attr("[data-slot=bible-table]", "data-slot")).toEqual(["bible-table"]);
     expect(attr("[data-footnote]", "aria-label")).toEqual(["Footnote"]);
+    expect(attr("[data-footnote]", "data-slot")).toEqual(["popover-trigger"]);
+  });
+
+  it("renders an m paragraph and a level-2 heading without changing verse text or offsets", () => {
+    const { passage } = fixture();
+    const paragraph = passage.blocks.find((block) => block.kind === "para");
+    if (!paragraph) throw new Error("Expected fixture paragraph");
+    paragraph.marker = "m";
+    passage.blocks.unshift({ kind: "heading", level: 2, text: "Secondary title" });
+    const { document } = renderPassage({ passage });
+    const heading = document.querySelector('h3[data-slot="bible-heading"]')!;
+    expect(heading.getAttribute("data-level")).toBe("2");
+    expect(heading.hasAttribute("data-marker")).toBe(false);
+
+    expect(
+      document.querySelector('p[data-slot="bible-paragraph"][data-marker="m"]'),
+    ).not.toBeNull();
+
+    expectVerseOffsets(document, passage);
   });
 
   it("takes its direction from the passage translation unless overridden", () => {
