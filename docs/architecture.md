@@ -2,7 +2,7 @@
 
 ## Overview
 
-Bible Core is a pnpm workspace (`pnpm-workspace.yaml` lists `packages/*`). It holds `@bible-atlas/bible-core`, `@bible-atlas/ui-svelte` and `@bible-atlas/ui-react`. The workspace root is private and is not a distributable artifact.
+Bible Core is a monorepo that holds `@bible-atlas/bible-core`, `@bible-atlas/ui-svelte` and `@bible-atlas/ui-react`.
 
 ```text
 .
@@ -21,6 +21,27 @@ Bible Core is a pnpm workspace (`pnpm-workspace.yaml` lists `packages/*`). It ho
 └── vite.config.ts         shared test configuration
 ```
 
+## Package boundaries
+
+Bible Core is split into four layers. Each layer depends only on the layers above it in this table.
+
+| Layer                | Location                                  | Owns                                                                                                                                   | Does not own                          |
+| -------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| Core utilities       | `packages/bible-core/src/*.ts`            | Canon and book metadata, references, verse selections, navigation, the `Passage` model, text and annotation helpers, `validatePassage` | Fetching, rendering, provider formats |
+| Provider adapters    | `packages/bible-core/src/adapters/`       | Mapping one provider's format into a `Passage`, provider identifiers, translation details                                              | Fetching, caching, retries, auth      |
+| Framework components | `packages/ui-react`, `packages/ui-svelte` | Rendering a `Passage`, the DOM and offset contract, accessibility, styling hooks                                                       | Data loading, state, persistence      |
+| Application          | Consumer code                             | Everything else                                                                                                                        |                                       |
+
+Applications keep ownership of commentaries, study notes, highlights storage, bookmarks, accounts, audio, search, devotional content, reading state and visual design. Bible Core provides hooks for these, such as highlight ranges and render props, but not the features.
+
+Rules for moving code into Bible Core:
+
+- It must be useful to more than one application, or to any reader of a public provider.
+- It must not depend on an application's data, routes, translations or design.
+- It must be possible to test it without a network or a browser.
+
+Provider code belongs in an adapter only when the provider is public. An application's own storage format keeps its adapter in the application. Bible Atlas's `fromAtlasChapter` is an example.
+
 ## Packages
 
 ### `@bible-atlas/bible-core`
@@ -30,8 +51,6 @@ A library with no runtime dependencies and no workspace dependencies. It owns th
 - **Canon and references.** Book metadata, KJV chapter and verse counts, and functions that parse and validate USFM and OSIS references.
 - **Passage model.** The `Passage`, `Block`, `VerseSegment`, and `Inline` types, plus helpers that flatten and annotate inline content.
 - **Source adapters.** Functions that convert already-loaded USJ and Free Use Bible API data into a `Passage`.
-
-It does not fetch data, render HTML, or contain application code.
 
 ### `@bible-atlas/ui-svelte`
 
@@ -77,7 +96,7 @@ Arrows point from a module to the module it imports. `chapterVerseCounts.ts` is 
 A `Passage` is one chapter of scripture in a source-independent form.
 
 ```text
-Passage { book, chapter, blocks[], metadata? }
+Passage { book, chapter, blocks[], translation?, metadata? }
 └── Block (kind: heading | para | poetry | table | lineBreak)
     └── VerseSegment { verse, start, content: Inline[], identity? }
         └── Inline (kind: text | em | link | wj | char | break | note)
@@ -85,7 +104,9 @@ Passage { book, chapter, blocks[], metadata? }
 
 - A verse that spans several blocks has one `VerseSegment` per block, and only the first has `start: true`.
 - `InlineTree<Leaf>` shares the container nodes between `Inline` and `DecoratedInline<T>`, so `decorate` can return the same tree shape with annotated text leaves.
-- Source-specific details, such as the Free Use Bible translation record, travel in `Passage.metadata`.
+- `Passage.translation` holds the translation's ID, name, language and direction when the source identifies them.
+- Other source-specific details, such as the Free Use Bible license record, travel in `Passage.metadata`.
+- The full guarantees are in [Passage model](./passage-model.md).
 
 ## Data flow
 

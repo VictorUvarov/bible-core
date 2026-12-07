@@ -22,6 +22,8 @@ Copy-in React 19 components for Bible Core passages, distributed through a shadc
 
 Render props return `ReactNode` and must preserve the text and markup needed by the host. Unlike Svelte's `BibleFootnote({ note, label, options })`, React's footnote takes only `label` and rendered `children`. `BibleInlines` renders default note content before the client boundary with the host's `links`, `linkHref`, `renderLink` and `footnoteLabel`. Note overrides are not recursively applied inside default notes; unannotated note content does not receive mark options.
 
+Styling hooks, shared props and accessibility notes for both frameworks are in [Component customization](../../docs/customization.md). Structural elements carry `data-slot` (`bible-text`, `bible-heading`, `bible-paragraph`, `bible-poetry`, `bible-table`). Headings also carry `data-level`; headings, paragraphs and poetry carry the source `data-marker`. The footnote trigger carries `data-footnote`. `dir` defaults to `passage.translation.direction`.
+
 ## DOM and offset contract
 
 The React and [Svelte components share the DOM and offset rules](../ui-svelte/README.md#dom-and-offset-contract). Each segment is `span[data-verse][data-verses][data-offset]`. Only a starting segment has an ID and an `a[data-verse-number]`. `idPrefix="pv"` supports a parallel column whose verse links still point at `#vN`.

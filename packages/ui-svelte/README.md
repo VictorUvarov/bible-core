@@ -17,6 +17,8 @@ Default footnotes inherit `links`, `linkHref`, `link` and `footnoteLabel` from t
 
 `BibleHighlight` has `id`, `start`, `end`, optional `color` and `hasNote`. Generic annotations retain host fields for snippets and labels. Shared types are in [types.ts](./src/lib/registry/bible-text/types.ts). The workspace [barrel](./src/lib/registry/bible-text/index.ts) exports all four components and types; registry installs use the individual files below.
 
+Styling hooks, shared props and accessibility notes for both frameworks are in [Component customization](../../docs/customization.md). Structural elements carry `data-slot` (`bible-text`, `bible-heading`, `bible-paragraph`, `bible-poetry`, `bible-table`). Headings also carry `data-level`; headings, paragraphs and poetry carry the source `data-marker`. The footnote trigger carries `data-footnote`. `dir` defaults to `passage.translation.direction`.
+
 ## DOM and offset contract
 
 - A passage renders one `article` with ordered headings, paragraphs, poetry, tables and line breaks. Poetry uses logical indentation. Pass `lang` and `dir` on the article; headings and paragraphs inherit the configured values explicitly.

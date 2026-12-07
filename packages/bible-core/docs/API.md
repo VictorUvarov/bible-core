@@ -2,13 +2,13 @@
 
 Import any export from `@bible-atlas/bible-core`. Each subpath below exposes its module's exports. The package is ESM-only and has no runtime dependencies. Types shown here are TypeScript types; type-only exports do not exist at runtime.
 
-| Subpath                                           | Contents                                                  |
-| ------------------------------------------------- | --------------------------------------------------------- |
-| `@bible-atlas/bible-core/books`                   | Book metadata, lookups, and default verse counts          |
-| `@bible-atlas/bible-core/refs`                    | Reference parsing, validation, and chapter navigation     |
-| `@bible-atlas/bible-core/passage`                 | Passage and inline types, text helpers, and `SourceError` |
-| `@bible-atlas/bible-core/adapters/usj`            | USJ input type and adapters                               |
-| `@bible-atlas/bible-core/adapters/free-use-bible` | Free Use Bible chapter adapter                            |
+| Subpath                                           | Contents                                                      |
+| ------------------------------------------------- | ------------------------------------------------------------- |
+| `@bible-atlas/bible-core/books`                   | Book metadata, lookups, and default verse counts              |
+| `@bible-atlas/bible-core/refs`                    | References, verse selections, and chapter navigation          |
+| `@bible-atlas/bible-core/passage`                 | Passage types, text helpers, `validatePassage`, `SourceError` |
+| `@bible-atlas/bible-core/adapters/usj`            | USJ input type and adapters                                   |
+| `@bible-atlas/bible-core/adapters/free-use-bible` | Free Use Bible chapter adapter                                |
 
 ## Books
 
@@ -120,6 +120,23 @@ adjacentChapters("John", 21).next?.osis; // "Acts"
 ### Verse selection
 
 ```ts
+parseVerseSelection(selection: string, verseCount?: number): number[] | null
+formatVerseSelection(verses: readonly number[]): string
+```
+
+`parseVerseSelection` reads a comma-separated list of positive verses and inclusive ranges, such as `1-3,5`. It returns sorted, unique verse numbers. It returns `null` for spaces, leading zeroes, empty items, a reversed range, or a verse above `verseCount`. `verseCount` defaults to `MAX_VERSE_NUMBER`, so a range taken from a URL cannot expand without bound. `formatVerseSelection` is the inverse: it sorts, removes duplicates and joins runs. It does not validate its input.
+
+```ts
+import { formatVerseSelection, parseVerseSelection } from "@bible-atlas/bible-core/refs";
+
+parseVerseSelection("1-3,5"); // [1, 2, 3, 5]
+parseVerseSelection("3-1"); // null
+formatVerseSelection([5, 1, 2, 3]); // "1-3,5"
+```
+
+`parsePassage` reads a single verse or range for one chapter and can ask the caller to redirect:
+
+```ts
 type PassageResult =
   | { ok: true; from: number; to: number }
   | { redirect: string }
@@ -144,7 +161,7 @@ parsePassage("0", 31); // { notFound: true }
 
 ### `Passage`, `Block`, and verses
 
-A `Passage` is `{ book: string; chapter: number; blocks: Block[]; metadata?: Record<string, unknown> }`. The `book` value comes from the source; the model itself does not validate it against a canon. `blocks` are ordered and use a `kind` discriminant:
+A `Passage` is `{ book: string; chapter: number; blocks: Block[]; translation?: PassageTranslation; metadata?: Record<string, unknown> }`. The `book` value comes from the source; the model itself does not validate it against a canon. The guarantees consumers can rely on are listed in [Passage model](https://github.com/VictorUvarov/bible-core/blob/main/docs/passage-model.md#guarantees). `blocks` are ordered and use a `kind` discriminant:
 
 | `kind`      | Fields                                                                                                                  |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -157,6 +174,19 @@ A `Passage` is `{ book: string; chapter: number; blocks: Block[]; metadata?: Rec
 `TableCell` has `marker: string`, `verses: VerseSegment[]`, and optional `align: string`, `colspan: number`, and `attributes`. A `VerseSegment` contains `verse: number`, `start: boolean`, `content: Inline[]`, and optional `identity: VerseIdentity`. A verse continuing in another block or cell can have multiple segments; `start` identifies its first segment.
 
 `VerseLabel` is `{ number: number; suffix?: string }`. `VerseIdentity` is `{ start: VerseLabel; end?: VerseLabel }`; it keeps labels such as `3a-4b` when supplied by a source. Segment `verse` is the start number, not a list of all verses covered by a bridge.
+
+### `PassageTranslation`
+
+```ts
+type PassageTranslation = {
+  id: string;
+  name?: string;
+  language?: string;
+  direction?: "ltr" | "rtl";
+};
+```
+
+Translation details copied from the source when it identifies them. `language` uses the source's code system, such as ISO 639-3 `eng`; it is not necessarily a BCP 47 tag. `direction` is the writing direction. Provider-specific fields, such as license terms, stay in `metadata`.
 
 ### Inline content
 
@@ -222,6 +252,23 @@ const decoratedPassage = decoratePassage(passage, new Map([[1, [{ start: 1, end:
 // The range applies to offsets 1–3 in visible, even across segments.
 ```
 
+### Validation
+
+```ts
+type PassageIssue = { path: string; message: string };
+
+validatePassage(passage: unknown): PassageIssue[]
+```
+
+`validatePassage` checks a value against the documented [Passage guarantees](https://github.com/VictorUvarov/bible-core/blob/main/docs/passage-model.md#guarantees). It returns every issue in document order, or an empty array. Each `path` locates the issue, such as `$.blocks[2].verses[0].start`. It accepts `unknown`, so it can check untrusted data as well as adapter output. Use it in adapter tests.
+
+```ts
+import { validatePassage } from "@bible-atlas/bible-core/passage";
+
+validatePassage({ book: "JHN", chapter: 0, blocks: [] });
+// [{ path: "$.chapter", message: "Expected a positive integer" }]
+```
+
 ### `SourceError`
 
 `SourceError` extends `Error` and exposes `readonly path: string` and `readonly marker?: string`. Its constructor is `new SourceError(message, path, marker?)`. Adapters throw it for malformed or unsupported source data. Paths identify locations in the input; `marker` may identify the unsupported source structure.
@@ -283,7 +330,7 @@ const passage = fromUsj(document); // PSA, chapter 23, with a poetry block
 fromFreeUseBible(input: unknown, wordData?: unknown): Passage
 ```
 
-Input is a standard-format chapter response with `translation`, `book.id`, and `chapter` containing a positive integer `number`, `footnotes` array, and `content` array. The adapter copies translation metadata into `passage.metadata.translation`. Optional language and license fields must be strings or `null`; `textDirection`, if supplied, must be `ltr` or `rtl`. It converts supported headings, Hebrew subtitles, verses, line breaks, poetry, notes, and words of Jesus. It throws `SourceError` for malformed data, unsupported content or fields, unknown note references, and word annotations. Passing any defined `wordData` argument or embedding `words`, `wordData`, or `wordAnnotations` in the response or chapter is unsupported.
+Input is a standard-format chapter response with `translation`, `book.id`, and `chapter` containing a positive integer `number`, `footnotes` array, and `content` array. The adapter sets `passage.translation` from the translation's `id`, `name`, `language` and `textDirection`, and copies the full translation record into `passage.metadata.translation`. Optional language and license fields must be strings or `null`; `textDirection`, if supplied, must be `ltr` or `rtl`. It converts supported headings, Hebrew subtitles, verses, line breaks, poetry, notes, words of Jesus, and descriptive titles. A descriptive title inside a verse (`descriptive: true`, from USFM `\d`) stays verse text, wrapped in a `char` node with marker `d`. The format drops the space that a footnote marker replaces, so `"only"`, a marker, `"Son"` would read "onlySon". The adapter restores that space with the rule the API uses for its simple format: text touches on both sides of the marker and the next part is not a poetry line. It throws `SourceError` for malformed data, unsupported content or fields, unknown note references, and word annotations. Passing any defined `wordData` argument or embedding `words`, `wordData`, or `wordAnnotations` in the response or chapter is unsupported.
 
 ```ts
 import { fromFreeUseBible } from "@bible-atlas/bible-core/adapters/free-use-bible";

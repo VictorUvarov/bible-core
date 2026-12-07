@@ -63,7 +63,7 @@ The `exports` map in `packages/bible-core/package.json` defines the public API. 
 
 ### Tests
 
-**Recommended:** add or update tests for any behavior change or bug fix, in a `*.test.ts` file beside the code it covers. New adapter behavior should have a fixture or inline input that exercises it, and error paths should check `SourceError` details. Do not add real scripture text whose license you have not verified. Existing fixtures are not identified Bible editions, as described in the [notice](./packages/bible-core/docs/NOTICE.md).
+**Recommended:** add or update tests for any behavior change or bug fix, in a `*.test.ts` file beside the code it covers. New adapter behavior should have a fixture or inline input that exercises it, and error paths should check `SourceError` details. Add every new adapter to the conformance suite. See [Adapter development](./docs/adapters.md#conformance-tests). Do not add real scripture text whose license you have not verified. The USJ fixtures are not identified Bible editions; the Free Use Bible fixtures are public-domain API responses. Both are described in the [notice](./packages/bible-core/docs/NOTICE.md).
 
 ### Documentation
 
@@ -100,7 +100,7 @@ pnpm run test:git
 pnpm --filter @bible-atlas/bible-core run test
 ```
 
-The UI package depends on Bible Core, so the root `build`, `typecheck`, and `test` commands, which cover every package, must pass. See the [development guide](./docs/development.md) for per-package commands. The repository has no CI workflows, so these checks are your responsibility before submitting.
+The UI package depends on Bible Core, so the root `build`, `typecheck`, and `test` commands, which cover every package, must pass. See the [development guide](./docs/development.md) for per-package commands. CI runs the same checks on every pull request. Run them locally first, so CI confirms rather than discovers a failure.
 
 ## Pull requests
 
@@ -116,4 +116,4 @@ Do not commit generated output (`dist`, `.dev/releases`, `*.tgz`), which is giti
 
 ## Data and licensing
 
-Source data has unresolved distribution rights, and the repository has no license file. Read the [notice](./packages/bible-core/docs/NOTICE.md) before contributing data or fixtures. If you are unsure whether material can be included, ask in the pull request or open an issue first.
+Code is licensed under the [MIT License](./LICENSE). By contributing, you agree that your contribution is licensed under it. Source data has unresolved distribution rights. Read the [notice](./packages/bible-core/docs/NOTICE.md) before contributing data or fixtures. If you are unsure whether material can be included, ask in the pull request or open an issue first.

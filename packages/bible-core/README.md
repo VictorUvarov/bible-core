@@ -20,14 +20,14 @@ Requires Node.js `^22.18.0 || ^24.11.0 || >=26.0.0`.
 
 Every export is available from the root entry point. Subpaths expose one module each.
 
-| Import path                                       | Contents                                                  |
-| ------------------------------------------------- | --------------------------------------------------------- |
-| `@bible-atlas/bible-core`                         | Everything below                                          |
-| `@bible-atlas/bible-core/books`                   | `BOOKS`, book lookups, `CHAPTER_VERSE_COUNTS`             |
-| `@bible-atlas/bible-core/refs`                    | USFM and OSIS helpers, chapter navigation, `parsePassage` |
-| `@bible-atlas/bible-core/passage`                 | Passage and inline types, `decorate`, `inlineText`        |
-| `@bible-atlas/bible-core/adapters/usj`            | `fromUsj`, `fromUsjChapters`                              |
-| `@bible-atlas/bible-core/adapters/free-use-bible` | `fromFreeUseBible`                                        |
+| Import path                                       | Contents                                                    |
+| ------------------------------------------------- | ----------------------------------------------------------- |
+| `@bible-atlas/bible-core`                         | Everything below                                            |
+| `@bible-atlas/bible-core/books`                   | `BOOKS`, book lookups, `CHAPTER_VERSE_COUNTS`               |
+| `@bible-atlas/bible-core/refs`                    | USFM and OSIS helpers, verse selections, chapter navigation |
+| `@bible-atlas/bible-core/passage`                 | Passage types, `decorate`, `inlineText`, `validatePassage`  |
+| `@bible-atlas/bible-core/adapters/usj`            | `fromUsj`, `fromUsjChapters`                                |
+| `@bible-atlas/bible-core/adapters/free-use-bible` | `fromFreeUseBible`                                          |
 
 The full signatures, types, and edge cases are in the [API reference](./docs/API.md).
 
@@ -83,7 +83,7 @@ try {
 }
 ```
 
-`fromFreeUseBible(input)` converts a standard-format chapter response from the Free Use Bible API and copies its translation metadata, including language, text direction, and license fields, into `passage.metadata.translation`. Word data is not supported and throws `SourceError`. The package has no adapter for YouVersion HTML. See the [API reference](./docs/API.md#free-use-bible) for the accepted input.
+`fromFreeUseBible(input)` converts a standard-format chapter response from the Free Use Bible API. It sets `passage.translation` (ID, name, language and direction) and copies the full translation record, including license fields, into `passage.metadata.translation`. Word data is not supported and throws `SourceError`. The package has no adapter for YouVersion HTML. See the [API reference](./docs/API.md#free-use-bible) for the accepted input.
 
 ### Annotations and text
 
@@ -108,7 +108,8 @@ Callers must choose offsets that do not split surrogate pairs or grapheme cluste
 
 - Book lookup does not normalize Unicode or accept localized aliases. Default names are English.
 - Word-level data from the Free Use Bible API is not supported.
-- Language and text direction are available only through adapter metadata. There is no source-independent typed API for them.
+- `passage.translation.language` uses the source's code system, such as ISO 639-3. Convert it to a BCP 47 tag before using it as an HTML `lang` value.
+- Reference parsing covers USFM machine references only, such as `JHN.3.16`. Human-typed references are not parsed.
 
 ## Scope
 

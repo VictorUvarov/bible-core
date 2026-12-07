@@ -128,7 +128,7 @@ React `dev`, `build` and `preview` use Vite+ with the React and Tailwind plugins
 
 ## Tests
 
-Tests are colocated with the code as `*.test.ts` files and run with Vite+ in a Node environment. Adapter fixtures are in `packages/bible-core/src/adapters/__fixtures__`. `pnpm test` also runs `scripts/release-tree.test.mjs` with `node --test`.
+Tests are colocated with the code as `*.test.ts` files and run with Vite+ in a Node environment. Adapter fixtures are in `packages/bible-core/src/adapters/__fixtures__`. Every adapter also runs the shared conformance suite in `src/adapters/conformance.test.ts`. See [Adapter development](./adapters.md#conformance-tests). `pnpm test` also runs `scripts/release-tree.test.mjs` with `node --test`.
 
 ## Type checking, linting, and formatting
 
@@ -167,6 +167,8 @@ Commit `pnpm-lock.yaml` with the manifest change. To depend on another workspace
 
 ## CI and releases
 
-The repository has no CI workflows. Run the verification sequence locally before opening a pull request.
+GitHub Actions runs [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) on every pull request and on pushes to `main`. It runs the full verification sequence above on Node.js 22 and 24. Fallow is not part of CI, because it is advisory.
+
+Run the sequence locally before opening a pull request. CI does not replace a local run.
 
 Releases are standalone Git artifacts prepared by a maintainer. See [Releasing](./guides/releasing.md).
