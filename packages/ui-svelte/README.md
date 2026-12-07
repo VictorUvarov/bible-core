@@ -49,12 +49,12 @@ Registry JSON is written to `static/r/index.json`, `static/r/bible-text.json` an
 Start with a Svelte 5 app configured for Tailwind 4 and shadcn-svelte (`components.json`, aliases and utils). First install a built Bible Core Git release pinned to an immutable tag or SHA, following [Bible Core installation](../bible-core/README.md#installation):
 
 ```sh
-pnpm add 'git+https://github.com/OWNER/BIBLE-CORE-RELEASE.git#<tag-or-sha>'
+pnpm add 'git+https://github.com/VictorUvarov/bible-core.git#bible-core-v<version>'
 pnpm dlx shadcn-svelte@1.8.2 add https://YOUR-REGISTRY/r/bible-text.json
 pnpm dlx shadcn-svelte@1.8.2 add https://YOUR-REGISTRY/r/bible-text-skeleton.json
 ```
 
-Replace the placeholders with your release and registry URLs. Bible Core is not on npm; the monorepo source branch is not an installable release. The text item declares `@lucide/svelte` and upstream `popover`; the standalone skeleton item declares upstream `skeleton` and needs no Bible Core. Pin dependencies in the consuming app according to its dependency policy.
+Replace `<version>` with a published Core version and use your registry URL. Bible Core is not on npm; the monorepo source branch is not an installable release. The text item declares `@lucide/svelte` and upstream `popover`; the standalone skeleton item declares upstream `skeleton` and needs no Bible Core. Pin dependencies in the consuming app according to its dependency policy.
 
 With `components="$lib/components"`, imports look like:
 

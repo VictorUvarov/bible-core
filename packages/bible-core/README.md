@@ -6,13 +6,13 @@ Before sharing or redistributing this package, read [docs/NOTICE.md](./docs/NOTI
 
 ## Installation
 
-The package is not published to npm. Install a maintainer-provided standalone release from Git, replacing the placeholder URL and ref:
+The package is not published to npm. Choose a published `bible-core-v<version>` tag and install its standalone release from Git:
 
 ```sh
-pnpm add 'git+https://github.com/OWNER/BIBLE-CORE-RELEASE.git#<tag-or-sha>'
+pnpm add 'git+https://github.com/VictorUvarov/bible-core.git#bible-core-v<version>'
 ```
 
-Pin an immutable tag or full commit SHA. Check that the release root contains `dist`, `LICENSE`, `README.md` and `docs`. A monorepo source branch is not an installable release, and consumers need no build step.
+Replace `<version>` with a published version, or pin the full artifact commit SHA instead. Commit both `package.json` and `pnpm-lock.yaml`. Check that the release root contains `dist`, `LICENSE`, `README.md` and `docs`. A monorepo source branch is not an installable release, and consumers need no build step.
 
 Requires Node.js `^22.18.0 || ^24.11.0 || >=26.0.0`.
 

@@ -49,13 +49,13 @@ Commentaries, accounts, bookmarks, notes, devotionals, search, audio and persist
 
 ## Installation
 
-Bible Core is not yet published to npm. Install a standalone release from Git, pinned to a tag or commit:
+Bible Core is not published to npm. Choose a published `bible-core-v<version>` tag or artifact commit and install the standalone release from Git:
 
 ```sh
-pnpm add 'git+https://github.com/OWNER/BIBLE-CORE-RELEASE.git#<tag-or-sha>'
+pnpm add 'git+https://github.com/VictorUvarov/bible-core.git#bible-core-v<version>'
 ```
 
-The components are copied into your app with the shadcn CLI. See the [React](./packages/ui-react/README.md#install-into-an-app) and [Svelte](./packages/ui-svelte/README.md#install-into-an-app) instructions.
+Replace `<version>` with a published version, and commit both `package.json` and `pnpm-lock.yaml`. The components are copied into your app with the shadcn CLI. See the [React](./packages/ui-react/README.md#install-into-an-app) and [Svelte](./packages/ui-svelte/README.md#install-into-an-app) instructions.
 
 Node.js `^22.18.0 || ^24.11.0 || >=26.0.0` is required.
 
