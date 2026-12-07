@@ -21,7 +21,7 @@ export const passage = fromUsj({
     {
       type: "para",
       marker: "q1",
-      content: [{ type: "verse", number: 13 }, "Paper birds ascend, "],
+      content: [{ type: "verse", number: 13 }, "Paper 🌙 birds ascend, "],
     },
     { type: "para", marker: "q2", content: ["silver shadows bend, "] },
     { type: "para", marker: "q1", content: ["and every story ends."] },
