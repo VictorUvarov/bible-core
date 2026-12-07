@@ -39,7 +39,7 @@ Each adapter SHALL also reject listed invalid inputs with a source error whose p
 - **WHEN** a contributor adds an adapter to the suite with fixtures and invalid inputs
 - **THEN** every check above runs for each fixture without new test code
 
-#### Scenario: Real public-domain fixtures
+#### Scenario: Real licensed fixtures
 
 - **WHEN** the suite runs
 - **THEN** it covers unmodified Free Use Bible API responses for prose, poetry with titles, footnotes, words of Jesus, and right-to-left text
