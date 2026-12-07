@@ -117,7 +117,7 @@ The Free Use Bible fixtures are real API responses for translations the API repo
 | `bsb-luk-2.json`      | Poetry embedded in prose                                  |
 | `arb-vdv-psa-23.json` | Right-to-left text and a Hebrew subtitle                  |
 
-Each fixture is paired with the same chapter in the API's plain-text format (`.simple.json`). Text preservation is checked against that provider-produced oracle.
+Each fixture is paired with the same chapter in the API's plain-text format (`.simple.json`). Default text preservation is checked against that provider-produced oracle with provider newlines removed. Actual passage text is compared unchanged. Exact option tests are described in [Free Use Bible text policies](./passage-model.md#free-use-bible-text-policies).
 
 When an adapter fails on real data, add the smallest real chapter that reproduces it.
 

@@ -20,4 +20,4 @@ Offer independent adapter options for separator projection and note spacing, def
 
 Ship with the normal package and registry release; consumers opt in as documented. Revert the change if verification fails.
 
-The two adapter conformance deltas overlap. When either change is archived, rebase the other delta against the updated full requirement so both fixture-specific numbering and explicit text normalization survive.
+This conformance delta overlaps the archived `fixture-reference-config` change, which introduced fixture-specific numbering. That behavior is kept intact. When this change is archived, rebase its conformance delta against the updated full requirement so both fixture-specific numbering and explicit text normalization survive.
