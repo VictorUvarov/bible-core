@@ -78,7 +78,7 @@ To add an adapter, add an entry to `ADAPTERS` in that file. Supply a converter, 
 
 ### Fixture numbering
 
-Omit `numbering` to use the default Protestant canon and KJV bounds. Existing fixtures keep this behavior. For positive canonical references, supply a `ReferenceConfig`:
+Omit `numbering` to use the default Protestant canon and KJV bounds. For positive canonical references, supply a `ReferenceConfig`:
 
 ```ts
 import { BOOKS } from "../books.ts";
