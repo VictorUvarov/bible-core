@@ -119,7 +119,7 @@ The Free Use Bible fixtures include API responses with public-domain and separat
 | `tam-irv-gen-1.json`  | Tamil text under CC BY-SA 4.0                             |
 | `ukr-pan-gen-25.json` | Ukrainian text in the public domain                       |
 
-Each fixture is paired with the same chapter in the API's plain-text format (`.simple.json`). Default text preservation is checked against that provider-produced oracle with provider newlines removed. Actual passage text is compared unchanged. Exact option tests are described in [Free Use Bible text policies](./passage-model.md#free-use-bible-text-policies).
+Each fixture is paired with the same chapter in the API's plain-text format (`.simple.json`). Default text preservation is checked against that provider-produced oracle with provider newlines removed. Actual passage text is compared unchanged. Exact option tests compare unchanged actual text against the simple oracle with newlines changed to spaces. Literal-mode tests use explicit expected text. The options are described in [Free Use Bible text policies](./passage-model.md#free-use-bible-text-policies).
 
 When an adapter fails on real data, add the smallest real chapter that reproduces it.
 
