@@ -1,18 +1,11 @@
 <script lang="ts" generics="T extends BibleHighlight">
-  import {
-    decoratePassage,
-    type Passage,
-    type DecoratedVerseSegment,
-    type Block,
-  } from "@bible-atlas/bible-core/passage";
-  import type { HTMLAttributes } from "svelte/elements";
-  import type { Snippet } from "svelte";
+  import { decoratePassage } from "@bible-atlas/bible-core/passage";
   import { cn } from "$lib/utils.js";
   import BibleInlines from "./bible-inlines.svelte";
-  import type { BibleHighlight, InlineOptions } from "./types.js";
+  import type { BibleHighlight, BibleSegment, BibleTextProps } from "./types.js";
 
-  type Segment = DecoratedVerseSegment<T>;
-  type Heading = Extract<Block, { kind: "heading" }>;
+  type Segment = BibleSegment<T>;
+
   let {
     passage,
     highlights = new Map(),
@@ -25,7 +18,7 @@
     verseAriaLabel = (label, segment) =>
       segment.identity?.end && segment.identity.end.number > segment.verse
         ? `Verses ${label}`
-        : undefined,
+        : `Verse ${label}`,
     links,
     linkHref,
     highlightLabel,
@@ -38,16 +31,8 @@
     note,
     link,
     ...rest
-  }: HTMLAttributes<HTMLElement> &
-    InlineOptions<T> & {
-      passage: Passage;
-      highlights?: ReadonlyMap<number, readonly T[]>;
-      idPrefix?: string;
-      verseHref?: (verse: number) => string;
-      verseLabel?: (segment: Segment) => string;
-      verseAriaLabel?: (label: string, segment: Segment) => string | undefined;
-      heading?: Snippet<[Heading]>;
-    } = $props();
+  }: BibleTextProps<T> = $props();
+
   const decorated = $derived(decoratePassage(passage, highlights));
 
   function numbers(segment: Segment): string {
@@ -63,34 +48,10 @@
   }
 </script>
 
-{#snippet verses(segments: Segment[])}{#each segments as segment}{@const label =
-      verseLabel(segment)}<span
-      id={segment.start ? `${idPrefix}${segment.verse}` : undefined}
-      data-verse={segment.verse}
-      data-verses={numbers(segment)}
-      data-offset={segment.offset}
-      class="scroll-mt-24"
-    >
-      {#if segment.start}<a
-          href={verseHref(segment.verse)}
-          data-verse-number
-          aria-label={verseAriaLabel(label, segment)}
-          class="text-[color-mix(in_oklch,var(--secondary)_90%,black)] hover:text-primary dark:text-secondary me-1 align-super text-xs no-underline select-none"
-        >
-          {label}
-        </a>{/if}<BibleInlines
-        content={segment.content}
-        {links}
-        {linkHref}
-        {highlightLabel}
-        {footnoteLabel}
-        {mark}
-        {note}
-        {link}
-      />
-    </span>{" "}{/each}{/snippet}
+<!-- No layout whitespace inside verse spans: their text must equal verseText. -->
+{#snippet verses(segments: readonly Segment[])}{#each segments as segment, index}{@const label = verseLabel(segment)}{#if index > 0}{" "}{/if}<span id={segment.start ? `${idPrefix}${segment.verse}` : undefined} data-verse={segment.verse} data-verses={numbers(segment)} data-offset={segment.offset} class="scroll-mt-24">{#if segment.start}<a href={verseHref(segment.verse)} data-verse-number aria-label={verseAriaLabel(label, segment)} class="text-[color-mix(in_oklch,var(--secondary)_90%,black)] hover:text-primary dark:text-secondary me-1 align-super text-xs no-underline select-none">{label}</a>{/if}<BibleInlines content={segment.content} {links} {linkHref} {highlightLabel} {footnoteLabel} {mark} {note} {link} /></span>{/each}{/snippet}
 
-<article class={cn("space-y-4 text-lg leading-relaxed", className)} {...rest}>
+<article class={cn("space-y-4 text-lg leading-relaxed", className)} {lang} {dir} {...rest}>
   {#each decorated.blocks as block}
     {#if block.kind === "heading"}
       {#if heading}{@render heading(block)}{:else if block.level <= 1}<h2
@@ -136,7 +97,7 @@
       >
         {@render verses(block.verses)}
       </p>
-    {:else if block.kind === "lineBreak"}<div aria-hidden="true"></div>
+    {:else if block.kind === "lineBreak"}<br />
     {:else}<table {lang} {dir}>
         <tbody>
           {#each block.rows as row}<tr>
@@ -153,7 +114,7 @@
   :global(:where(.verses-dimmed span[data-verse])) {
     opacity: 0.5;
   }
-  :global(:where(.verses-dimmed span[data-verse].verse-target)) {
+  :global(:where(span[data-verse].verse-target)) {
     opacity: 1;
   }
   :global(:where(span[data-verse].verse-target-single)) {
