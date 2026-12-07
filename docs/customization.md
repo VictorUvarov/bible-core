@@ -78,6 +78,26 @@ A few Tailwind utility classes are shipped as visual defaults. These are the onl
 
 Override them with CSS on the hooks above, or delete them from the copied source.
 
+### Host-controlled words-of-Jesus color
+
+Set the variable on a common ancestor to inherit the surrounding text color instead of the
+default red. The host can then enable its own color conditionally:
+
+```css
+.reader {
+  --bible-words-of-jesus: inherit;
+}
+
+.reader.red-letters .wj {
+  color: #b91c1c;
+}
+```
+
+Apply `red-letters` to the reader when desired. With the class absent, `.wj` inherits its
+surrounding color. Set the variable close enough to the passage that no nested override replaces
+it; normal CSS cascade and specificity still apply. This changes only presentation, not markup,
+verse text or UTF-16 offsets.
+
 ## Props, render props and snippets
 
 | Purpose                     | React                               | Svelte                            |
