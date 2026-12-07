@@ -78,10 +78,11 @@ To add an adapter, add an entry to `ADAPTERS` in that file. Supply a converter, 
 
 ### Fixture numbering
 
-Omit `numbering` to use the default Protestant canon and KJV bounds. Existing fixtures keep
-this behavior. For positive canonical references, supply a `ReferenceConfig`:
+Omit `numbering` to use the default Protestant canon and KJV bounds. Existing fixtures keep this behavior. For positive canonical references, supply a `ReferenceConfig`:
 
 ```ts
+import { BOOKS } from "../books.ts";
+
 numbering: {
   kind: "canonical",
   config: {
@@ -91,8 +92,7 @@ numbering: {
 },
 ```
 
-This synthetic example allows verses 1–7 in each Psalm. The counts are keyed by OSIS book
-code. The fixture book is resolved in the supplied canon.
+This synthetic example allows verses 1–7 in each Psalm. The counts are keyed by OSIS book code. The fixture book is resolved in the supplied canon.
 
 For source numbering such as verse 0, declare the complete expected list in source order:
 
@@ -100,13 +100,9 @@ For source numbering such as verse 0, declare the complete expected list in sour
 numbering: { kind: "source", expectedVerses: [0, 1, 2] },
 ```
 
-Declare this list independently of adapter output and the text oracle. Missing, extra or
-reordered verse starts fail the check. Continuation segments do not add another number.
-The public `validateUsfmRef` parser still rejects verse 0, even with a custom configuration.
+Declare this list independently of adapter output and the text oracle. Missing, extra or reordered verse starts fail the check. Continuation segments do not add another number. The public `validateUsfmRef` parser still rejects verse 0, even with a custom configuration.
 
-Structural `validatePassage` checks run for every fixture in a separate test. Neither numbering
-mode bypasses those checks or the independent text oracle. Synthetic examples for both modes
-are included alongside the real fixtures in the shared suite.
+Structural `validatePassage` checks run for every fixture in a separate test. Neither numbering mode bypasses those checks or the independent text oracle. Synthetic examples for both modes are included alongside the real fixtures in the shared suite.
 
 ### Fixtures
 
