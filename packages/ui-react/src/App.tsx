@@ -1,7 +1,5 @@
 import { BibleText, BibleInlines, BibleTextSkeleton } from "./registry/bible-text";
-import { passage, highlights } from "./demo/passage";
-
-const firstParagraph = passage.blocks.find((block) => block.kind === "para");
+import { passage, highlights, noteHighlightId, singleVerse } from "./demo/passage";
 
 export function App() {
   return (
@@ -17,10 +15,12 @@ export function App() {
           <BibleText passage={passage} highlights={highlights} idPrefix="pv" links={false} />
         </section>
       </div>
-      <aside id="hl-note-overlap">An invented annotation shared by both columns.</aside>
+      <aside id={`hl-note-${noteHighlightId}`}>
+        An invented annotation shared by both columns.
+      </aside>
       <section>
         <h2>Single verse</h2>
-        {firstParagraph ? <BibleInlines content={firstParagraph.verses[0].content} /> : null}
+        {singleVerse ? <BibleInlines content={singleVerse} /> : null}
       </section>
       <section>
         <h2>Loading</h2>

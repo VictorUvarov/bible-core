@@ -51,8 +51,9 @@ export const passage = fromUsj({
 });
 // USJ has no entity-link mapping; enrich the converted passage with a model link.
 const first = passage.blocks.find((block) => block.kind === "para");
-if (first?.kind === "para")
-  first.verses[0].content.push({
+export const singleVerse = first?.kind === "para" ? first.verses[0].content : undefined;
+if (singleVerse)
+  singleVerse.push({
     kind: "link",
     href: "/places/garden",
     children: [{ kind: "text", text: " Garden" }],
@@ -66,3 +67,4 @@ export const highlights = new Map<number, BibleHighlight[]>([
     ],
   ],
 ]);
+export const noteHighlightId = "overlap";
