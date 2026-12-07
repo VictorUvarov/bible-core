@@ -254,7 +254,19 @@ test(
             ];
 
             const initial = result.modes[0];
-            assert.deepEqual(initial.markup, ['<span class="wj">across the garden</span>']);
+
+            const normalizedMarkup = initial.markup.map((markup) =>
+              markup.replace(/class="([^"]*)"/g, (_, classes) => {
+                const normalized = classes
+                  .split(/\s+/)
+                  .filter((name) => !/^svelte-[a-z0-9]+$/.test(name))
+                  .join(" ");
+
+                return `class="${normalized}"`;
+              }),
+            );
+
+            assert.deepEqual(normalizedMarkup, ['<span class="wj">across the garden</span>']);
 
             const expectedPoetry = [
               "Paper 🌙 birds ascend, ",
@@ -271,7 +283,8 @@ test(
 
             assert.deepEqual(
               poetry.map((segment) => segment.offset),
-              [0, 22, 43],
+              // First: 5 + 1 + 2 + 1 + 5 + 1 + 7 + 1 = 23 UTF-16 units (22 code points); next: 23 + 21 = 44.
+              [0, 23, 44],
             );
 
             assert.equal(
