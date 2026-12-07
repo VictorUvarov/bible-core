@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build",
+    "build": "vp build",
     "registry:build": "shadcn-svelte registry build",
     "preview": "vite preview",
     "prepare": "svelte-kit sync || echo \"\"",
