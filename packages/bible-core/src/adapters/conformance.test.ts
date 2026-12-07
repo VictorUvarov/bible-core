@@ -3,7 +3,15 @@
 import { describe, expect, it } from "vite-plus/test";
 import { bookByUsfm } from "../books.ts";
 import { validateUsfmRef } from "../refs.ts";
-import { SourceError, validatePassage, verseText, type Inline, type Passage } from "../passage.ts";
+import {
+  SourceError,
+  validatePassage,
+  verseText,
+  type Inline,
+  type Passage,
+  type PassageIssue,
+  type PassageTranslation,
+} from "../index.ts";
 import { fromFreeUseBible } from "./freeUseBible.ts";
 import { fromUsj, type UsjNode } from "./usj.ts";
 import bsbJohn3 from "./__fixtures__/free-use-bible/bsb-jhn-3.json";
@@ -335,6 +343,32 @@ describe("validatePassage", () => {
     expect(validatePassage({ book: "JHN", chapter: 1, blocks: [] })).toEqual([]);
   });
 
+  it("accepts typed translation details through the package root", () => {
+    const translation: PassageTranslation = {
+      id: "example",
+      name: "Example",
+      language: "ara",
+      direction: "rtl",
+    };
+
+    const passage: Passage = { book: "JHN", chapter: 1, translation, blocks: [] };
+    const issues: PassageIssue[] = validatePassage(passage);
+    expect(issues).toEqual([]);
+  });
+
+  it("rejects cyclic inline content without throwing", () => {
+    const content: unknown[] = [];
+    content.push({ kind: "em", children: content });
+
+    expect(
+      validatePassage({
+        book: "JHN",
+        chapter: 1,
+        blocks: [{ kind: "heading", level: 1, text: "Title", content }],
+      }).map((issue) => issue.path),
+    ).toEqual(["$.blocks[0].content[0].children"]);
+  });
+
   it("locates broken guarantees", () => {
     const issues = validatePassage({
       book: "",
@@ -362,7 +396,91 @@ describe("validatePassage", () => {
     ]);
   });
 
-  it("rejects non-objects", () => {
-    expect(validatePassage(null)).toEqual([{ path: "$", message: "Expected an object" }]);
+  it.each([null, "passage", []])("rejects non-objects: %j", (input) => {
+    expect(validatePassage(input)).toEqual([{ path: "$", message: "Expected an object" }]);
   });
+
+  it("locates a continuation in the second segment", () => {
+    expect(
+      validatePassage({
+        book: "JHN",
+        chapter: 1,
+        blocks: [{ kind: "para", verses: [verse(1), verse(3, false)] }],
+      }),
+    ).toEqual([
+      { path: "$.blocks[0].verses[1].start", message: "Verse 3 continues before it starts" },
+    ]);
+  });
+
+  it("reports translation, identity, inline and table issues in document order", () => {
+    const issues = validatePassage({
+      book: "JHN",
+      chapter: 1,
+      translation: { id: "", direction: "up" },
+      blocks: [
+        {
+          kind: "para",
+          verses: [
+            {
+              ...verse(3),
+              identity: { start: { number: 2 }, end: { number: 1 } },
+              content: [
+                { kind: "char", marker: "", children: [] },
+                { kind: "link", href: 7, children: [] },
+                { kind: "unknown" },
+                { kind: "toString" },
+              ],
+            },
+          ],
+        },
+        { kind: "table", rows: [{ cells: [{ marker: "tc1", colspan: 0, verses: [] }] }] },
+      ],
+    });
+
+    expect(issues.map((issue) => issue.path)).toEqual([
+      "$.translation.id",
+      "$.translation.direction",
+      "$.blocks[0].verses[0].identity.start",
+      "$.blocks[0].verses[0].identity.end",
+      "$.blocks[0].verses[0].content[0].marker",
+      "$.blocks[0].verses[0].content[1].href",
+      "$.blocks[0].verses[0].content[2].kind",
+      "$.blocks[0].verses[0].content[3].kind",
+      "$.blocks[1].rows[0].cells[0].colspan",
+    ]);
+  });
+
+  it.each([
+    [null, ""],
+    [{ kind: "unknown" }, ".kind"],
+    [{ kind: "em", children: null }, ".children"],
+    [{ kind: "text", text: 7 }, ".text"],
+  ])("reports malformed heading content without throwing: %j", (node, suffix) => {
+    expect(
+      validatePassage({
+        book: "JHN",
+        chapter: 1,
+        blocks: [{ kind: "heading", level: 1, text: "Title", content: [node] }],
+      }).map((issue) => issue.path),
+    ).toEqual([`$.blocks[0].content[0]${suffix}`]);
+  });
+
+  it.each([
+    [{ chapter: 1, blocks: [] }, "$.book"],
+    [{ book: "JHN", chapter: 1.5, blocks: [] }, "$.chapter"],
+    [{ book: "JHN", chapter: 1, translation: {}, blocks: [] }, "$.translation.id"],
+  ])("reports missing and malformed fields: %j", (input, path) => {
+    expect(validatePassage(input).map((issue) => issue.path)).toEqual([path]);
+  });
+});
+
+it("keeps the real BSB Psalm 23 title at the start of verse 1", () => {
+  const passage = fromFreeUseBible(structuredClone(bsbPsalm23));
+
+  const first = passage.blocks
+    .flatMap((block) => (block.kind === "para" || block.kind === "poetry" ? block.verses : []))
+    .find((segment) => segment.verse === 1);
+
+  expect(first?.content[0]).toMatchObject({ kind: "char", marker: "d" });
+  expect(verseText(passage, 1)).toBe(ADAPTERS[0].sourceVerses(ADAPTERS[0].fixtures[1]).get(1));
 });

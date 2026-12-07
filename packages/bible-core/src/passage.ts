@@ -235,6 +235,8 @@ const isCount = (value: unknown, min: number): value is number =>
 /** Shared state while checking one passage. */
 type Check = {
   report: (path: string, message: string) => void;
+  /** Arrays on the current traversal path, so malformed cyclic content is rejected. */
+  visiting: WeakSet<unknown[]>;
   /** Verse numbers whose start segment has been seen. */
   started: Set<number>;
 };
@@ -247,7 +249,10 @@ function eachItem(
   visit: (item: unknown, at: string) => void,
 ) {
   if (!Array.isArray(value)) return check.report(path, "Expected an array");
+  if (check.visiting.has(value)) return check.report(path, "Expected acyclic content");
+  check.visiting.add(value);
   value.forEach((item, i) => visit(item, `${path}[${i}]`));
+  check.visiting.delete(value);
 }
 
 const INLINE_FIELDS: Record<
@@ -266,8 +271,9 @@ const INLINE_FIELDS: Record<
 
 function checkInline(node: unknown, at: string, check: Check): void {
   if (!isObject(node)) return check.report(at, "Expected an inline node");
-  const field = INLINE_FIELDS[String(node.kind)];
-  if (!field) return check.report(`${at}.kind`, "Unknown inline kind");
+  if (typeof node.kind !== "string" || !Object.hasOwn(INLINE_FIELDS, node.kind))
+    return check.report(`${at}.kind`, "Unknown inline kind");
+  const field = INLINE_FIELDS[node.kind];
   const issue = field(node);
   if (issue) check.report(`${at}.${issue[0]}`, issue[1]);
 
@@ -316,9 +322,17 @@ function checkHeading(block: Record<string, unknown>, at: string, check: Check):
   if (!isCount(block.level, 0)) check.report(`${at}.level`, "Expected a nonnegative integer");
   if (typeof block.text !== "string") return check.report(`${at}.text`, "Expected a string");
   if (block.content === undefined) return;
-  checkInlines(block.content, `${at}.content`, check);
+  let validContent = true;
 
-  if (Array.isArray(block.content) && inlineText(block.content as Inline[]) !== block.text)
+  checkInlines(block.content, `${at}.content`, {
+    ...check,
+    report(path, message) {
+      validContent = false;
+      check.report(path, message);
+    },
+  });
+
+  if (validContent && inlineText(block.content as Inline[]) !== block.text)
     check.report(`${at}.text`, "Expected the visible text of content");
 }
 
@@ -359,8 +373,9 @@ function checkBlock(block: unknown, at: string, check: Check): void {
 
 function checkTranslation(translation: unknown, check: Check): void {
   if (translation === undefined) return;
-  if (!isObject(translation) || typeof translation.id !== "string" || !translation.id)
-    return check.report("$.translation.id", "Expected a translation ID");
+  if (!isObject(translation)) return check.report("$.translation.id", "Expected a translation ID");
+  if (typeof translation.id !== "string" || !translation.id)
+    check.report("$.translation.id", "Expected a translation ID");
   if (
     translation.direction !== undefined &&
     !["ltr", "rtl"].includes(translation.direction as string)
@@ -379,6 +394,7 @@ export function validatePassage(passage: unknown): PassageIssue[] {
 
   const check: Check = {
     report: (path, message) => void issues.push({ path, message }),
+    visiting: new WeakSet(),
     started: new Set(),
   };
 
