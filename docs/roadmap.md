@@ -16,7 +16,7 @@ Bible Core is pre-release (version 0.1.0). It is licensed under MIT and is not y
 | USJ adapter                 | Stable for the supported markers. Other markers are rejected with `SourceError`.      |
 | Free Use Bible adapter      | Stable. Verified on every chapter of BSB, KJV and ARBNAV. Word data is not supported. |
 | React and Svelte components | Stable DOM contract with matching tests. Distributed as copy-in shadcn source.        |
-| CI                          | GitHub Actions on Node 22 and 24.                                                     |
+| CI                          | GitHub Actions on Node 22, 24 and 26.                                                 |
 
 ## Known limitations
 

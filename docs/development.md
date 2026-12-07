@@ -167,7 +167,7 @@ Commit `pnpm-lock.yaml` with the manifest change. To depend on another workspace
 
 ## CI and releases
 
-The [CI workflow](../.github/workflows/ci.yml) is run on every pull request and push to `main`. The full verification sequence is run on Node.js 22 and 24. Fallow is excluded as an advisory check.
+The [CI workflow](../.github/workflows/ci.yml) is run on every pull request and push to `main`. The full verification sequence is run on Node.js 22, 24 and 26. Fallow is excluded as an advisory check.
 
 Run the sequence locally before opening a pull request. Local verification is still required.
 

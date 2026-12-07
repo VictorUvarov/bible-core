@@ -19,8 +19,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The lowest and highest supported lines from `engines`.
-        node: [22, 24]
+        # Every supported major line from `engines`.
+        node: [22, 24, 26]
     steps:
       - uses: actions/checkout@v4
 

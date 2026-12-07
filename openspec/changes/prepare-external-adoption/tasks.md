@@ -32,17 +32,17 @@ Every task below is already implemented in the working tree. Verify each one, fi
 
 ## 6. Workspace and license
 
-- [x] 6.1 Confirm `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests, on Node 22 and 24, with all eight checks after a frozen-lockfile install
+- [x] 6.1 Confirm `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests, on Node 22, 24 and 26, with all eight checks after a frozen-lockfile install
 - [x] 6.2 Confirm `LICENSE` (MIT) exists at the root and in `packages/bible-core`, every package manifest declares `"license": "MIT"`, the Bible Core `files` list includes `LICENSE`, and `scripts/release-tree.mjs` requires it; verify `pnpm run test:pack` and `pnpm run test:git` pass
 
 ## 7. Documentation
 
-- [x] 7.1 Confirm `docs/passage-model.md`, `docs/adapters.md`, `docs/customization.md`, `docs/roadmap.md` and `docs/integrations/seed-bible.md` exist and are linked from `docs/README.md`, and that `docs/licensing.md` does not exist and nothing links to it (`grep -rn licensing.md --include='*.md' .` finds nothing outside `openspec/changes/archive`)
+- [x] 7.1 Confirm `docs/passage-model.md`, `docs/adapters.md`, `docs/customization.md`, `docs/roadmap.md` and `docs/integrations/seed-bible.md` exist and are linked from `docs/README.md`, and that `docs/licensing.md` does not exist and nothing links to it (`grep -rn licensing.md --include='*.md' --exclude-dir=openspec .` finds nothing)
 - [x] 7.2 Confirm the README, CONTRIBUTING and provenance notice state that MIT covers the code and not the bundled data
 - [x] 7.3 Type check every TypeScript block that contains an import in `README.md`, `docs/**/*.md`, `packages/bible-core/README.md`, `packages/bible-core/docs/API.md` and `packages/ui-react/README.md`. Copy each block into a temporary `packages/ui-react/src/__doccheck__/` folder, mapping `@/components/bible-text*` to `../registry/bible-text/*`, run `pnpm exec tsc --noEmit -p tsconfig.json` in `packages/ui-react`, then delete the folder. Verify it exits 0
 - [x] 7.4 Confirm the docs follow the house style: short sentences, active voice for instructions and passive voice for descriptions
 
-- [x] 7.5 Confirm no shipped doc references Bible Atlas internals (file paths, component names, message keys, storage format, migration plan); `grep -rni atlas` outside `@bible-atlas/`, `openspec/` and the registry name finds only neutral mentions
+- [x] 7.5 Confirm no shipped doc references Bible Atlas internals (file paths, component names, message keys, storage format, migration plan); `grep -rni atlas --exclude-dir=openspec` outside `@bible-atlas/` and the registry name finds only neutral mentions
 
 ## 8. Final verification
 
