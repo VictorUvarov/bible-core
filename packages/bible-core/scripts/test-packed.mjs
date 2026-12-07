@@ -97,7 +97,11 @@ try {
   );
   execFileSync(
     process.execPath,
-    [join(packageDir, "node_modules/typescript/bin/tsc"), "-p", join(consumer, "tsconfig.json")],
+    [
+      fileURLToPath(import.meta.resolve("typescript/bin/tsc")),
+      "-p",
+      join(consumer, "tsconfig.json"),
+    ],
     { cwd: consumer, stdio: "inherit" },
   );
 
