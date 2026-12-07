@@ -309,21 +309,30 @@ describe("verse coverage and selection", () => {
     expect(resolveVerse(passage, 5)).toBe(suffix);
     expect(resolveVerse(passage, 6)).toBeUndefined();
     expect(resolveVerse(passage, 99)).toBeUndefined();
+  });
+
+  it("matches nothing for invalid or empty input", () => {
     expect(resolveVerse(passage, 11.5)).toBeUndefined();
     expect(resolveVerse(passage, Infinity)).toBeUndefined();
     expect(resolveVerse(passage, NaN)).toBeUndefined();
     expect(resolveVerse(passage, -1)).toBeUndefined();
     expect(selectVerses(passage, [11.5, Infinity, NaN, -1])).toEqual([]);
+    expect(selectVerses(passage, [])).toEqual([]);
+    expect(resolveVerse({ ...passage, blocks: [] }, 11)).toBeUndefined();
+    expect(selectVerses({ ...passage, blocks: [] }, [11])).toEqual([]);
   });
 
   it.each([[11], [12], [11, 12], [12, 11, 12]])(
     "selects the complete bridge once for %j",
     (...verses) => {
       expect(selectVerses(passage, verses)).toEqual([bridgeSegments]);
-      expect(verseText(passage, 11)).toBe("A😀bcdefg");
-      expect(verseText(passage, 12)).toBe("");
     },
   );
+
+  it("returns visible text for the bridge start key only", () => {
+    expect(verseText(passage, 11)).toBe("A😀bcdefg");
+    expect(verseText(passage, 12)).toBe("");
+  });
 
   it("keeps passage order, verse zero, suffixes and all table continuations", () => {
     const before = structuredClone(passage);
@@ -337,9 +346,6 @@ describe("verse coverage and selection", () => {
 
     expect(groups[2][0]).toBe(bridge);
     expect(selectVerses(passage, [99, 6])).toEqual([]);
-    expect(selectVerses(passage, [])).toEqual([]);
-    expect(resolveVerse({ ...passage, blocks: [] }, 11)).toBeUndefined();
-    expect(selectVerses({ ...passage, blocks: [] }, [11])).toEqual([]);
     expect(passage).toEqual(before);
   });
 
