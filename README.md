@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./assets/images/logo.png" alt="Bible Core logo" width="480" />
+</p>
+
 # Bible Core
 
 Building blocks for Bible applications: book metadata, reference parsing and validation, a source-independent passage model, and adapters that convert scripture data into that model.
