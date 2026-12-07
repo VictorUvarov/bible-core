@@ -55,10 +55,9 @@
 </script>
 
 <!-- Keep element children tight; block boundaries may break lines. -->
-{#snippet verses(
-  segments: readonly Segment[],
-)}{#each segments as segment, index (`${segment.verse}:${segment.offset}`)}{@const label =
-      verseLabel(segment)}{#if index > 0}{" "}{/if}<span
+{#snippet verses(segments: readonly Segment[])}
+  {#each segments as segment, index (`${segment.verse}:${segment.offset}`)}
+    {@const label = verseLabel(segment)}{#if index > 0}{" "}{/if}<span
       id={segment.start ? `${idPrefix}${segment.verse}` : undefined}
       data-verse={segment.verse}
       data-verses={coveredVerseNumbers(segment)}
@@ -71,7 +70,9 @@
           class="text-[color-mix(in_oklch,var(--secondary)_90%,black)] hover:text-primary dark:text-secondary me-1 align-super text-xs no-underline select-none"
           >{label}</a
         >{/if}<BibleInlines content={segment.content} {...inlineOptions} /></span
-    >{/each}{/snippet}
+    >
+  {/each}
+{/snippet}
 
 <article class={cn("space-y-4 text-lg leading-relaxed", className)} {lang} {dir} {...rest}>
   {#each decorated.blocks as block}

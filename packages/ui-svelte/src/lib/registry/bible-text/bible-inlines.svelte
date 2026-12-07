@@ -17,7 +17,7 @@
 </script>
 
 <!-- Keep element children tight; block boundaries may break lines. -->
-{#snippet textNode(text: string, red: boolean)}
+{#snippet wjText(text: string, red: boolean)}
   {#if red}
     <span class="wj">{text}</span>
   {:else}
@@ -38,11 +38,11 @@
   >
 {/snippet}
 
-{#snippet textRun(node: Extract<BibleInline<T>, { kind: "text" }>, red: boolean)}
+{#snippet textNode(node: Extract<BibleInline<T>, { kind: "text" }>, red: boolean)}
   {@const annotations = "annotations" in node ? node.annotations : []}
   {#if annotations.length}
     {#snippet run()}
-      {@render textNode(node.text, red)}
+      {@render wjText(node.text, red)}
     {/snippet}
     {#if mark}
       {@render mark(annotations, run)}
@@ -50,7 +50,7 @@
       {@render defaultMark(annotations, run)}
     {/if}
   {:else}
-    {@render textNode(node.text, red)}
+    {@render wjText(node.text, red)}
   {/if}
 {/snippet}
 
@@ -84,7 +84,7 @@
 {#snippet inlines(nodes: readonly BibleInline<T>[], red: boolean)}
   {#each nodes as node}
     {#if node.kind === "text"}
-      {@render textRun(node, red)}
+      {@render textNode(node, red)}
     {:else if node.kind === "wj"}
       {@render inlines(node.children, true)}
     {:else if node.kind === "em"}
@@ -103,6 +103,7 @@
     {/if}
   {/each}
 {/snippet}
+
 {@render inlines(content, red)}
 
 <style>
