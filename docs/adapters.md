@@ -1,6 +1,6 @@
 # Adapter development
 
-An adapter converts one provider's data into a [`Passage`](./passage-model.md). It is the only provider-specific code a reader needs. Components and utilities work the same way for every provider.
+One provider's data is converted into a [`Passage`](./passage-model.md) by an adapter. Provider-specific code is isolated there. The same components and utilities are used for every provider.
 
 ## What an adapter owns
 
@@ -11,7 +11,7 @@ An adapter is responsible for:
 - Copying translation details into `passage.translation`, and the full provider record into `passage.metadata` when it is useful.
 - Rejecting content it cannot represent by throwing `SourceError` with a path.
 
-An adapter does not fetch data. Loading, caching, retries and authentication stay in the application or the provider's SDK. This keeps adapters pure, synchronous and easy to test with fixtures.
+Data is not fetched by adapters. Loading, caching, retries and authentication are handled by the application or provider SDK. Adapters can be tested synchronously with fixtures.
 
 | Adapter            | Input                                    | Import path                                       |
 | ------------------ | ---------------------------------------- | ------------------------------------------------- |
@@ -56,23 +56,23 @@ Provider errors, such as a 404, are handled before the adapter is called. An err
 
 Keep provider types out of the passage. If a field has no typed home, put it in `attributes` or `metadata`.
 
-Bible Atlas keeps its own adapter for its stored markup. That adapter lives in the application, because the markup is application-specific. An adapter belongs in Bible Core only when the provider is public and used by more than one application.
+Bible Atlas's stored markup is converted by its own application adapter. Adapters are included in Bible Core only for public providers used by more than one application.
 
 ## Conformance tests
 
-All adapters are held to the same rules. The shared suite is [`conformance.test.ts`](../packages/bible-core/src/adapters/conformance.test.ts). For each fixture it checks:
+All adapters are held to the same rules. The shared suite is [`conformance.test.ts`](../packages/bible-core/src/adapters/conformance.test.ts). Each fixture is checked for:
 
-| Check              | Requirement                                                              |
-| ------------------ | ------------------------------------------------------------------------ |
-| Guarantees         | `validatePassage` returns no issues.                                     |
-| Book and chapter   | The book resolves with `bookByUsfm`, and the chapter matches the source. |
-| Reference validity | Every verse forms a valid USFM reference against the default canon.      |
-| Text preservation  | `verseText` equals verse text read independently of the adapter.         |
-| Structure          | Expected paragraphs, poetry, headings and inline kinds are present.      |
-| Footnotes          | The passage has one `note` per footnote reference in the source.         |
-| Direction          | `translation.direction` matches the source.                              |
-| Purity             | The input object is not mutated.                                         |
-| Invalid input      | Malformed input and provider error bodies throw a located `SourceError`. |
+| Check              | Requirement                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------ |
+| Guarantees         | `validatePassage` returns no issues.                                                 |
+| Book and chapter   | The book is resolved with `bookByUsfm`; the chapter is checked against the source.   |
+| Reference validity | Every verse is validated against the default canon as a USFM reference.              |
+| Text preservation  | `verseText` equals verse text read independently of the adapter.                     |
+| Structure          | Expected paragraphs, poetry, headings and inline kinds are present.                  |
+| Footnotes          | One `note` is included per source footnote reference.                                |
+| Direction          | `translation.direction` matches the source.                                          |
+| Purity             | The input object is not mutated.                                                     |
+| Invalid input      | Malformed input and provider error bodies are rejected with a located `SourceError`. |
 
 To add an adapter, add an entry to `ADAPTERS` in that file. Supply a converter, a function that reads verse text straight from the source, a footnote counter, fixtures and invalid inputs.
 
@@ -89,10 +89,10 @@ The Free Use Bible fixtures are real API responses for translations the API repo
 | `bsb-luk-2.json`      | Poetry embedded in prose                                  |
 | `arb-vdv-psa-23.json` | Right-to-left text and a Hebrew subtitle                  |
 
-Each fixture has a `.simple.json` partner: the same chapter in the API's plain-text format. It is the oracle for text preservation. It was produced by the provider, not by Bible Core, so the test does not repeat the adapter's own logic.
+Each fixture is paired with the same chapter in the API's plain-text format (`.simple.json`). Text preservation is checked against that provider-produced oracle.
 
 When an adapter fails on real data, add the smallest real chapter that reproduces it.
 
 ## Checking a whole translation
 
-Fixtures cover representative chapters. Before releasing an adapter change, run it over complete translations as well. The Free Use Bible API offers each translation as a single file at `/api/<translation>/complete.json`. Convert every chapter and run `validatePassage` on the result. Compare verse text with `/api/<translation>/complete.simple.json` (the link is in each translation's `simpleCompleteTranslationApiLink`). These checks found two bugs: BSB descriptive titles were rejected in 117 Psalms, and words separated only by a footnote marker were run together.
+Representative chapters are covered by fixtures. Before releasing an adapter change, run it over complete translations as well. Each translation is offered as a single file at `/api/<translation>/complete.json`. Convert every chapter and run `validatePassage` on the result. Compare verse text with `/api/<translation>/complete.simple.json` (the link is in each translation's `simpleCompleteTranslationApiLink`). Two bugs were found by these checks. BSB descriptive titles were rejected in 117 Psalms. Words separated only by a footnote marker were run together.

@@ -1,6 +1,6 @@
 # Roadmap
 
-This page records the project's status, known limitations and planned work. Items are grouped by how much they matter for adoption by other developers.
+The project's status, known limitations and planned work are recorded here. Items are grouped by how much they matter for adoption by other developers.
 
 ## Status
 
@@ -13,20 +13,20 @@ Bible Core is pre-release (version 0.1.0). It is used by Bible Atlas through a v
 | Verse selections            | New. Lists such as `1-3,5`.                                                           |
 | Chapter navigation          | Stable for a fixed canon. Partial translations are not handled.                       |
 | Passage model               | Stable. Guarantees are documented and checked by `validatePassage`.                   |
-| USJ adapter                 | Stable for the supported markers. Other markers throw `SourceError`.                  |
+| USJ adapter                 | Stable for the supported markers. Other markers are rejected with `SourceError`.      |
 | Free Use Bible adapter      | Stable. Verified on every chapter of BSB, KJV and ARBNAV. Word data is not supported. |
 | React and Svelte components | Stable DOM contract with matching tests. Distributed as copy-in shadcn source.        |
 | CI                          | GitHub Actions on Node 22 and 24.                                                     |
 
 ## Known limitations
 
-- Reference parsing covers USFM machine references only. Human-typed references, such as "John 3:16" or "1 Jn 2:1-3", are not parsed.
+- Only USFM machine references are parsed. Human-typed references, such as "John 3:16" or "1 Jn 2:1-3", are not parsed.
 - Book names are English. There are no localized aliases.
 - Cross-chapter ranges, such as `GEN.1.1-2.3`, are not supported.
-- Navigation assumes every book is present and chapters start at 1.
-- Default verse bounds follow KJV versification.
+- Every book and chapters starting at 1 are required for navigation.
+- KJV versification is used for default verse bounds.
 - Word-level data (lemmas, Strong's numbers, morphology) is not modeled.
-- The components require Tailwind and shadcn primitives.
+- Tailwind and shadcn primitives are required by the components.
 
 ## Required before external adoption
 

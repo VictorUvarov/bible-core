@@ -11,15 +11,21 @@ Prerequisites are Node.js `^22.18.0 || ^24.11.0 || >=26.0.0` and pnpm `11.13.1`.
 ```sh
 git clone https://github.com/<your-username>/bible-core.git
 cd bible-core
-vp install
-vp test
+pnpm install
+pnpm test
 ```
 
 Fork the repository on GitHub first and clone your fork. If `pnpm test` passes, your environment works. The [development guide](./docs/development.md) lists every command.
 
 ## Understanding the codebase
 
-The workspace has three packages: [`packages/bible-core`](./packages/bible-core) (`@bible-atlas/bible-core`), [`packages/ui-svelte`](./packages/ui-svelte) (`@bible-atlas/ui-svelte`), a private SvelteKit app that builds a shadcn-svelte registry, and [`packages/ui-react`](./packages/ui-react) (`@bible-atlas/ui-react`), a private Vite + React app whose source backs the root `registry.json` shadcn registry. Both UI packages depend on Bible Core via `workspace:*`. Bible Core has no runtime dependencies. Its source is in `packages/bible-core/src`, with tests next to the code and adapter fixtures in `src/adapters/__fixtures__`.
+Three packages are included in the workspace:
+
+- [`packages/bible-core`](./packages/bible-core): `@bible-atlas/bible-core`.
+- [`packages/ui-svelte`](./packages/ui-svelte): a private SvelteKit app with a shadcn-svelte registry.
+- [`packages/ui-react`](./packages/ui-react): a private Vite + React app for the root shadcn registry.
+
+Bible Core is linked from both UI packages via `workspace:*`. Bible Core has no runtime dependencies. Its source is in `packages/bible-core/src`, with tests next to the code and adapter fixtures in `src/adapters/__fixtures__`.
 
 | To learn about               | Read                                                           |
 | ---------------------------- | -------------------------------------------------------------- |
@@ -35,13 +41,13 @@ The workspace has three packages: [`packages/bible-core`](./packages/bible-core)
 
 **Required:**
 
-- Formatting uses `vp fmt`, including `.svelte` files. `.editorconfig` sets UTF-8, LF line endings, two-space indentation and a final newline; `fmt.printWidth` in `vite.config.ts` sets the 100-character line width and must match `.editorconfig` `max_line_length`. `pnpm run format:check` must pass.
+- `.svelte` files are included in formatting. Run `pnpm run format`. `.editorconfig` sets UTF-8, LF line endings, two-space indentation and a final newline; `fmt.printWidth` in `vite.config.ts` sets the 100-character line width and must match `.editorconfig` `max_line_length`. `pnpm run format:check` must pass.
 - In `packages/ui-svelte` markup, keep element children tight; block boundaries may break lines. Whitespace inside verse spans becomes verse text and shifts UTF-16 offsets.
 - In `packages/ui-react`, keep the verse-span separator as an explicit `{" "}` outside the spans; JSX must not add text inside verse spans.
 - Lint warnings fail the build (`pnpm run lint` uses `--deny-warnings`).
 - Blank-line spacing between statements is enforced by `@stylistic/padding-line-between-statements`, loaded as an oxlint JS plugin in `vite.config.ts`. `pnpm exec vp lint --fix` inserts missing blank lines (oxfmt does not).
-- Code type checks under `strict` mode with `pnpm run typecheck`.
-- The package is ESM. Relative imports in `src` use explicit `.ts` extensions, which the build rewrites for emitted JavaScript and declarations.
+- Check types under `strict` mode with `pnpm run typecheck`.
+- The package is ESM. Use explicit `.ts` extensions for relative imports in core `src`. Extensions are rewritten in emitted JavaScript and declarations.
 
 **Recommended:**
 
@@ -63,7 +69,7 @@ The `exports` map in `packages/bible-core/package.json` defines the public API. 
 
 ### Tests
 
-**Recommended:** add or update tests for any behavior change or bug fix, in a `*.test.ts` file beside the code it covers. New adapter behavior should have a fixture or inline input that exercises it, and error paths should check `SourceError` details. Add every new adapter to the conformance suite. See [Adapter development](./docs/adapters.md#conformance-tests). Do not add real scripture text whose license you have not verified. The USJ fixtures are not identified Bible editions; the Free Use Bible fixtures are public-domain API responses. Both are described in the [notice](./packages/bible-core/docs/NOTICE.md).
+**Recommended:** add or update tests for any behavior change or bug fix, in a `*.test.ts` file beside the code it covers. Cover new adapter behavior with a fixture or inline input. Check `SourceError` details in error tests. Add every new adapter to the conformance suite. See [Adapter development](./docs/adapters.md#conformance-tests). Do not add real scripture text whose license you have not verified. The USJ fixtures are not identified Bible editions; the Free Use Bible fixtures are reported as public domain by the API. Both are described in the [notice](./packages/bible-core/docs/NOTICE.md).
 
 ### Documentation
 
@@ -100,7 +106,7 @@ pnpm run test:git
 pnpm --filter @bible-atlas/bible-core run test
 ```
 
-The UI package depends on Bible Core, so the root `build`, `typecheck`, and `test` commands, which cover every package, must pass. See the [development guide](./docs/development.md) for per-package commands. CI runs the same checks on every pull request. Run them locally first, so CI confirms rather than discovers a failure.
+Bible Core is used by both UI packages. Run the root `build`, `typecheck`, and `test` commands to check all packages. See the [development guide](./docs/development.md) for per-package commands. The same checks are run in CI on every pull request. Run them locally first.
 
 ## Pull requests
 
@@ -116,4 +122,4 @@ Do not commit generated output (`dist`, `.dev/releases`, `*.tgz`), which is giti
 
 ## Data and licensing
 
-Code is licensed under the [MIT License](./LICENSE). By contributing, you agree that your contribution is licensed under it. Source data has unresolved distribution rights. Read the [notice](./packages/bible-core/docs/NOTICE.md) before contributing data or fixtures. If you are unsure whether material can be included, ask in the pull request or open an issue first.
+Code is licensed under the [MIT License](./LICENSE). Submit code contributions under the same license. Bundled data, including KJV verse counts, is not covered by MIT. Its distribution rights remain unresolved. Read the [notice](./packages/bible-core/docs/NOTICE.md) before contributing data or fixtures. If you are unsure whether material can be included, ask in the pull request or open an issue first.

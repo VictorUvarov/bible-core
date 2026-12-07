@@ -1,6 +1,6 @@
 # Seed Bible integration proposal
 
-This proposal describes how Bible Core could work with Seed Bible and the Free Use Bible API. It is a plan for discussion. No Seed Bible or bible-api code has been changed.
+Integration with Seed Bible and the Free Use Bible API is proposed here. It is a plan for discussion. No Seed Bible or bible-api code has been changed.
 
 ## Sources examined
 
@@ -60,7 +60,7 @@ Bible Core matches the API's own simple format for all 93,291 verses tested. Dec
 
 - **`fromFreeUseBible`.** It accepts the `ApiTranslationBookChapter` that `BibleDataManager` already loads: `fromFreeUseBible(readingState.chapterData.value)`. It has been verified on every chapter of three complete translations.
 - **`validatePassage`.** It can check converted chapters in the React package's tests.
-- **`decorate` and `decoratePassage`.** They apply character ranges with the same offsets as `VerseDecoration`.
+- **`decorate` and `decoratePassage`.** Character ranges are applied at UTF-16 offsets. Adjust existing `VerseDecoration` offsets for restored footnote spaces first.
 - **Book metadata.** API book IDs are USFM codes, so `bookByUsfm` resolves them to OSIS codes, slugs and English names.
 
 These are blocked from production use by the [licensing and distribution issues](#blockers) below.
@@ -68,8 +68,8 @@ These are blocked from production use by the [licensing and distribution issues]
 ## 2. What needs an adapter
 
 - **Chapters.** Already covered by `fromFreeUseBible`.
-- **Word-level data.** Chapters can link to word annotations (`thisChapterWordsLink`). The adapter rejects word data, and the Passage model has no place for it. This needs a model decision before an adapter can be written.
-- **Translation book lists.** Navigation in the React package follows `ApiTranslationBooks`. A translation can omit books, and a book's first chapter may not be 1. Bible Core's `adjacentChapters` assumes a canon with chapters starting at 1. A small adapter from a book list to a canon, plus first-chapter support, would close this gap.
+- **Word-level data.** Chapters can link to word annotations (`thisChapterWordsLink`). Word data is rejected by the adapter and is not represented in the Passage model. Decide how to model it before writing an adapter.
+- **Translation book lists.** Navigation in the React package follows `ApiTranslationBooks`. A translation can omit books, and a book's first chapter may not be 1. A canon with chapters starting at 1 is required by `adjacentChapters`. A small adapter from a book list to a canon, plus first-chapter support, would close this gap.
 
 ## 3. What functionality is duplicated
 
@@ -134,16 +134,16 @@ Do not copy code from the Seed Bible app into Bible Core. The app is AGPL-licens
 | `eng_kjv`   | ltr       | 1,189    | All converted | All valid |
 | ARBNAV      | rtl       | 1,189    | All converted | All valid |
 
-The 117 rejections were Psalms with a `descriptive` title inside verse 1. The adapter now keeps that text in the verse as a `char` node with marker `d`. "All valid" means the chapter converted and passed `validatePassage`.
+The 117 rejections were Psalms with a `descriptive` title inside verse 1. That text is now kept in the verse as a `char` node with marker `d`. "All valid" means the chapter converted and passed `validatePassage`.
 
-Verse text was also compared with the API's simple format, which the API generates from the same data. After the separator fix, every verse matched: 31,086 in BSB, 31,102 in `eng_kjv` and 31,103 in ARBNAV. Before the fix, verses with a footnote between words ran those words together.
+Verse text was also compared with the API's simple format, generated from the same data. After the separator fix, every verse matched: 31,086 in BSB, 31,102 in `eng_kjv` and 31,103 in ARBNAV. Before the fix, verses with a footnote between words ran those words together.
 
 One upstream data issue was observed but not fixed. In `eng_kjv`, 615 text parts touch a words-of-Jesus part with no space, such as `said unto him,` followed by `Suffer it to be so`. BSB shows the same pattern, for example `Jesus answered,“Truly`. The simple format repeats it. Whitespace may be lost at character-style boundaries during parsing. This needs investigation in `helloao-tools` before a pull request.
 
 ## Suggested sequence
 
 1. Resolve the verse-count provenance and publication questions.
-2. Open the three small bible-api pull requests. They build a working relationship and fix real issues.
+2. Open the three small bible-api pull requests. Visible issues are addressed by those changes.
 3. Propose replacing range splitting with `decorate`, with offsets proven equal by tests.
 4. Propose `fromFreeUseBible` as `ChapterContent`'s parser, behind its existing props.
 5. Discuss a `Passage`-based renderer with the maintainers before writing it.

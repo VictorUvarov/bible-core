@@ -4,13 +4,13 @@
 
 # Bible Core
 
-Shared building blocks for Bible reader applications: book metadata, reference handling, a provider-independent passage model, provider adapters, and unstyled-by-design React and Svelte components.
+Shared building blocks for Bible reader applications. Book metadata, references, passages and adapters are provided. React and Svelte components are included for host styling.
 
 ## Why it exists
 
-Most Bible applications implement the same mechanics: book order, reference parsing, chapter navigation, scripture structure and verse rendering. Each implementation is tied to one data provider and one design.
+The same mechanics are implemented in most Bible applications. Book order, references, navigation, scripture structure and verse rendering are repeated. Each implementation is tied to one data provider and one design.
 
-Bible Core separates those mechanics from the provider and from the design. To build a reader with it:
+Those mechanics are separated from the provider and design by Bible Core. To build a reader with it:
 
 1. Install Bible Core.
 2. Convert your provider's data with an adapter.
@@ -23,9 +23,9 @@ Existing applications can adopt it one piece at a time.
 
 - **Provider-independent.** Every provider is converted to the same `Passage` model.
 - **Framework-friendly.** The core has no runtime dependencies and no framework code.
-- **Unopinionated about design.** Components expose styling hooks and render props. Applications own the look.
+- **Unopinionated about design.** Styling hooks and render props are exposed. Visual design is controlled by the application.
 - **Accessible.** Real headings, labeled verse links, keyboard-operable footnotes, and `lang`/`dir` support.
-- **Small in scope.** Bible Core owns reading mechanics. Applications own everything else.
+- **Small in scope.** Reading mechanics are provided by Bible Core. Everything else is managed by the application.
 
 ## Architecture
 
@@ -45,7 +45,7 @@ graph LR
 | Framework components | [`ui-react`](./packages/ui-react/README.md), [`ui-svelte`](./packages/ui-svelte/README.md) | Rendering, DOM contract, accessibility, styling hooks                  |
 | Application          | Your code                                                                                  | Fetching, caching, state, highlights storage, notes, search, design    |
 
-Bible Core does not include commentaries, accounts, bookmarks, notes, devotionals, search, audio or persistence. See [Architecture](./docs/architecture.md#package-boundaries) for the full boundaries.
+Commentaries, accounts, bookmarks, notes, devotionals, search, audio and persistence are excluded. See [Architecture](./docs/architecture.md#package-boundaries) for the full boundaries.
 
 ## Installation
 
@@ -115,11 +115,11 @@ export function Chapter({ passage }: { passage: Passage }) {
 | [Free Use Bible API](https://bible.helloao.org/docs/) | `fromFreeUseBible`                   |
 | Anything else                                         | [Write your own](./docs/adapters.md) |
 
-Adapters convert data you have already loaded. They do not make network requests. Unsupported content throws `SourceError` with the location in the input. A shared [conformance suite](./docs/adapters.md#conformance-tests) holds every adapter to the same rules.
+Already-loaded data is converted by adapters. No network requests are made. Unsupported content is rejected with a located `SourceError`. Every adapter is checked by the shared [conformance suite](./docs/adapters.md#conformance-tests).
 
 ## Styling
 
-The components render semantic HTML with stable hooks such as `[data-slot="bible-paragraph"]`, `[data-verse]` and `[data-verse-number]`. Restyle them with plain CSS:
+Semantic HTML is rendered with stable styling hooks. These include `[data-slot="bible-paragraph"]`, `[data-verse]` and `[data-verse-number]`. Restyle them with plain CSS:
 
 ```css
 [data-slot="bible-text"] {
@@ -153,13 +153,13 @@ Every hook, prop and render override is listed in [Component customization](./do
 
 Bible Core is pre-release. The `Passage` model and the component DOM contract are stable and tested. Known limitations:
 
-- Reference parsing covers USFM machine references, such as `JHN.3.16`. Human-typed references are not parsed.
-- Navigation assumes a complete canon with chapters starting at 1.
+- USFM machine references, such as `JHN.3.16`, are supported. Human-typed references are not parsed.
+- A complete canon with chapters starting at 1 is required for navigation.
 - Word-level data is not supported.
-- Components require Tailwind and shadcn.
+- Tailwind and shadcn are required by the components.
 
 See the [roadmap](./docs/roadmap.md) for planned work.
 
 ## License and attribution
 
-The code is licensed under the [MIT License](./LICENSE). Bundled data is not covered by that license: the KJV verse counts have their own provenance, described in the [data provenance notice](./packages/bible-core/docs/NOTICE.md). Read it before redistributing the package.
+The code is licensed under the [MIT License](./LICENSE). Bundled data is not covered by that license. The KJV verse-count provenance is described in the [data provenance notice](./packages/bible-core/docs/NOTICE.md). Read it before redistributing the package.

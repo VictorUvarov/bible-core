@@ -1,6 +1,6 @@
 # Bible Atlas integration
 
-Bible Atlas is the first consumer of Bible Core. This page recommends how Atlas can adopt Bible Core without losing its own features. It is based on the Atlas source at the time of writing. No Atlas code has been changed.
+Bible Atlas is the first consumer of Bible Core. An adoption plan that preserves Atlas features is proposed here. It is based on the Atlas source at the time of writing. No Atlas code has been changed.
 
 ## Current state
 
@@ -27,12 +27,12 @@ Bible Atlas is the first consumer of Bible Core. This page recommends how Atlas 
 
 ## Recommended migration
 
-Each step can ship on its own and be reverted on its own.
+Each step can be shipped and reverted independently.
 
 1. **Use a Bible Core release.** Replace `packages/bible-core` with a pinned Git release. Run Atlas's unit and end-to-end tests. Expect type changes from the drift, such as `DecoratedVerseSegment`.
-2. **Validate the Atlas adapter.** Add `validatePassage` to `atlas.test.ts` for real stored chapters. This proves Atlas data meets the same guarantees as other providers.
+2. **Validate the Atlas adapter.** Add `validatePassage` to `atlas.test.ts` for real stored chapters. Atlas data is checked against the same guarantees as other providers.
 3. **Replace the verse-list helpers.** Wrap `parseVerseSelection(hash.slice(2))` and `"#v" + formatVerseSelection(verses)`. Atlas's bound of `MAX_VERSE_NUMBER` is the default.
-4. **Replace `ChapterText` with `BibleText`.** Install the Svelte registry item with Atlas's `#lib` aliases. The [Svelte README](../packages/ui-svelte/README.md#alias-configuration-for-bible-atlas) covers this. Map Atlas features to props:
+4. **Replace `ChapterText` with `BibleText`.** Install the Svelte registry item with Atlas's `#lib` aliases. The [Svelte README](../../packages/ui-svelte/README.md#alias-configuration-for-bible-atlas) covers this. Map Atlas features to props:
 
 | Atlas feature                            | `BibleText` prop                                   |
 | ---------------------------------------- | -------------------------------------------------- |
@@ -48,10 +48,10 @@ Each step can ship on its own and be reverted on its own.
 
 Expect small DOM differences. Review end-to-end tests that select by DOM:
 
-- Verse number links get an accessible label for single verses too ("Verse 16").
-- Highlights gain `data-hl-ids`.
+- Verse number links are given accessible labels for single verses too ("Verse 16").
+- Highlights are marked with `data-hl-ids`.
 - Separator spaces come before each verse span except the first, instead of after each span. Offsets are unaffected.
-- Paragraphs and headings gain `data-slot` and `data-marker` attributes.
+- Paragraphs and headings are marked with `data-slot` and `data-marker` attributes.
 
 After step 4, Atlas renders poetry and tables correctly if its data ever includes them.
 

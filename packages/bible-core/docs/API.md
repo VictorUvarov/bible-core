@@ -1,6 +1,6 @@
 # API reference
 
-Import any export from `@bible-atlas/bible-core`. Each subpath below exposes its module's exports. The package is ESM-only and has no runtime dependencies. Types shown here are TypeScript types; type-only exports do not exist at runtime.
+Import any export from `@bible-atlas/bible-core`. Each module's exports are exposed through the subpaths below. The package is ESM-only and has no runtime dependencies. Types shown here are TypeScript types; type-only exports do not exist at runtime.
 
 | Subpath                                           | Contents                                                      |
 | ------------------------------------------------- | ------------------------------------------------------------- |
@@ -124,7 +124,9 @@ parseVerseSelection(selection: string, verseCount?: number): number[] | null
 formatVerseSelection(verses: readonly number[]): string
 ```
 
-`parseVerseSelection` reads a comma-separated list of positive verses and inclusive ranges, such as `1-3,5`. It returns sorted, unique verse numbers. It returns `null` for spaces, leading zeroes, empty items, a reversed range, or a verse above `verseCount`. `verseCount` defaults to `MAX_VERSE_NUMBER`, so a range taken from a URL cannot expand without bound. `formatVerseSelection` is the inverse: it sorts, removes duplicates and joins runs. It does not validate its input.
+Comma-separated positive verses and inclusive ranges, such as `1-3,5`, are parsed by `parseVerseSelection`. Results are sorted and deduplicated. Invalid input is rejected with `null`. Spaces, leading zeroes, empty items, reversed ranges and verses above `verseCount` are invalid. `MAX_VERSE_NUMBER` is used as the default bound. Unbounded expansion of URL ranges is prevented by that default.
+
+Verse lists are formatted by `formatVerseSelection`. Input is sorted and deduplicated, and consecutive runs are joined. Input is not validated.
 
 ```ts
 import { formatVerseSelection, parseVerseSelection } from "@bible-atlas/bible-core/refs";
@@ -186,7 +188,7 @@ type PassageTranslation = {
 };
 ```
 
-Translation details copied from the source when it identifies them. `language` uses the source's code system, such as ISO 639-3 `eng`; it is not necessarily a BCP 47 tag. `direction` is the writing direction. Provider-specific fields, such as license terms, stay in `metadata`.
+Translation details are copied when supplied by the source. `language` uses the source's code system, such as ISO 639-3 `eng`; it is not necessarily a BCP 47 tag. `direction` is the writing direction. Provider-specific fields, such as license terms, are kept in `metadata`.
 
 ### Inline content
 
@@ -260,7 +262,7 @@ type PassageIssue = { path: string; message: string };
 validatePassage(passage: unknown): PassageIssue[]
 ```
 
-`validatePassage` checks a value against the documented [Passage guarantees](https://github.com/VictorUvarov/bible-core/blob/main/docs/passage-model.md#guarantees). It returns every issue in document order, or an empty array. Each `path` locates the issue, such as `$.blocks[2].verses[0].start`. It accepts `unknown`, so it can check untrusted data as well as adapter output. Use it in adapter tests.
+Values are checked against the [Passage guarantees](https://github.com/VictorUvarov/bible-core/blob/main/docs/passage-model.md#guarantees) by `validatePassage`. Every issue is returned in document order. Valid input is represented by an empty array. Each issue is located by `path`, such as `$.blocks[2].verses[0].start`. Both untrusted data and adapter output are accepted as `unknown`. Use it in adapter tests.
 
 ```ts
 import { validatePassage } from "@bible-atlas/bible-core/passage";
@@ -330,7 +332,15 @@ const passage = fromUsj(document); // PSA, chapter 23, with a poetry block
 fromFreeUseBible(input: unknown, wordData?: unknown): Passage
 ```
 
-Input is a standard-format chapter response with `translation`, `book.id`, and `chapter` containing a positive integer `number`, `footnotes` array, and `content` array. The adapter sets `passage.translation` from the translation's `id`, `name`, `language` and `textDirection`, and copies the full translation record into `passage.metadata.translation`. Optional language and license fields must be strings or `null`; `textDirection`, if supplied, must be `ltr` or `rtl`. It converts supported headings, Hebrew subtitles, verses, line breaks, poetry, notes, words of Jesus, and descriptive titles. A descriptive title inside a verse (`descriptive: true`, from USFM `\d`) stays verse text, wrapped in a `char` node with marker `d`. The format drops the space that a footnote marker replaces, so `"only"`, a marker, `"Son"` would read "onlySon". The adapter restores that space with the rule the API uses for its simple format: text touches on both sides of the marker and the next part is not a poetry line. It throws `SourceError` for malformed data, unsupported content or fields, unknown note references, and word annotations. Passing any defined `wordData` argument or embedding `words`, `wordData`, or `wordAnnotations` in the response or chapter is unsupported.
+A standard-format chapter response is accepted. Input must include `translation`, `book.id` and `chapter`. A positive integer `number`, a `footnotes` array and a `content` array are required in `chapter`.
+
+Translation details are copied from `id`, `name`, `language` and `textDirection` into `passage.translation`. The full translation record is kept in `passage.metadata.translation`. Optional language and license fields must be strings or `null`. Supplied `textDirection` must be `ltr` or `rtl`.
+
+Headings, Hebrew subtitles, verses, line breaks, poetry and notes are converted. Words of Jesus and descriptive titles are also supported. A title inside a verse (`descriptive: true`, from USFM `\d`) is kept as verse text. It is wrapped in a `char` node with marker `d`.
+
+The space replaced by a footnote marker is omitted from standard-format text. Without restoration, `"only"`, a marker and `"Son"` would be joined as "onlySon". That space is restored with the API's simple-format rule. Text must touch both sides of the marker, and the next part must not be a poetry line. Stored highlight offsets after a restored space are shifted by one UTF-16 code unit. Adjust offsets saved against the old adapter text before reusing them.
+
+Malformed data, unsupported fields, unknown notes and word annotations are rejected with `SourceError`. Any defined `wordData` argument is rejected. Embedded `words`, `wordData` or `wordAnnotations` fields are also rejected in the response or chapter.
 
 ```ts
 import { fromFreeUseBible } from "@bible-atlas/bible-core/adapters/free-use-bible";

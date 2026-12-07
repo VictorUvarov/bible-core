@@ -1,6 +1,6 @@
 # @bible-atlas/bible-core
 
-Book metadata, reference helpers, a passage model, and source adapters for Bible applications. The package is ESM-only, ships TypeScript declarations, and has no runtime dependencies.
+Book metadata, reference helpers, a passage model, and source adapters for Bible applications. The package is ESM-only, with no runtime dependencies. TypeScript declarations are included.
 
 Before sharing or redistributing this package, read [docs/NOTICE.md](./docs/NOTICE.md) for data provenance and unresolved distribution rights.
 
@@ -12,13 +12,13 @@ The package is not published to npm. Install a maintainer-provided standalone re
 pnpm add 'git+https://github.com/OWNER/BIBLE-CORE-RELEASE.git#<tag-or-sha>'
 ```
 
-Pin an immutable tag or full commit SHA. The repository root at that ref must contain the built package (`dist`, `README.md`, `docs`). A monorepo source branch is not an installable release, and consumers need no build step.
+Pin an immutable tag or full commit SHA. Check that the release root contains `dist`, `LICENSE`, `README.md` and `docs`. A monorepo source branch is not an installable release, and consumers need no build step.
 
 Requires Node.js `^22.18.0 || ^24.11.0 || >=26.0.0`.
 
 ## Entry points
 
-Every export is available from the root entry point. Subpaths expose one module each.
+Every export is available from the root entry point. One module is exposed per subpath.
 
 | Import path                                       | Contents                                                    |
 | ------------------------------------------------- | ----------------------------------------------------------- |
@@ -57,11 +57,11 @@ The defaults describe KJV versification, not the bounds of every translation. Su
 
 ### Passage model
 
-A `Passage` has a `book` code, a `chapter` number, ordered `blocks` (headings, paragraphs, poetry, tables, line breaks), and optional `metadata`. Verse text lives in `VerseSegment` values whose `content` is an `Inline[]` tree. A renderer walks the tree and chooses its own markup; the package does not generate or sanitize HTML.
+A `Passage` has a `book` code, a `chapter` number, ordered `blocks` (headings, paragraphs, poetry, tables, line breaks), and optional `metadata`. Verse text is held in `VerseSegment` values, with an `Inline[]` content tree. HTML is neither generated nor sanitized by the package.
 
 ### Source adapters
 
-Adapters convert data you have already loaded. They make no network requests, accept `unknown`, and throw `SourceError` with a `path` (and sometimes a `marker`) when input is malformed or unsupported.
+Already-loaded data is converted by adapters. No network requests are made. Malformed or unsupported input is rejected with `SourceError`. The error is located by `path` and sometimes `marker`.
 
 ```ts
 import { fromUsj, SourceError, type UsjNode } from "@bible-atlas/bible-core";
@@ -83,7 +83,7 @@ try {
 }
 ```
 
-`fromFreeUseBible(input)` converts a standard-format chapter response from the Free Use Bible API. It sets `passage.translation` (ID, name, language and direction) and copies the full translation record, including license fields, into `passage.metadata.translation`. Word data is not supported and throws `SourceError`. The package has no adapter for YouVersion HTML. See the [API reference](./docs/API.md#free-use-bible) for the accepted input.
+`fromFreeUseBible(input)` converts a standard-format chapter response from the Free Use Bible API. Translation details are set in `passage.translation`. The full translation record, including license fields, is copied into `passage.metadata.translation`. Word data is rejected with `SourceError`. The package has no adapter for YouVersion HTML. See the [API reference](./docs/API.md#free-use-bible) for the accepted input.
 
 ### Annotations and text
 
@@ -102,7 +102,7 @@ decorate(content, [{ start: 1, end: 3, id: "highlight-1" }]);
 // "b" and "c" carry the annotation; the link stays one node.
 ```
 
-Callers must choose offsets that do not split surrogate pairs or grapheme clusters.
+Choose offsets that do not split surrogate pairs or grapheme clusters.
 
 ## Known limitations
 

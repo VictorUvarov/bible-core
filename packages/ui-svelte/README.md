@@ -1,6 +1,6 @@
 # @bible-atlas/ui-svelte
 
-Copy-in Svelte 5 components for rendering Bible Core passages, distributed through a shadcn-svelte registry. This private SvelteKit app provides the registry source and an invented-text demo. Apps own the installed source. Bible Core's Git release and pack tooling remains separate.
+Copy-in Svelte 5 components for rendering Bible Core passages, distributed through a shadcn-svelte registry. Registry source and an invented-text demo are provided by this private SvelteKit app. Installed source is owned by the application. Bible Core's Git release and pack tooling is kept separate.
 
 ## Components and props
 
@@ -17,7 +17,7 @@ Default footnotes inherit `links`, `linkHref`, `link` and `footnoteLabel` from t
 
 `BibleHighlight` has `id`, `start`, `end`, optional `color` and `hasNote`. Generic annotations retain host fields for snippets and labels. Shared types are in [types.ts](./src/lib/registry/bible-text/types.ts). The workspace [barrel](./src/lib/registry/bible-text/index.ts) exports all four components and types; registry installs use the individual files below.
 
-Styling hooks, shared props and accessibility notes for both frameworks are in [Component customization](../../docs/customization.md). Structural elements carry `data-slot` (`bible-text`, `bible-heading`, `bible-paragraph`, `bible-poetry`, `bible-table`). Headings also carry `data-level`; headings, paragraphs and poetry carry the source `data-marker`. The footnote trigger carries `data-footnote`. `dir` defaults to `passage.translation.direction`.
+Styling hooks, shared props and accessibility notes for both frameworks are in [Component customization](../../docs/customization.md). Structural elements are marked with `data-slot`. Slots are `bible-text`, `bible-heading`, `bible-paragraph`, `bible-poetry` and `bible-table`. Headings are also marked with `data-level`. Source markers are kept in `data-marker` on headings, paragraphs and poetry. Footnote triggers are marked with `data-footnote`. `dir` defaults to `passage.translation.direction`.
 
 ## DOM and offset contract
 
@@ -42,7 +42,7 @@ pnpm --filter @bible-atlas/ui-svelte run typecheck
 pnpm --filter @bible-atlas/ui-svelte run test
 ```
 
-The registry build writes `static/r/index.json`, `static/r/bible-text.json` and `static/r/bible-text-skeleton.json`. `static/r/` is gitignored; run `registry:build` before serving or deploying the registry. The app build and registry build are separate commands. Hosting is left to the maintainer.
+Registry JSON is written to `static/r/index.json`, `static/r/bible-text.json` and `static/r/bible-text-skeleton.json`. `static/r/` is gitignored; run `registry:build` before serving or deploying the registry. The app build and registry build are separate commands. Hosting is left to the maintainer.
 
 ## Install into an app
 
@@ -91,4 +91,4 @@ With the app's components and ui aliases, the actual files were:
 - `src/lib/components/bible-text-skeleton.svelte`
 - Upstream primitives under `src/lib/components/ui/popover/` and `src/lib/components/ui/skeleton/`; utilities at `src/lib/utils.ts` from shadcn initialization.
 
-The CLI progress labels name item directories, but the component files land directly under the components alias. Primitive imports became `$lib/components/ui/.../index.js`, utilities became `$lib/utils.js`, and sibling `.svelte`/`./types.js` imports survived. `svelte-check --tsconfig ./tsconfig.json --fail-on-warnings` passed with **0 errors and 0 warnings**. No installed component edits were needed. The localhost server was stopped in the installation shell call. SvelteKit printed its existing `$lib` alias deprecation notice separately from check diagnostics.
+Item directories are named in CLI progress labels. Component files are installed directly under the components alias. Primitive imports became `$lib/components/ui/.../index.js`, utilities became `$lib/utils.js`, and sibling `.svelte`/`./types.js` imports survived. `svelte-check --tsconfig ./tsconfig.json --fail-on-warnings` passed with **0 errors and 0 warnings**. No installed component edits were needed. The localhost server was stopped in the installation shell call. SvelteKit printed its existing `$lib` alias deprecation notice separately from check diagnostics.

@@ -1,6 +1,6 @@
 # Documentation
 
-Index of documentation for the Bible Core workspace. Start with the [root README](../README.md) for an overview and a quick start.
+Documentation for the Bible Core workspace is indexed here. Start with the [root README](../README.md) for an overview and a quick start.
 
 ## Using Bible Core
 

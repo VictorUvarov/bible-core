@@ -1,6 +1,6 @@
 # Passage model
 
-A `Passage` is one chapter of scripture in a provider-independent form. Every adapter produces it, and every renderer consumes it. It is the main public contract of Bible Core.
+A `Passage` is one chapter of scripture in a provider-independent form. It is produced by adapters and consumed by renderers. It is the main public contract of Bible Core.
 
 This page explains what the model represents and what consumers can rely on. Exact type signatures are in the [API reference](../packages/bible-core/docs/API.md#passage-model).
 
@@ -16,23 +16,23 @@ Passage { book, chapter, blocks[], translation?, metadata? }
 - Blocks are kept in document order.
 - Verse text is held in verse segments, inside `para`, `poetry`, and table cell blocks.
 - A verse that crosses a block boundary is split into several segments. Only the first has `start: true`.
-- Inline content is a tree. Containers (`em`, `wj`, `char`, `link`) hold `children`.
+- Inline content is a tree. Child nodes are held in `em`, `wj`, `char` and `link` containers.
 
 ## Guarantees
 
-Consumers can rely on these rules for any passage produced by a Bible Core adapter. `validatePassage(passage)` checks them and returns every violation with its path. Run it in the tests of any adapter you write.
+Consumers can rely on these rules for any passage produced by a Bible Core adapter. Every violation is reported with its path by `validatePassage(passage)`. Run it in the tests of any adapter you write.
 
-| Rule                                                                                               | Why it matters                                     |
-| -------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `book` is a non-empty string and `chapter` is a positive integer.                                  | The passage can always be identified.              |
-| Each verse number has exactly one segment with `start: true`.                                      | Renderers emit one verse number and one anchor ID. |
-| A verse's `start` segment comes before its continuation segments.                                  | Document order matches reading order.              |
-| `identity.start.number` equals `verse`, and `identity.end` is not before it.                       | Bridges such as `11-12` are keyed by their start.  |
-| `poetry.indent` is 1, 2, 3 or 4.                                                                   | Renderers can map indent levels to fixed styles.   |
-| A heading with `content` has `text` equal to the visible text of that content.                     | Plain-text consumers can ignore `content` safely.  |
-| `char` nodes have a non-empty `marker`; `link` nodes have a string `href`.                         | Renderers can switch on markers without checks.    |
-| `translation.direction`, when present, is `ltr` or `rtl`.                                          | Components can set `dir` without parsing metadata. |
-| Adapters throw `SourceError` for content they cannot represent. Content is never dropped silently. | Missing text is a loud failure, not a quiet bug.   |
+| Rule                                                                                       | Why it matters                                     |
+| ------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| `book` is a non-empty string and `chapter` is a positive integer.                          | The passage can always be identified.              |
+| Each verse number has exactly one segment with `start: true`.                              | One verse number and one anchor ID are rendered.   |
+| A verse's `start` segment comes before its continuation segments.                          | Document order matches reading order.              |
+| `identity.start.number` equals `verse`, and `identity.end` is not before it.               | Bridges such as `11-12` are keyed by their start.  |
+| `poetry.indent` is 1, 2, 3 or 4.                                                           | Renderers can map indent levels to fixed styles.   |
+| A heading with `content` has `text` equal to the visible text of that content.             | Plain-text consumers can ignore `content` safely.  |
+| `char` nodes have a non-empty `marker`; `link` nodes have a string `href`.                 | Renderers can switch on markers without checks.    |
+| `translation.direction`, when present, is `ltr` or `rtl`.                                  | Components can set `dir` without parsing metadata. |
+| Unrepresentable content is rejected with `SourceError`. Content is never dropped silently. | Missing text is a loud failure, not a quiet bug.   |
 
 These rules are not guaranteed:
 
@@ -44,9 +44,9 @@ These rules are not guaranteed:
 
 ## Visible text and offsets
 
-`verseText(passage, verse)` joins a verse's visible text across all its segments. Notes and line breaks are excluded. Headings are not part of any verse.
+A verse's visible text is joined across its segments by `verseText(passage, verse)`. Notes and line breaks are excluded. Headings are not part of any verse.
 
-Highlight and search ranges are measured in UTF-16 code units of that text. Ranges are half-open: `[start, end)`. `decoratePassage` applies ranges and records each segment's `offset` within the verse. The [components](./customization.md#dom-and-offset-contract) keep the same offsets in the DOM, so a browser selection can be mapped back to a range.
+Highlight and search ranges are measured in UTF-16 code units of that text. Ranges are half-open: `[start, end)`. Ranges are applied by `decoratePassage`. Each segment's `offset` within the verse is recorded. The same offsets are kept in the [component DOM](./customization.md#dom-and-offset-contract). Browser selections can be mapped back to ranges.
 
 ## How source structures are represented
 
@@ -73,6 +73,6 @@ Source details without a typed field are kept in `marker` and `attributes`. Cons
 
 ## Real-data validation
 
-The Free Use Bible adapter has been run over every chapter of three complete translations from the public API: BSB, KJV (`eng_kjv`) and ARBNAV (right-to-left). All 3,567 chapters convert and pass `validatePassage`. The text of all 93,291 verses equals the API's own plain-text ("simple") format. The conformance tests keep a small set of these chapters as fixtures. See [Adapter development](./adapters.md#conformance-tests).
+The Free Use Bible adapter has been run over every chapter of three complete translations from the public API: BSB, KJV (`eng_kjv`) and ARBNAV (right-to-left). All 3,567 chapters convert and pass `validatePassage`. The text of all 93,291 verses was matched against the API's plain-text ("simple") format. A small set of these chapters is kept as conformance fixtures. See [Adapter development](./adapters.md#conformance-tests).
 
-The Free Use Bible format drops the space that a footnote marker replaces. The adapter restores it with the rule the API uses for its simple format. This is the only place an adapter adds text.
+The space replaced by a footnote marker is omitted from the Free Use Bible format. It is restored with the API's simple-format rule. This is the only text added by an adapter.

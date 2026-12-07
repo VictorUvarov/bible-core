@@ -1,8 +1,8 @@
 # Component customization
 
-The React and Svelte components render a `Passage` with the same DOM in both frameworks. They provide structure, semantics and accessibility. Visual design is left to the application.
+A `Passage` is rendered with the same DOM in React and Svelte. Structure, semantics and accessibility are provided. Visual design is left to the application.
 
-The components are distributed as copy-in source through shadcn registries. Your application owns the installed files. Installation is covered in the [React README](../packages/ui-react/README.md#install-into-an-app) and the [Svelte README](../packages/ui-svelte/README.md#install-into-an-app).
+The components are distributed as copy-in source through shadcn registries. The installed files are owned by your application. Installation is covered in the [React README](../packages/ui-react/README.md#install-into-an-app) and the [Svelte README](../packages/ui-svelte/README.md#install-into-an-app).
 
 ## Ways to customize
 
@@ -15,7 +15,7 @@ Use the lightest option that does the job.
 
 ## Styling hooks
 
-Every structural element has a stable attribute. Both frameworks emit the same hooks.
+Every structural element is marked with a stable attribute. The same hooks are emitted by both frameworks.
 
 | Element                | Hook                                                       | Notes                                                      |
 | ---------------------- | ---------------------------------------------------------- | ---------------------------------------------------------- |
@@ -69,14 +69,14 @@ mark[data-hl-color="yellow"] {
 
 ## Default styles
 
-The components ship with a few Tailwind utility classes, so they look reasonable after installation. These are the only visual defaults:
+A few Tailwind utility classes are shipped as visual defaults. These are the only visual defaults:
 
-- The article sets spacing, font size and line height.
-- Headings, verse numbers, links and the footnote icon use the shadcn theme tokens `--primary`, `--secondary` and `--muted-foreground`.
+- Spacing, font size and line height are set on the article.
+- Headings, verse numbers, links and the footnote icon are styled with shadcn theme tokens. These are `--primary`, `--secondary` and `--muted-foreground`.
 - Poetry indent is set inline as `{indent}em`.
 - `.wj` falls back to a red when `--bible-words-of-jesus` is not set.
 
-Override them with CSS on the hooks above, or delete them from the copied source. The components do not depend on any Bible Atlas design decision.
+Override them with CSS on the hooks above, or delete them from the copied source. No Bible Atlas design decisions are required by the components.
 
 ## Props, render props and snippets
 
@@ -97,7 +97,7 @@ Override them with CSS on the hooks above, or delete them from the copied source
 
 `dir` defaults to `passage.translation.direction`. Pass `dir` to override it. `lang` is not set by default, because sources use different language code systems. Pass a BCP 47 tag, such as `ar`, for correct screen reader pronunciation.
 
-All English text has a prop. Pass translated strings for `verseAriaLabel`, `highlightLabel` and `footnoteLabel`.
+All English text can be replaced through props. Pass translated strings for `verseAriaLabel`, `highlightLabel` and `footnoteLabel`.
 
 ## DOM and offset contract
 
@@ -112,7 +112,7 @@ The full contract, with the offset rules, is in the [Svelte README](../packages/
 ## Accessibility
 
 - Verse numbers are links with an accessible label such as "Verse 16" or "Verses 11-12".
-- Footnotes use a button with an accessible label and a keyboard-operable popover.
-- Highlights that have notes are focusable and reference the note with `aria-details`. The host must render the element with ID `hl-note-{id}`.
-- Headings are real heading elements. Set the starting level to fit your page with `renderHeading`.
+- Footnotes are rendered with an accessible button and a keyboard-operable popover.
+- Highlights with notes are focusable. Each note is referenced with `aria-details`. Render the note element with ID `hl-note-{id}` in the host.
+- Headings are real heading elements. Set the heading level with React's `renderHeading` or Svelte's `heading` snippet.
 - `lang` and `dir` are set on the article, headings and paragraphs.
