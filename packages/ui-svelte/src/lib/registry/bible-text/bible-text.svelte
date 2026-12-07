@@ -2,7 +2,11 @@
   import { decoratePassage } from "@bible-atlas/bible-core/passage";
   import { cn } from "$lib/utils.js";
   import BibleInlines from "./bible-inlines.svelte";
-  import type { BibleHighlight, BibleSegment, BibleTextProps } from "./types.js";
+  import type {
+    BibleHighlight,
+    BibleSegment,
+    BibleTextProps,
+  } from "./types.js";
 
   type Segment = BibleSegment<T>;
 
@@ -49,9 +53,41 @@
 </script>
 
 <!-- No layout whitespace inside verse spans: their text must equal verseText. -->
-{#snippet verses(segments: readonly Segment[])}{#each segments as segment, index}{@const label = verseLabel(segment)}{#if index > 0}{" "}{/if}<span id={segment.start ? `${idPrefix}${segment.verse}` : undefined} data-verse={segment.verse} data-verses={numbers(segment)} data-offset={segment.offset} class="scroll-mt-24">{#if segment.start}<a href={verseHref(segment.verse)} data-verse-number aria-label={verseAriaLabel(label, segment)} class="text-[color-mix(in_oklch,var(--secondary)_90%,black)] hover:text-primary dark:text-secondary me-1 align-super text-xs no-underline select-none">{label}</a>{/if}<BibleInlines content={segment.content} {links} {linkHref} {highlightLabel} {footnoteLabel} {mark} {note} {link} /></span>{/each}{/snippet}
+{#snippet verses(
+  segments: readonly Segment[],
+)}{#each segments as segment, index (`${segment.verse}:${segment.offset}`)}{@const label =
+      verseLabel(segment)}{#if index > 0}{" "}{/if}<span
+      id={segment.start ? `${idPrefix}${segment.verse}` : undefined}
+      data-verse={segment.verse}
+      data-verses={numbers(segment)}
+      data-offset={segment.offset}
+      class="scroll-mt-24"
+    >
+      {#if segment.start}<a
+          href={verseHref(segment.verse)}
+          data-verse-number
+          aria-label={verseAriaLabel(label, segment)}
+          class="text-[color-mix(in_oklch,var(--secondary)_90%,black)] hover:text-primary dark:text-secondary me-1 align-super text-xs no-underline select-none"
+        >
+          {label}
+        </a>{/if}<BibleInlines
+        content={segment.content}
+        {links}
+        {linkHref}
+        {highlightLabel}
+        {footnoteLabel}
+        {mark}
+        {note}
+        {link}
+      />
+    </span>{/each}{/snippet}
 
-<article class={cn("space-y-4 text-lg leading-relaxed", className)} {lang} {dir} {...rest}>
+<article
+  class={cn("space-y-4 text-lg leading-relaxed", className)}
+  {lang}
+  {dir}
+  {...rest}
+>
   {#each decorated.blocks as block}
     {#if block.kind === "heading"}
       {#if heading}{@render heading(block)}{:else if block.level <= 1}<h2
@@ -68,8 +104,13 @@
               {mark}
               {note}
               {link}
-            />{:else}{block.text}{/if}
-        </h2>{:else}<h3
+            />
+          {:else}
+            {block.text}
+          {/if}
+        </h2>
+      {:else}
+        <h3
           {lang}
           {dir}
           class="text-muted-foreground text-base font-semibold tracking-wide"
@@ -83,8 +124,12 @@
               {mark}
               {note}
               {link}
-            />{:else}{block.text}{/if}
-        </h3>{/if}
+            />
+          {:else}
+            {block.text}
+          {/if}
+        </h3>
+      {/if}
     {:else if block.kind === "para"}<p {lang} {dir}>
         {@render verses(block.verses)}
       </p>

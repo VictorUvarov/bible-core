@@ -8,7 +8,7 @@
       "type": "registry:component",
       "dependencies": ["@lucide/svelte"],
       "registryDependencies": ["popover"],
-      "docs": "First install @bible-atlas/bible-core from a built Git release pinned to a tag or SHA; it is not on npm and the monorepo source branch is not an installable release. Configure components.json aliases for your app: bible-atlas uses #lib, so map aliases to #lib and ensure tsconfig also declares the $lib paths required by CLI validation, or use $lib throughout. Primitive and utility imports are rewritten to those aliases. Highlight ranges are half-open verse-relative UTF-16 offsets in verseText; data-offset is the segment start in that same text. Verse text nodes exclude verse numbers, notes and breaks, with no added separators inside segments.",
+      "docs": "First install @bible-atlas/bible-core from a built Git release pinned to a tag or SHA; it is not on npm and the monorepo source branch is not an installable release. Configure components.json aliases for your app: bible-atlas uses #lib, so map aliases to #lib and ensure tsconfig also declares the $lib paths required by CLI validation, or use $lib throughout. Primitive and utility imports are rewritten to those aliases. Note-bearing highlights emit aria-details=\"hl-note-<id>\"; the host must render that id uniquely on the page, so highlight ids must be unique. Highlight ranges are half-open verse-relative UTF-16 offsets in verseText; data-offset is the segment start in that same text. Verse text nodes exclude verse numbers, notes and breaks, with no added separators inside segments.",
       "files": [
         { "path": "src/lib/registry/bible-text/bible-text.svelte", "type": "registry:component" },
         {
