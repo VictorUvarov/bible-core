@@ -3,7 +3,7 @@
 
   let {
     label = "Loading chapter",
-    srLabel = "Loading chapter",
+    srLabel,
   }: { label?: string; srLabel?: string } = $props();
 
   const paragraphs = [
@@ -20,7 +20,7 @@
   aria-live="polite"
   aria-label={label}
 >
-  <span class="sr-only">{srLabel}</span>
+  {#if srLabel}<span class="sr-only">{srLabel}</span>{/if}
   {#each paragraphs as widths}<div class="space-y-2.5">
       {#each widths as width}<Skeleton
           class="h-[1.1em] dark:bg-foreground/10"

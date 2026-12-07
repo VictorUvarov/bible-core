@@ -4,10 +4,6 @@
   "private": true,
   "description": "shadcn-svelte registry of Bible reading components built on @bible-atlas/bible-core",
   "type": "module",
-  "imports": {
-    "#lib": "./src/lib/index.js",
-    "#lib/*": "./src/lib/*"
-  },
   "scripts": {
     "dev": "vp dev",
     "build": "vp build",

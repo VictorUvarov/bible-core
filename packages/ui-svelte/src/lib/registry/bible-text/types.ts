@@ -44,7 +44,6 @@ export type BibleInlinesProps<T extends BibleHighlight = BibleHighlight> = Inlin
 };
 
 export type BibleFootnoteProps = { note: BibleNote; label?: string };
-export type BibleTextSkeletonProps = { label?: string; srLabel?: string };
 export type BibleTextProps<T extends BibleHighlight = BibleHighlight> =
   HTMLAttributes<HTMLElement> &
     InlineOptions<T> & {

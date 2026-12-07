@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Block } from "@bible-atlas/bible-core/passage";
   import {
     BibleText,
     BibleInlines,
@@ -6,7 +7,9 @@
   } from "$lib/registry/bible-text/index.js";
   import { passage, highlights } from "$lib/demo/passage.js";
 
-  const verse = passage.blocks.find((block) => block.kind === "para");
+  const firstParagraph = passage.blocks.find(
+    (block): block is Extract<Block, { kind: "para" }> => block.kind === "para",
+  );
 </script>
 
 <main class="mx-auto max-w-5xl space-y-10 p-6">
@@ -28,8 +31,8 @@
   </div>
   <section>
     <h2>Single verse</h2>
-    {#if verse?.kind === "para"}<BibleInlines
-        content={verse.verses[0].content}
+    {#if firstParagraph}<BibleInlines
+        content={firstParagraph.verses[0].content}
       />{/if}
   </section>
   <section>

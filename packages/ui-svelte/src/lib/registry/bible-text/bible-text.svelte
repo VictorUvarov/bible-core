@@ -4,6 +4,7 @@
   import BibleInlines from "./bible-inlines.svelte";
   import type {
     BibleHighlight,
+    InlineOptions,
     BibleSegment,
     BibleTextProps,
   } from "./types.js";
@@ -38,6 +39,7 @@
   }: BibleTextProps<T> = $props();
 
   const decorated = $derived(decoratePassage(passage, highlights));
+  const inlineOptions = $derived({ links, linkHref, highlightLabel, footnoteLabel, mark, note, link } satisfies InlineOptions<T>);
 
   function numbers(segment: Segment): string {
     const end = Math.max(
@@ -52,7 +54,7 @@
   }
 </script>
 
-<!-- No layout whitespace inside verse spans: their text must equal verseText. -->
+<!-- Whitespace between child nodes of a verse span or inline tree becomes verse text and shifts offsets. Line breaks inside tags or `{…}` are safe; the offset tests enforce this. -->
 {#snippet verses(
   segments: readonly Segment[],
 )}{#each segments as segment, index (`${segment.verse}:${segment.offset}`)}{@const label =
@@ -62,25 +64,15 @@
       data-verses={numbers(segment)}
       data-offset={segment.offset}
       class="scroll-mt-24"
-    >
-      {#if segment.start}<a
+    >{#if segment.start}<a
           href={verseHref(segment.verse)}
           data-verse-number
           aria-label={verseAriaLabel(label, segment)}
           class="text-[color-mix(in_oklch,var(--secondary)_90%,black)] hover:text-primary dark:text-secondary me-1 align-super text-xs no-underline select-none"
-        >
-          {label}
-        </a>{/if}<BibleInlines
+        >{label}</a>{/if}<BibleInlines
         content={segment.content}
-        {links}
-        {linkHref}
-        {highlightLabel}
-        {footnoteLabel}
-        {mark}
-        {note}
-        {link}
-      />
-    </span>{/each}{/snippet}
+        {...inlineOptions}
+      /></span>{/each}{/snippet}
 
 <article
   class={cn("space-y-4 text-lg leading-relaxed", className)}
@@ -90,45 +82,16 @@
 >
   {#each decorated.blocks as block}
     {#if block.kind === "heading"}
-      {#if heading}{@render heading(block)}{:else if block.level <= 1}<h2
+      {#if heading}{@render heading(block)}{:else}<svelte:element this={block.level <= 1 ? "h2" : "h3"}
           {lang}
           {dir}
           class="text-muted-foreground text-base font-semibold tracking-wide"
         >
-          {#if block.content}<BibleInlines
-              content={block.content}
-              {links}
-              {linkHref}
-              {highlightLabel}
-              {footnoteLabel}
-              {mark}
-              {note}
-              {link}
-            />
+          {#if block.content}<BibleInlines content={block.content} {...inlineOptions} />
           {:else}
             {block.text}
           {/if}
-        </h2>
-      {:else}
-        <h3
-          {lang}
-          {dir}
-          class="text-muted-foreground text-base font-semibold tracking-wide"
-        >
-          {#if block.content}<BibleInlines
-              content={block.content}
-              {links}
-              {linkHref}
-              {highlightLabel}
-              {footnoteLabel}
-              {mark}
-              {note}
-              {link}
-            />
-          {:else}
-            {block.text}
-          {/if}
-        </h3>
+        </svelte:element>
       {/if}
     {:else if block.kind === "para"}<p {lang} {dir}>
         {@render verses(block.verses)}
