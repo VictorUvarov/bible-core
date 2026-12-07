@@ -147,7 +147,7 @@ Every hook, prop and render override is listed in [Component customization](./do
 | [Contributing](./CONTRIBUTING.md)                  | Submitting a change                             |
 | [Releasing](./docs/guides/releasing.md)            | Producing a Git release                         |
 | [Roadmap](./docs/roadmap.md)                       | Status, limitations and planned work            |
-| [Integrations](./docs/README.md#integrations)      | Bible Atlas and Seed Bible                      |
+| [Integrations](./docs/README.md#integrations)      | Seed Bible and the Free Use Bible API           |
 
 ## Status
 

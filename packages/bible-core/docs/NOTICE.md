@@ -3,8 +3,8 @@
 The package code is licensed under the MIT License (see `LICENSE`). That license does not cover
 the data described below, which keeps its own terms.
 
-The package's KJV chapter verse counts were originally copied from Bible Atlas's
-`cross-references-meta.json`. That file was generated from the verse list in
+The package's KJV chapter verse counts were originally taken from data generated
+from the verse list in
 [Theographic Bible Metadata](https://github.com/robertrouse/theographic-bible-metadata),
 which the project identifies as CC BY-SA 4.0. Consider the history of that table when determining how to redistribute it.
 

@@ -76,7 +76,7 @@ A few Tailwind utility classes are shipped as visual defaults. These are the onl
 - Poetry indent is set inline as `{indent}em`.
 - `.wj` falls back to a red when `--bible-words-of-jesus` is not set.
 
-Override them with CSS on the hooks above, or delete them from the copied source. No Bible Atlas design decisions are required by the components.
+Override them with CSS on the hooks above, or delete them from the copied source.
 
 ## Props, render props and snippets
 

@@ -113,4 +113,4 @@ Choose offsets that do not split surrogate pairs or grapheme clusters.
 
 ## Scope
 
-The package contains no application code. The Bible Atlas application keeps its own adapter for its stored markup, and other applications can convert their data to the shared `Passage` model in the same way.
+The package contains no application code. Application data is converted to the shared `Passage` model by an application-owned adapter.

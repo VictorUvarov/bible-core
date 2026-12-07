@@ -74,9 +74,11 @@ With `components="$lib/components"`, imports look like:
 
 Use `BibleInlines` with a segment's `content` for a single-verse view; collect all segments when that verse spans blocks. The demo shows both forms in [the page](./src/routes/+page.svelte) using [invented passage data](./src/lib/demo/passage.ts).
 
-### Alias configuration for bible-atlas
+### Alias configuration for `#lib` projects
 
-bible-atlas uses `#lib`; this package's registry source uses `$lib` and does not define a `#lib` imports map. Set `components.json` aliases (`lib`, `components`, `ui`, `utils`, `hooks`) to bible-atlas's corresponding `#lib` paths, including its customised popover path. The pinned CLI also validates `$lib` against tsconfig: declare `$lib` and `$lib/*` paths or use `$lib` throughout. Ensure SvelteKit and TypeScript resolve the chosen aliases. The registry build emits `$UI$` and `$UTILS$` placeholders which the installer rewrites; relative imports between item files remain relative. Do not replace bible-atlas's customised primitives without reviewing the CLI overwrite prompt.
+The registry source uses `$lib`. A `#lib` imports map is not provided. For apps that import through `#lib`, set the `components.json` aliases (`lib`, `components`, `ui`, `utils`, `hooks`) to the corresponding `#lib` paths. The pinned CLI also validates `$lib` against tsconfig. Declare `$lib` and `$lib/*` paths, or use `$lib` throughout. Ensure SvelteKit and TypeScript resolve the chosen aliases.
+
+The registry build emits `$UI$` and `$UTILS$` placeholders. These are rewritten by the installer. Relative imports between item files are preserved. Review the CLI overwrite prompt before replacing existing primitives.
 
 ### Verified consumer installation
 

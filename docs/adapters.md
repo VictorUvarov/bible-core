@@ -56,7 +56,7 @@ Provider errors, such as a 404, are handled before the adapter is called. An err
 
 Keep provider types out of the passage. If a field has no typed home, put it in `attributes` or `metadata`.
 
-Bible Atlas's stored markup is converted by its own application adapter. Adapters are included in Bible Core only for public providers used by more than one application.
+An application's stored data is converted by its own adapter. Adapters are included in Bible Core only for public providers used by more than one application.
 
 ## Conformance tests
 

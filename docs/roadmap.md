@@ -4,7 +4,7 @@ The project's status, known limitations and planned work are recorded here. Item
 
 ## Status
 
-Bible Core is pre-release (version 0.1.0). It is used by Bible Atlas through a vendored copy. It is licensed under MIT and is not yet published to npm.
+Bible Core is pre-release (version 0.1.0). It is licensed under MIT and is not yet published to npm.
 
 | Area                        | Status                                                                                |
 | --------------------------- | ------------------------------------------------------------------------------------- |
@@ -32,8 +32,7 @@ Bible Core is pre-release (version 0.1.0). It is used by Bible Atlas through a v
 
 1. **Resolve the verse-count provenance.** The code is MIT-licensed; the bundled data still needs a decision. See the [data provenance notice](../packages/bible-core/docs/NOTICE.md).
 2. **Publish to npm** under a scope that other projects are comfortable depending on. Git releases remain possible.
-3. **Adopt Bible Core in Bible Atlas** through a release, not a vendored copy. See [Bible Atlas integration](./integrations/bible-atlas.md).
-4. **Version the public API.** Adopt semantic versioning with a changelog. Breaking changes to `Passage` need a migration note.
+3. **Version the public API.** Adopt semantic versioning with a changelog. Breaking changes to `Passage` need a migration note.
 
 ## Valuable but not blocking
 

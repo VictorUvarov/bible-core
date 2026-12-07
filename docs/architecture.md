@@ -40,7 +40,7 @@ Rules for moving code into Bible Core:
 - It must not depend on an application's data, routes, translations or design.
 - It must be possible to test it without a network or a browser.
 
-Provider code belongs in an adapter only when the provider is public. An application's storage adapter is kept in the application. Bible Atlas's `fromAtlasChapter` is an example.
+Provider code belongs in an adapter only when the provider is public. An application's storage adapter is kept in the application.
 
 ## Packages
 

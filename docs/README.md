@@ -19,7 +19,6 @@ Documentation for the Bible Core workspace is indexed here. Start with the [root
 
 ## Integrations
 
-- [Bible Atlas](./integrations/bible-atlas.md): how the first consumer can adopt Bible Core.
 - [Seed Bible](./integrations/seed-bible.md): integration proposal for Seed Bible and the Free Use Bible API.
 
 ## Licensing
