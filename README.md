@@ -1,6 +1,6 @@
 # Bible core
 
-Bible core provides book metadata, reference helpers, a passage model, and source adapters. It has no runtime dependencies. It exports ESM JavaScript and TypeScript declarations under its existing `@bible-atlas/bible-core` name. See [NOTICE.md](./docs/NOTICE.md) for data provenance and unresolved distribution rights before sharing this repository.
+Bible core provides book metadata, reference helpers, a passage model, and source adapters. It has no runtime dependencies. It exports ESM JavaScript and TypeScript declarations under its existing `@bible-atlas/bible-core` name. See [NOTICE.md](./packages/bible-core/docs/NOTICE.md) for data provenance and unresolved distribution rights before sharing this repository.
 
 ## Installation
 
@@ -16,9 +16,23 @@ The package is ESM-only. Node.js support for development is ^22.18, ^24.11, or >
 
 ## Development
 
-Use pnpm 11.13.1 and run `pnpm install`. Available commands are `pnpm build`, `pnpm typecheck`, `pnpm format`, `pnpm format:check`, `pnpm lint`, `pnpm test`, `pnpm test:pack`, and `pnpm fallow` (dead code, duplication, and health analysis). The pack test installs the generated archive in an independent consumer and checks all public entry points, declarations, and a fixture-backed passage.
+Use pnpm 11.13.1 and Node.js 26, then run `pnpm install` at the workspace root. Core lives in `packages/bible-core`; additional packages belong under `packages/`.
 
-Import any public API from the root entry point, or use a module subpath. The [API reference](./docs/API.md) documents signatures, types, examples, and edge cases.
+Run the shared workspace checks from the root:
+
+```sh
+pnpm run build
+pnpm run typecheck
+pnpm run format:check
+pnpm run lint
+pnpm test
+pnpm run test:pack
+pnpm run fallow
+```
+
+Use `pnpm run format` to format the workspace. Build, typecheck, test, and pack checks aggregate package scripts. For a Core-only command, use `pnpm --filter @bible-atlas/bible-core run build` (or `typecheck`, `test`, `test:pack`). Shared Vite+, Fallow, and TypeScript configuration stays at the root. The pack test checks an independent archive consumer.
+
+Import any public API from the root entry point, or use a module subpath. The [API reference](./packages/bible-core/docs/API.md) documents signatures, types, examples, and edge cases.
 
 ```ts
 import { resolveBook, parseUsfmRef, fromUsj, type Passage } from "@bible-atlas/bible-core";

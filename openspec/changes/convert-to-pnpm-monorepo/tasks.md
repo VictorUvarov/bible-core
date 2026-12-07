@@ -1,9 +1,9 @@
 ## 1. Workspace layout
 
-- [ ] 1.1 Move Core source, tests, package metadata, build scripts, API documentation, and notice to `packages/bible-core`; verify all original public exports and fixtures remain present.
-- [ ] 1.2 Create a private root manifest and configure `packages/*` in the pnpm workspace; verify Core is discoverable with pnpm and a temporary second package is discovered without committing it.
-- [ ] 1.3 Update shared Vite+, Fallow, TypeScript, and root scripts for the new paths; verify build, typecheck, format check, lint, and all Core tests through documented root commands.
-- [ ] 1.4 Update the lockfile and verify a clean, frozen workspace install with the supported pnpm and Node versions.
+- [x] 1.1 Move Core source, tests, package metadata, build scripts, API documentation, and notice to `packages/bible-core`; verify all original public exports and fixtures remain present.
+- [x] 1.2 Create a private root manifest and configure `packages/*` in the pnpm workspace; verify Core is discoverable with pnpm and a temporary second package is discovered without committing it.
+- [x] 1.3 Update shared Vite+, Fallow, TypeScript, and root scripts for the new paths; verify build, typecheck, format check, lint, and all Core tests through documented root commands.
+- [x] 1.4 Update the lockfile and verify a clean, frozen workspace install with the supported pnpm and Node versions.
 
 ## 2. Independent releases
 
