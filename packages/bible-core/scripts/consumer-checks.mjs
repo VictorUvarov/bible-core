@@ -8,14 +8,18 @@ const packageName = JSON.parse(readFileSync(join(packageDir, "package.json"), "u
 
 export function verifyConsumer(consumer) {
   const installedDir = join(consumer, "node_modules", packageName);
+
   copyFileSync(
     join(packageDir, "src/adapters/__fixtures__/free-use-bible.json"),
     join(consumer, "chapter.json"),
   );
+
   const entries = ["", "/books", "/refs", "/passage", "/adapters/usj", "/adapters/free-use-bible"];
+
   const imports = entries
     .map((entry, i) => `import * as entry${i} from "${packageName}${entry}";`)
     .join("\n");
+
   verifyRuntime(consumer, imports);
   verifyTypes(consumer, imports, entries);
   const installed = JSON.parse(readFileSync(join(installedDir, "package.json"), "utf8"));
@@ -44,6 +48,7 @@ function verifyRuntime(consumer, imports) {
     const notes = first.flatMap(verse => verse.content.filter(node => node.kind === "note"));
     if (notes.length !== 2 || notes[0].caller !== "+" || notes[1].caller !== null) throw new Error("Footnotes differ");
   `;
+
   execFileSync(
     process.execPath,
     [
@@ -61,6 +66,7 @@ function verifyTypes(consumer, imports, entries) {
     join(consumer, "consumer.ts"),
     `${imports}\n${entries.map((_, i) => `void entry${i};`).join("\n")}\nvoid entry0.fromFreeUseBible;\nvoid entry0.parseUsfmRef;\n`,
   );
+
   writeFileSync(
     join(consumer, "tsconfig.json"),
     JSON.stringify({
@@ -74,6 +80,7 @@ function verifyTypes(consumer, imports, entries) {
       include: ["consumer.ts"],
     }),
   );
+
   execFileSync(
     process.execPath,
     [

@@ -13,32 +13,38 @@ const chapter = (content: UsjNode[], n = 1): UsjNode => ({
 describe("USJ adapter", () => {
   it("preserves verse identity across poetry blocks", () => {
     const passage = fromUsj(psalm);
+
     expect(passage.blocks[0]).toMatchObject({
       kind: "heading",
       level: 0,
       text: "A Psalm of David.",
     });
+
     const first = passage.blocks[1];
     const second = passage.blocks[2];
     if (first.kind !== "poetry" || second.kind !== "poetry") throw new Error("expected poetry");
     expect([first.indent, second.indent]).toEqual([1, 2]);
     expect([first.verses[0].start, second.verses[0].start]).toEqual([true, false]);
     expect(first.verses[0].identity).toEqual(second.verses[0].identity);
+
     expect(inlineText(first.verses[0].content) + inlineText(second.verses[0].content)).toBe(
       "The LORD is my shepherd;I shall not want.",
     );
   });
+
   it("converts headings, structured notes and red-letter verses", () => {
     expect(fromUsj(luke).blocks[0]).toMatchObject({
       kind: "heading",
       level: 1,
       text: "The Shepherds and the Angels",
     });
+
     expect(JSON.stringify(fromUsj(luke))).toContain('"caller":"a"');
     const block = fromUsj(john).blocks[0];
     if (block.kind !== "para") throw new Error("expected paragraph");
     expect(block.verses.map((verse) => verse.content[0].kind)).toEqual(["wj", "wj", "wj"]);
   });
+
   it("retains unknown inline styles and their attributes", () => {
     const doc = chapter([
       {
@@ -50,8 +56,10 @@ describe("USJ adapter", () => {
         ],
       },
     ]);
+
     const block = fromUsj(doc).blocks[0];
     if (block.kind !== "para") throw new Error("expected paragraph");
+
     expect(block.verses[0].content).toEqual([
       {
         kind: "char",
@@ -61,6 +69,7 @@ describe("USJ adapter", () => {
       },
     ]);
   });
+
   it("excludes footnotes from heading text while preserving their structured content", () => {
     const result = fromUsj(
       chapter([
@@ -86,6 +95,7 @@ describe("USJ adapter", () => {
         },
       ]),
     );
+
     expect(result.blocks[0]).toMatchObject({
       kind: "heading",
       text: "A heading",
@@ -109,6 +119,7 @@ describe("USJ adapter", () => {
       ],
     });
   });
+
   it("preserves bridge endpoints and suffixes across table cells and structured notes", () => {
     const doc = chapter([
       { type: "para", marker: "s4", content: ["Heading"] },
@@ -144,6 +155,7 @@ describe("USJ adapter", () => {
         ],
       },
     ]);
+
     const result = fromUsj(doc);
     expect(result.blocks[0]).toMatchObject({ kind: "heading", level: 4 });
     const table = result.blocks[1];
@@ -151,11 +163,14 @@ describe("USJ adapter", () => {
     const [first, second] = table.rows[0].cells;
     expect(first.align).toBe("right");
     expect(first.colspan).toBe(2);
+
     expect(first.verses[0].identity).toEqual({
       start: { number: 3, suffix: "a" },
       end: { number: 4, suffix: "b" },
     });
+
     expect(second.verses[0]).toMatchObject({ identity: first.verses[0].identity, start: false });
+
     expect(second.verses[0].content[1]).toMatchObject({
       kind: "note",
       caller: "+",
@@ -163,6 +178,7 @@ describe("USJ adapter", () => {
       content: [{ kind: "char", marker: "ft" }],
     });
   });
+
   it("returns chapters in order and rejects multi-chapter single conversion", () => {
     const doc: UsjNode = {
       type: "USJ",
@@ -178,13 +194,17 @@ describe("USJ adapter", () => {
         ]),
       ],
     };
+
     expect(fromUsjChapters(doc).map((p) => p.chapter)).toEqual([1, 2]);
     expect(() => fromUsj(doc)).toThrow(SourceError);
   });
+
   it("throws a located error for unsupported structures", () => {
     const doc = chapter([{ type: "sidebar", marker: "esb" }]);
+
     try {
       fromUsjChapters(doc);
+
       throw new Error("expected error");
     } catch (error) {
       expect(error).toBeInstanceOf(SourceError);
@@ -232,6 +252,7 @@ it.each([
 ])("rejects malformed USJ with source path %s", (input, path) => {
   try {
     fromUsj(input);
+
     throw new Error("expected SourceError");
   } catch (error) {
     expect(error).toBeInstanceOf(SourceError);
@@ -271,6 +292,7 @@ it.each([
 ])("rejects invalid milestone and caller types", (input, path) => {
   try {
     fromUsj(input);
+
     throw new Error("expected SourceError");
   } catch (error) {
     expect(error).toBeInstanceOf(SourceError);

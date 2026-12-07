@@ -32,6 +32,7 @@ function assertNoWorkspaceDependencies(manifest) {
 export function releaseManifest(manifest) {
   assertNoWorkspaceDependencies(manifest);
   const { scripts: _scripts, devDependencies: _devDependencies, ...release } = manifest;
+
   return release;
 }
 
@@ -42,10 +43,12 @@ export function verifyReleaseTree(dir) {
   if (manifest.devDependencies)
     throw new Error("Release manifest must not contain devDependencies");
   verifyEntries(dir, manifest);
+
   for (const doc of ["README.md", "docs/API.md", "docs/NOTICE.md"]) {
     if (!readFileSync(join(dir, doc), "utf8").trim())
       throw new Error(`Empty release document: ${doc}`);
   }
+
   assertNoWorkspaceDependencies(manifest);
 }
 
@@ -68,16 +71,20 @@ export function createReleaseTree(name, out, root = workspaceRoot) {
     throw new Error(`Release destination already exists: ${destination}`);
   mkdirSync(dirname(destination), { recursive: true });
   const temp = mkdtempSync(join(dirname(destination), ".release-tree-"));
+
   try {
     const archive = packArchive(packageDir, temp);
     execFileSync("tar", ["-xzf", archive, "-C", temp]);
     const tree = join(temp, "package");
+
     writeFileSync(
       join(tree, "package.json"),
       `${JSON.stringify(releaseManifest(readManifest(tree)), null, 2)}\n`,
     );
+
     verifyReleaseTree(tree);
     renameSync(tree, destination);
+
     return destination;
   } finally {
     rmSync(temp, { recursive: true, force: true });
@@ -89,19 +96,23 @@ export function packArchive(packageDir, destination) {
     cwd: packageDir,
     stdio: "inherit",
   });
+
   const archive = readdirSync(destination).find((file) => file.endsWith(".tgz"));
   if (!archive) throw new Error("Package archive was not created");
+
   return join(destination, archive);
 }
 
 function main(args) {
   // pnpm forwards an explicit separator to the script.
   if (args[0] === "--") args.shift();
+
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
     options: { out: { type: "string" } },
   });
+
   if (positionals.length !== 1)
     throw new Error("Usage: pnpm run release:tree -- <package> [--out <dir>]");
   console.log(`Release tree: ${createReleaseTree(positionals[0], values.out)}`);

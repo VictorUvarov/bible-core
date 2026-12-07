@@ -8,6 +8,7 @@ import { coreName, createReleaseTree, verifyReleaseTree } from "../../../scripts
 import { verifyConsumer } from "./consumer-checks.mjs";
 
 const temp = mkdtempSync(join(tmpdir(), "bible-core-git-"));
+
 try {
   const repo = createReleaseTree(coreName, join(temp, "release"));
   const env = isolatedEnv(temp);
@@ -16,6 +17,7 @@ try {
   const installed = assertPinnedGitInstall(consumer, repo, sha, env);
   verifyReleaseTree(installed);
   verifyConsumer(consumer);
+
   console.log(
     "Pinned Git package imports, declarations, fixture conversion and notice passed in an isolated consumer.",
   );
@@ -39,7 +41,9 @@ function isolatedEnv(tempDir) {
     XDG_STATE_HOME: join(tempDir, "state"),
     npm_config_userconfig: join(tempDir, "npmrc"),
   };
+
   writeFileSync(env.npm_config_userconfig, "update-notifier=false\n");
+
   return env;
 }
 
@@ -50,20 +54,25 @@ function commitRelease(repo, env) {
       env,
       encoding: "utf8",
     });
+
   git("init", "--initial-branch=release");
   git("add", "--all");
   git("commit", "-m", "test: standalone release");
+
   return git("rev-parse", "HEAD").trim();
 }
 
 function assertPinnedGitInstall(consumer, repo, sha, env) {
   mkdirSync(consumer);
   const dependency = `git+${pathToFileURL(repo).href}#${sha}`;
+
   writeFileSync(
     join(consumer, "package.json"),
     JSON.stringify({ private: true, type: "module", dependencies: { [coreName]: dependency } }),
   );
+
   writeFileSync(join(consumer, "pnpm-workspace.yaml"), "packages: []\n");
+
   execFileSync(
     "pnpm",
     [
@@ -75,23 +84,31 @@ function assertPinnedGitInstall(consumer, repo, sha, env) {
     ],
     { cwd: consumer, env, stdio: "inherit" },
   );
+
   const installed = realpathSync(join(consumer, "node_modules", coreName));
+
   const isInside = (parent, child) => {
     const rel = relative(parent, child);
+
     return !isAbsolute(rel) && rel !== ".." && !rel.startsWith(`..${sep}`);
   };
+
   assert.ok(
     isInside(realpathSync(consumer), installed),
     "Package escaped isolated consumer (workspace link)",
   );
+
   const lock = readFileSync(join(consumer, "pnpm-lock.yaml"), "utf8");
+
   assert.ok(
     lock.includes(sha) && lock.includes(pathToFileURL(repo).href),
     "Dependency did not resolve from pinned Git repository",
   );
+
   assert.ok(
     !lock.includes("link:") && !lock.includes("workspace:"),
     "Workspace dependency leaked into consumer",
   );
+
   return installed;
 }

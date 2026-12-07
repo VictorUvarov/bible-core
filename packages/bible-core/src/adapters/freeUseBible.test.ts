@@ -14,6 +14,7 @@ describe("Free Use Bible standard chapter adapter", () => {
     expect(output.book).toBe("PSA");
     expect(output.chapter).toBe(1);
     expect(output.metadata?.translation).toEqual(fixture().translation);
+
     expect(output.blocks).toEqual([
       { kind: "heading", level: 1, text: "A heading" },
       { kind: "lineBreak", marker: "p" },
@@ -93,6 +94,7 @@ describe("Free Use Bible standard chapter adapter", () => {
 
   it("preserves plain line breaks and inline headings within a verse", () => {
     const source = fixture();
+
     source.chapter.content = [
       {
         type: "verse",
@@ -100,6 +102,7 @@ describe("Free Use Bible standard chapter adapter", () => {
         content: ["a", { lineBreak: true }, "b", { heading: "Break" }, "c"],
       },
     ];
+
     expect(fromFreeUseBible(source).blocks).toEqual([
       {
         kind: "para",
@@ -123,23 +126,28 @@ describe("Free Use Bible standard chapter adapter", () => {
     const source = fixture();
     expect(() => fromFreeUseBible({ ...source, wordData: {} })).toThrow(SourceError);
     expect(() => fromFreeUseBible(source, { verses: {} })).toThrow(SourceError);
+
     expect(() =>
       fromFreeUseBible({ ...source, chapter: { ...source.chapter, content: [{ type: "table" }] } }),
     ).toThrow(/Unsupported chapter content/);
+
     expect(() =>
       fromFreeUseBible({ ...source, chapter: { ...source.chapter, footnotes: [] } }),
     ).toThrow(/Unknown footnote ID/);
+
     expect(() =>
       fromFreeUseBible({
         ...source,
         chapter: { ...source.chapter, content: [{ type: "verse", number: "1", content: [] }] },
       }),
     ).toThrow(/nonnegative verse number/);
+
     try {
       fromFreeUseBible({
         ...source,
         chapter: { ...source.chapter, content: [{ type: "unknown" }] },
       });
+
       throw new Error("expected source error");
     } catch (error) {
       expect(error).toBeInstanceOf(SourceError);
@@ -150,10 +158,12 @@ describe("Free Use Bible standard chapter adapter", () => {
 
 it("preserves an empty verse and its identity", () => {
   const source = fixture();
+
   source.chapter.content = [
     { type: "verse", number: 0, content: [] },
     { type: "verse", number: 1, content: [] },
   ];
+
   expect(fromFreeUseBible(source).blocks).toEqual([
     {
       kind: "para",
@@ -176,10 +186,12 @@ it.each([
   [{ noteId: -1, text: "extra" }, "Invalid footnote reference", ""],
 ])("preserves footnote reference errors for %j", (reference, message, suffix) => {
   const source = fixture();
+
   const input = {
     ...source,
     chapter: { ...source.chapter, content: [{ type: "verse", number: 1, content: [reference] }] },
   };
+
   expect(() => fromFreeUseBible(input)).toThrowError(
     new SourceError(message, `$.chapter.content[0].content[0]${suffix}`),
   );

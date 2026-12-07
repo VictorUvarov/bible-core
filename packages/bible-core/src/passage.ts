@@ -118,6 +118,7 @@ export function decorate<T extends { start: number; end: number }>(
 ): DecoratedInline<T>[] {
   const sorted = [...ranges].sort((a, b) => a.start - b.start);
   let offset = 0;
+
   function visit(nodes: readonly Inline[]): DecoratedInline<T>[] {
     return nodes.flatMap((node): DecoratedInline<T>[] => {
       if (node.kind === "note" || node.kind === "break") return [node];
@@ -125,11 +126,14 @@ export function decorate<T extends { start: number; end: number }>(
       const start = offset;
       const end = (offset += node.text.length);
       const bounds = new Set([start, end]);
+
       for (const range of sorted) {
         if (range.start > start && range.start < end) bounds.add(range.start);
         if (range.end > start && range.end < end) bounds.add(range.end);
       }
+
       const points = [...bounds].sort((a, b) => a - b);
+
       return points.slice(0, -1).map((at, i) => ({
         kind: "text",
         text: node.text.slice(at - start, points[i + 1] - start),
@@ -137,6 +141,7 @@ export function decorate<T extends { start: number; end: number }>(
       }));
     });
   }
+
   return visit(content);
 }
 
@@ -150,6 +155,7 @@ export function inlineText(content: readonly Inline[]): string {
     .map((node) => {
       if (node.kind === "note" || node.kind === "break") return "";
       if (node.kind === "text") return node.text;
+
       return inlineText(node.children);
     })
     .join("");

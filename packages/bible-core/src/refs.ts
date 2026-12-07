@@ -4,6 +4,7 @@ import { BOOKS, bookByOsis, bookByUsfm, CHAPTER_VERSE_COUNTS, type BibleBook } f
 export function parseOsisRef(ref: string) {
   const [osis, chapter, verse] = ref.split(".");
   const book = bookByOsis(osis);
+
   return book ? { book, chapter, verse } : null;
 }
 
@@ -24,11 +25,14 @@ export function adjacentChapters(
 ): { prev: ChapterRef | null; next: ChapterRef | null } {
   const index = canon.findIndex((book) => book.osis === osis);
   const book = canon[index];
+
   if (!book || !Number.isInteger(chapter) || chapter < 1 || chapter > book.chapters) {
     return { prev: null, next: null };
   }
+
   const previousBook = canon[index - 1];
   const nextBook = canon[index + 1];
+
   return {
     prev:
       chapter > 1
@@ -78,6 +82,7 @@ export function parsePassage(versesParam: string | undefined, verseCount: number
     return { notFound: true };
   if (match[2] && from === 1 && to === verseCount) return { redirect: "" };
   if (match[2] && from === to) return { redirect: String(from) };
+
   return { ok: true, from, to };
 }
 
@@ -122,6 +127,7 @@ export function validateUsfmRef(
     (!Number.isSafeInteger(verseEnd) || verseEnd < verse! || verseEnd > count)
   )
     return { ok: false, reason: "out-of-range" };
+
   return {
     ok: true,
     reference: {
@@ -141,6 +147,7 @@ export function validateUsfmRef(
  */
 export function parseUsfmRef(ref: string, config?: ReferenceConfig): UsfmRef | null {
   const result = validateUsfmRef(ref, config);
+
   return result.ok ? result.reference : null;
 }
 

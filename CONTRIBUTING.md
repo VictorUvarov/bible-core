@@ -37,6 +37,7 @@ The workspace has one package, [`packages/bible-core`](./packages/bible-core), n
 
 - Formatting follows `vp fmt` and `.editorconfig`: UTF-8, LF line endings, two-space indentation, final newline. `pnpm run format:check` must pass.
 - Lint warnings fail the build (`pnpm run lint` uses `--deny-warnings`).
+- Blank-line spacing between statements is enforced by `@stylistic/padding-line-between-statements`, loaded as an oxlint JS plugin in `vite.config.ts`. `pnpm exec vp lint --fix` inserts missing blank lines (oxfmt does not).
 - Code type checks under `strict` mode with `pnpm run typecheck`.
 - The package is ESM. Relative imports in `src` use explicit `.ts` extensions, which the build rewrites for emitted JavaScript and declarations.
 

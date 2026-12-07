@@ -4,6 +4,7 @@ import { decorate, inlineText, type Inline } from "./passage.ts";
 const text = (text: string): Inline => ({ kind: "text", text });
 const wj = (value: string): Inline => ({ kind: "wj", children: [text(value)] });
 const note: Inline = { kind: "note", text: "note" };
+
 const link = (href: string, value: string): Inline => ({
   kind: "link",
   href,
@@ -13,12 +14,14 @@ const link = (href: string, value: string): Inline => ({
 describe("decorate", () => {
   it("keeps a link intact when a highlight crosses into it", () => {
     const range = { start: 1, end: 4, id: "a" };
+
     expect(decorate([text("ab"), link("/x", "cd"), text("ef")], [range])).toEqual([
       { kind: "text", text: "a", annotations: [] },
       { kind: "text", text: "b", annotations: [range] },
       { kind: "link", href: "/x", children: [{ kind: "text", text: "cd", annotations: [range] }] },
       { kind: "text", text: "ef", annotations: [] },
     ]);
+
     expect(decorate([text("ab"), link("/x", "cd"), text("ef")], [{ start: 1, end: 3 }])[2]).toEqual(
       {
         kind: "link",
@@ -30,8 +33,10 @@ describe("decorate", () => {
       },
     );
   });
+
   it("counts notes as zero width and preserves nested emphasis and red letters", () => {
     const range = { start: 2, end: 4 };
+
     expect(
       decorate([text("a"), wj("b"), note, { kind: "em", children: [wj("cd")] }], [range]),
     ).toEqual([
@@ -49,6 +54,7 @@ describe("decorate", () => {
 describe("highlight and red-letter boundaries", () => {
   it("splits at both kinds of boundary while preserving range metadata", () => {
     const highlight = { id: "h", start: 2, end: 5, hasNote: true };
+
     expect(decorate([text("a"), wj("bcd"), text("ef")], [highlight])).toEqual([
       { kind: "text", text: "a", annotations: [] },
       {
@@ -77,6 +83,7 @@ describe("highlight and red-letter boundaries", () => {
     const first = { start: 0, end: 2 };
     const second = { start: 3, end: 6 };
     const nodes = decorate([text("In the beginning")], [first, second]);
+
     expect(nodes).toEqual([
       { kind: "text", text: "In", annotations: [first] },
       { kind: "text", text: " ", annotations: [] },
@@ -88,6 +95,7 @@ describe("highlight and red-letter boundaries", () => {
   it("handles highlights at link boundaries and no highlights", () => {
     const content: Inline[] = [text("In "), link("/god", "God"), text(" we trust")];
     const range = { start: 3, end: 6 };
+
     expect(decorate(content, [range])).toEqual([
       { kind: "text", text: "In ", annotations: [] },
       {
@@ -97,6 +105,7 @@ describe("highlight and red-letter boundaries", () => {
       },
       { kind: "text", text: " we trust", annotations: [] },
     ]);
+
     expect(decorate(content, [])).toEqual([
       { kind: "text", text: "In ", annotations: [] },
       { kind: "link", href: "/god", children: [{ kind: "text", text: "God", annotations: [] }] },
@@ -108,6 +117,7 @@ describe("highlight and red-letter boundaries", () => {
 it("retains all overlapping annotation metadata across a link and note", () => {
   const first = { start: 0, end: 4, id: "first", color: "amber" };
   const second = { start: 2, end: 5, id: "second", metadata: { tag: 1 } };
+
   expect(decorate([text("ab"), note, link("/x", "cd"), text("e")], [first, second])).toEqual([
     { kind: "text", text: "ab", annotations: [first] },
     { kind: "note", text: "note" },
@@ -130,6 +140,7 @@ describe("inlineText", () => {
       { kind: "note", text: "a note" },
       { kind: "text", text: " lives." },
     ];
+
     expect(inlineText(content)).toBe("He said truly God lives.");
   });
 });

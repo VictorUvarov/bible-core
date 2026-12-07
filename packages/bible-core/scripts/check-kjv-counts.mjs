@@ -7,6 +7,7 @@ if (!directory) throw new Error("Pass the directory containing eBible eng-kjv200
 
 const seen = new Set();
 let chapters = 0;
+
 for (const file of readdirSync(directory).filter((name) => name.endsWith(".usfm"))) {
   const text = readFileSync(join(directory, file), "utf8");
   const code = /^\\id\s+(\S+)/m.exec(text)?.[1];
@@ -15,9 +16,11 @@ for (const file of readdirSync(directory).filter((name) => name.endsWith(".usfm"
   seen.add(code);
   const verses = new Map();
   let chapter = 0;
+
   for (const match of text.matchAll(/^\\([cv])\s+(\S+)/gm)) {
     const number = Number(match[2]);
     if (!Number.isSafeInteger(number) || number < 1) throw new Error(`Invalid marker ${match[0]}`);
+
     if (match[1] === "c") {
       chapter = number;
       if (verses.has(chapter)) throw new Error(`Duplicate chapter ${code}.${chapter}`);
@@ -29,16 +32,21 @@ for (const file of readdirSync(directory).filter((name) => name.endsWith(".usfm"
       chapterVerses.add(number);
     }
   }
+
   if (verses.size !== book.chapters) throw new Error(`Unexpected chapter count for ${code}`);
+
   for (let index = 1; index <= book.chapters; index++) {
     const numbers = verses.get(index);
     const expected = CHAPTER_VERSE_COUNTS[book.osis]?.[index - 1];
+
     if (!numbers || numbers.size !== expected || [...numbers].some((n) => n > expected)) {
       throw new Error(`Verse count differs for ${code}.${index}`);
     }
+
     chapters++;
   }
 }
+
 if (seen.size !== BOOKS.length)
   throw new Error(`Expected ${BOOKS.length} books, found ${seen.size}`);
 console.log(`Verified ${seen.size} books and ${chapters} chapters against eBible KJV USFM.`);

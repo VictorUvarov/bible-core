@@ -14,8 +14,10 @@ describe("adjacentChapters", () => {
     ["Rev", 22, { osis: "Rev", chapter: 21 }, null],
   ])("finds neighbors for %s %i", (osis, chapter, prev, next) => {
     const result = adjacentChapters(osis, chapter);
+
     const ref = (value: typeof result.prev) =>
       value && { osis: value.osis, chapter: value.chapter };
+
     expect({ prev: ref(result.prev), next: ref(result.next) }).toEqual({ prev, next });
   });
 
@@ -27,19 +29,26 @@ describe("adjacentChapters", () => {
         sortId: book.order * 1000 + i + 1,
       })),
     ).sort((a, b) => a.sortId - b.sortId);
+
     expect(chapters).toHaveLength(1189);
+
     const ref = (value: { osis: string; chapter: number } | null | undefined) =>
       value ? { osis: value.osis, chapter: value.chapter } : null;
+
     let current = ref(chapters[0]);
+
     for (const [i, chapter] of chapters.entries()) {
       expect(ref(current)).toEqual(ref(chapter));
       const neighbors = adjacentChapters(current!.osis, current!.chapter);
+
       expect({ prev: ref(neighbors.prev), next: ref(neighbors.next) }).toEqual({
         prev: ref(chapters[i - 1]),
         next: ref(chapters[i + 1]),
       });
+
       current = neighbors.next;
     }
+
     expect(current).toBeNull();
   });
 
@@ -105,6 +114,7 @@ describe("USFM references", () => {
     expect(parseUsfmRef("JHN.3")).toEqual({ book: "JHN", chapter: 3 });
     expect(parseUsfmRef("JHN.3.16")).toEqual({ book: "JHN", chapter: 3, verse: 16 });
   });
+
   it.each([
     "JHN.22.1",
     "JHN.3.37",
@@ -126,6 +136,7 @@ describe("USFM references", () => {
 it("uses a caller's canon and reports missing verse bounds", async () => {
   const { BOOKS, resolveBook } = await import("./books.ts");
   const { validateUsfmRef } = await import("./refs.ts");
+
   const extra = {
     order: 67,
     usfm: "XTR",
@@ -134,6 +145,7 @@ it("uses a caller's canon and reports missing verse bounds", async () => {
     slug: "extra-book",
     chapters: 2,
   };
+
   const canon = [extra, BOOKS[0]];
   const config = { canon, chapterVerseCounts: { Extra: [3] } };
   expect(resolveBook("extra-book", canon)).toEqual(extra);

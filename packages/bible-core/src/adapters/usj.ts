@@ -37,6 +37,7 @@ function readNode(value: unknown, path: string): UsjNode {
     throw new SourceError("Expected a string or number", `${path}.number`, node.marker);
   if (node.content !== undefined && !Array.isArray(node.content))
     throw new SourceError("Expected an array", `${path}.content`, node.marker);
+
   return node;
 }
 
@@ -50,6 +51,7 @@ function nodeChildren(node: UsjNode): (UsjNode | string)[] {
 
 function attributes(node: UsjNode, omit: readonly string[]): Record<string, unknown> | undefined {
   const value = Object.fromEntries(Object.entries(node).filter(([key]) => !omit.includes(key)));
+
   return Object.keys(value).length ? value : undefined;
 }
 
@@ -59,6 +61,7 @@ function flattenNoteText(nodes: readonly Inline[]): string {
       if (node.kind === "text") return node.text;
       if (node.kind === "break") return "";
       if (node.kind === "note") return node.text;
+
       return flattenNoteText(node.children);
     })
     .join("");
@@ -68,9 +71,11 @@ function verseIdentity(number: string | number, path: string): VerseIdentity {
   const match = /^([1-9]\d*)([a-z]?)(?:-([1-9]\d*)([a-z]?))?$/i.exec(String(number));
   if (!match) throw new SourceError("Invalid verse label", path, String(number));
   const start = { number: Number(match[1]), ...(match[2] ? { suffix: match[2] } : {}) };
+
   const end = match[3]
     ? { number: Number(match[3]), ...(match[4] ? { suffix: match[4] } : {}) }
     : undefined;
+
   if (
     !Number.isSafeInteger(start.number) ||
     (end &&
@@ -79,6 +84,7 @@ function verseIdentity(number: string | number, path: string): VerseIdentity {
         (end.number === start.number && (end.suffix ?? "") < (start.suffix ?? ""))))
   )
     throw new SourceError("Invalid verse range", path, String(number));
+
   return { start, ...(end ? { end } : {}) };
 }
 
@@ -87,8 +93,10 @@ function inline(nodes: readonly unknown[], path: string, single = false): Inline
     const at = single ? path : `${path}[${i}]`;
     if (typeof value === "string") return [{ kind: "text", text: value }];
     const node = readNode(value, at);
+
     if (node.type === "note") {
       const content = inline(nodeChildren(node), `${at}.content`);
+
       return [
         {
           kind: "note",
@@ -100,6 +108,7 @@ function inline(nodes: readonly unknown[], path: string, single = false): Inline
         },
       ];
     }
+
     if (node.type !== "char")
       throw new SourceError("Unsupported inline structure", at, node.marker ?? node.type);
     const children = inline(nodeChildren(node), `${at}.content`);
@@ -109,6 +118,7 @@ function inline(nodes: readonly unknown[], path: string, single = false): Inline
     if (node.marker === "add" || node.marker === "it")
       return [{ kind: "em", children, ...metadata }];
     if (!node.marker) throw new SourceError("Missing character marker", at);
+
     return [{ kind: "char", children, ...metadata, marker: node.marker }];
   });
 }
@@ -116,6 +126,7 @@ function inline(nodes: readonly unknown[], path: string, single = false): Inline
 function headingBlock(node: UsjNode, at: string): Block {
   const marker = node.marker ?? "";
   const content = inline(nodeChildren(node), `${at}.content`);
+
   return {
     kind: "heading",
     level: marker === "d" ? 0 : Number(marker.match(/\d+/)?.[0] ?? 1),
@@ -133,10 +144,13 @@ function tableCell(node: UsjNode, at: string): TableCell {
   const extra = attributes(node, [...BASE_OMIT, "align", "colspan"]);
   if (align !== undefined && typeof align !== "string")
     throw new SourceError("Invalid cell alignment", at, marker);
+
   const span =
     typeof colspan === "string" && /^[1-9]\d*$/.test(colspan) ? Number(colspan) : colspan;
+
   if (span !== undefined && (typeof span !== "number" || !Number.isSafeInteger(span) || span < 1))
     throw new SourceError("Invalid cell span", `${at}.colspan`, marker);
+
   return {
     marker,
     verses: [],
@@ -167,32 +181,40 @@ export function fromUsjChapters(input: unknown): Passage[] {
   function append(nodes: Inline[], path: string): void {
     if (!container || !identity) throw new SourceError("Inline content outside a verse", path);
     if (!nodes.length) return;
+
     if (!segment) {
       segment = { verse: identity.start.number, identity, start: pendingStart, content: [] };
       pendingStart = false;
       container.verses.push(segment);
     }
+
     segment.content.push(...nodes);
   }
+
   function closeBlock(): void {
     container = undefined;
     segment = undefined;
   }
+
   function visit(nodes: readonly unknown[], path: string): void {
     for (let i = 0; i < nodes.length; i++) {
       const value = nodes[i];
       const at = `${path}[${i}]`;
+
       if (typeof value === "string") {
         append([{ kind: "text", text: value }], at);
         continue;
       }
+
       const node = readNode(value, at);
+
       if (node.type === "book") {
         if (typeof node.code !== "string" || !node.code)
           throw new SourceError("Missing book code", at);
         book = node.code;
         continue;
       }
+
       if (node.type === "chapter") {
         if (node.number === undefined && node.eid !== undefined) continue;
         if (!book) throw new SourceError("Chapter has no book", at);
@@ -205,8 +227,10 @@ export function fromUsjChapters(input: unknown): Passage[] {
         closeBlock();
         continue;
       }
+
       if (!passage)
         throw new SourceError("Content outside a chapter", at, node.marker ?? node.type);
+
       if (node.type === "verse") {
         if (node.number === undefined && node.eid !== undefined) continue;
         if (node.number === undefined) throw new SourceError("Missing verse label", at);
@@ -217,16 +241,20 @@ export function fromUsjChapters(input: unknown): Passage[] {
         container.verses.push(segment);
         continue;
       }
+
       if (node.type === "para") {
         const marker = node.marker ?? "";
+
         if (HEADING_MARKER.test(marker)) {
           passage.blocks.push(headingBlock(node, at));
           closeBlock();
           continue;
         }
+
         const poetry = /^q([1-4])$/.exec(marker);
         if (!poetry && !PARA_MARKER.test(marker))
           throw new SourceError("Unsupported paragraph marker", at, marker);
+
         const block: Extract<Block, { kind: "para" | "poetry" }> = poetry
           ? {
               kind: "poetry",
@@ -241,31 +269,37 @@ export function fromUsjChapters(input: unknown): Passage[] {
               marker,
               attributes: attributes(node, BASE_OMIT),
             };
+
         passage.blocks.push(block);
         closeBlock();
         container = block;
         visit(nodeChildren(node), `${at}.content`);
         continue;
       }
+
       if (node.type === "table") {
         const table: Extract<Block, { kind: "table" }> = {
           kind: "table",
           rows: [],
           attributes: attributes(node, ["type", "content"]),
         };
+
         passage.blocks.push(table);
         closeBlock();
+
         for (const [rowIndex, rawRow] of nodeChildren(node).entries()) {
           const rowPath = `${at}.content[${rowIndex}]`;
           const row = readNode(rawRow, rowPath);
           if (row.type !== "table:row" && row.type !== "row")
             throw new SourceError("Expected table row", rowPath, row.type);
           const cells: TableCell[] = [];
+
           table.rows.push({
             cells,
             marker: row.marker,
             attributes: attributes(row, BASE_OMIT),
           });
+
           for (const [cellIndex, rawCell] of nodeChildren(row).entries()) {
             const cellPath = `${rowPath}.content[${cellIndex}]`;
             const cell = readNode(rawCell, cellPath);
@@ -276,18 +310,23 @@ export function fromUsjChapters(input: unknown): Passage[] {
             visit(nodeChildren(cell), `${cellPath}.content`);
           }
         }
+
         closeBlock();
         continue;
       }
+
       if (node.type === "char" || node.type === "note") {
         append(inline([node], at, true), at);
         continue;
       }
+
       throw new SourceError("Unsupported USJ structure", at, node.marker ?? node.type);
     }
   }
+
   visit(usj.content, "$.content");
   if (!passages.length) throw new SourceError("No chapter in USJ document", "$");
+
   return passages;
 }
 
@@ -300,5 +339,6 @@ export function fromUsjChapters(input: unknown): Passage[] {
 export function fromUsj(usj: unknown): Passage {
   const passages = fromUsjChapters(usj);
   if (passages.length !== 1) throw new SourceError("Expected exactly one chapter", "$");
+
   return passages[0];
 }

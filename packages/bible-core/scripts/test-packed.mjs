@@ -22,6 +22,7 @@ try {
   const consumer = join(temp, "consumer");
   mkdirSync(consumer);
   writeFileSync(join(consumer, "package.json"), JSON.stringify({ private: true, type: "module" }));
+
   execFileSync(
     "pnpm",
     ["add", archive, "--offline", "--ignore-scripts", "--store-dir", join(temp, "store")],

@@ -107,6 +107,7 @@ const indexes = new WeakMap<readonly BibleBook[], BookIndex>();
 
 function indexFor(canon: readonly BibleBook[]): BookIndex {
   let index = indexes.get(canon);
+
   if (
     !index ||
     (canon !== BOOKS &&
@@ -122,6 +123,7 @@ function indexFor(canon: readonly BibleBook[]): BookIndex {
       osis: new Map(),
       slug: new Map(),
     };
+
     for (const book of canon) {
       const usfm = book.usfm.toUpperCase();
       const slug = book.slug.toLowerCase();
@@ -129,8 +131,10 @@ function indexFor(canon: readonly BibleBook[]): BookIndex {
       if (!index.osis.has(book.osis)) index.osis.set(book.osis, book);
       if (!index.slug.has(slug)) index.slug.set(slug, book);
     }
+
     indexes.set(canon, index);
   }
+
   return index;
 }
 
@@ -163,6 +167,7 @@ const bookKey = (raw: string) => raw.toLowerCase().replace(/[\s-]/g, "");
 
 function buildBookIndex(canon: readonly BibleBook[]): Map<string, BibleBook> {
   const booksByKey = new Map<string, BibleBook>();
+
   for (const book of canon) {
     for (const raw of [
       book.usfm,
@@ -177,6 +182,7 @@ function buildBookIndex(canon: readonly BibleBook[]): Map<string, BibleBook> {
       booksByKey.set(key, book);
     }
   }
+
   return booksByKey;
 }
 
