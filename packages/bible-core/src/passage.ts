@@ -250,8 +250,19 @@ function eachItem(
 ) {
   if (!Array.isArray(value)) return check.report(path, "Expected an array");
   if (check.visiting.has(value)) return check.report(path, "Expected acyclic content");
+
   check.visiting.add(value);
-  value.forEach((item, i) => visit(item, `${path}[${i}]`));
+
+  for (let i = 0; i < value.length; i++) {
+    if (!(i in value)) {
+      check.report(`${path}[${i}]`, "Expected a block");
+
+      continue;
+    }
+
+    visit(value[i], `${path}[${i}]`);
+  }
+
   check.visiting.delete(value);
 }
 
@@ -391,18 +402,34 @@ function checkTranslation(translation: unknown, check: Check): void {
 export function validatePassage(passage: unknown): PassageIssue[] {
   if (!isObject(passage)) return [{ path: "$", message: "Expected an object" }];
   const issues: PassageIssue[] = [];
+  let path = "$";
 
   const check: Check = {
-    report: (path, message) => void issues.push({ path, message }),
+    report: (at, message) => void issues.push({ path: at, message }),
     visiting: new WeakSet(),
     started: new Set(),
   };
 
-  if (typeof passage.book !== "string" || !passage.book)
-    check.report("$.book", "Expected a book code");
-  if (!isCount(passage.chapter, 1)) check.report("$.chapter", "Expected a positive integer");
-  checkTranslation(passage.translation, check);
-  eachItem(passage.blocks, "$.blocks", check, (block, at) => checkBlock(block, at, check));
+  try {
+    path = "$.book";
+    if (typeof passage.book !== "string" || !passage.book)
+      check.report("$.book", "Expected a book code");
+    path = "$.chapter";
+    if (!isCount(passage.chapter, 1)) check.report("$.chapter", "Expected a positive integer");
+    path = "$.translation";
+    checkTranslation(passage.translation, check);
+    path = "$.blocks";
+
+    eachItem(passage.blocks, "$.blocks", check, (block, at) => {
+      path = at;
+      checkBlock(block, at, check);
+    });
+  } catch (error) {
+    issues.push({
+      path,
+      message: `value could not be read: ${error instanceof Error ? error.message : String(error)}`,
+    });
+  }
 
   return issues;
 }

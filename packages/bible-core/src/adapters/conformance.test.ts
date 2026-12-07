@@ -343,6 +343,39 @@ describe("validatePassage", () => {
     expect(validatePassage({ book: "JHN", chapter: 1, blocks: [] })).toEqual([]);
   });
 
+  it("reports sparse block entries", () => {
+    expect(validatePassage({ book: "JHN", chapter: 1, blocks: Array.from({ length: 1 }) })).toEqual(
+      [{ path: "$.blocks[0]", message: "Expected a block" }],
+    );
+  });
+
+  it("reports a throwing getter without throwing", () => {
+    const input = Object.defineProperty({ book: "JHN", chapter: 1 }, "blocks", {
+      get() {
+        throw new Error("getter failed");
+      },
+    });
+
+    expect(validatePassage(input)).toEqual([
+      { path: "$.blocks", message: "value could not be read: getter failed" },
+    ]);
+  });
+
+  it("reports a throwing Proxy trap without throwing", () => {
+    const input = new Proxy(
+      { book: "JHN", chapter: 1, blocks: [] },
+      {
+        get() {
+          throw new Error("proxy failed");
+        },
+      },
+    );
+
+    expect(validatePassage(input)).toEqual([
+      { path: "$.book", message: "value could not be read: proxy failed" },
+    ]);
+  });
+
   it("accepts typed translation details through the package root", () => {
     const translation: PassageTranslation = {
       id: "example",
