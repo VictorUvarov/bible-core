@@ -4,6 +4,10 @@ import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
+  // happy-dom files need Svelte's client entry; node SSR tests keep server resolution.
+  ...(process.env.VITEST
+    ? { environments: { client: { resolve: { conditions: ["browser"] } } } }
+    : {}),
   test: { environment: "node", include: ["src/**/*.test.ts"] },
   plugins: [
     tailwindcss(),
