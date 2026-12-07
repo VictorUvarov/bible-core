@@ -7,6 +7,14 @@ import {
   type VerseSegment,
 } from "../passage.ts";
 
+/** Text policies for the Free Use Bible adapter. Both defaults preserve the source layout projection. */
+export type FreeUseBibleOptions = {
+  /** Add explicit spaces at simple-format poetry and line/paragraph boundaries. Default: "none". */
+  separatorProjection?: "none" | "simple";
+  /** Restore inferred spaces after note markers, or concatenate source text literally. Default: "restore". */
+  noteSpacing?: "restore" | "literal";
+};
+
 type RecordValue = Record<string, unknown>;
 
 function object(value: unknown, path: string): RecordValue {
@@ -152,10 +160,15 @@ function formattedInline(
  * translation record is also copied to `passage.metadata.translation`.
  * @param input - Chapter response including translation, book and chapter data.
  * @param wordData - Reserved; any defined value is currently unsupported.
+ * @param options - Independent separator projection and note-spacing policies.
  * @returns The chapter as a passage.
  * @throws {SourceError} If input is malformed, contains unsupported content, or supplies word data.
  */
-export function fromFreeUseBible(input: unknown, wordData?: unknown): Passage {
+export function fromFreeUseBible(
+  input: unknown,
+  wordData?: unknown,
+  options: FreeUseBibleOptions = {},
+): Passage {
   if (wordData !== undefined)
     throw new SourceError("Word annotations are not supported", "$.wordData");
 
@@ -200,6 +213,7 @@ export function fromFreeUseBible(input: unknown, wordData?: unknown): Passage {
   let segment: VerseSegment | undefined;
   let started = false;
   let pendingMarker: string | undefined;
+  let visibleText = "";
 
   function paragraph(marker?: string): void {
     block = { kind: "para", verses: [], ...(marker === undefined ? {} : { marker }) };
@@ -222,6 +236,28 @@ export function fromFreeUseBible(input: unknown, wordData?: unknown): Passage {
 
   function append(node: Inline): void {
     ensureSegment().content.push(node);
+    visibleText += inlineText([node]);
+  }
+
+  // Insert into the current verse segment, outside any character/words-of-Jesus span.
+  // Looking past structural items avoids duplicate spaces for a break followed by poetry.
+  function projectSeparator(next: readonly unknown[]): void {
+    if (options.separatorProjection !== "simple" || !visibleText || /\s$/.test(visibleText)) return;
+
+    const following = next.find((part) =>
+      typeof part === "string"
+        ? part.length > 0
+        : part && typeof part === "object" && "text" in part && String(part.text).length > 0,
+    );
+
+    const text =
+      typeof following === "string"
+        ? following
+        : following && typeof following === "object" && "text" in following
+          ? String(following.text)
+          : "";
+
+    if (text && !/^\s/.test(text)) append({ kind: "text", text: " " });
   }
 
   function closeBlock(): void {
@@ -278,7 +314,7 @@ export function fromFreeUseBible(input: unknown, wordData?: unknown): Passage {
         const node = formattedInline(value, `${path}.content[${index}]`, notes);
         children.push(node);
 
-        if (spaceAfterNote(node, children, parts[index + 1]))
+        if (options.noteSpacing !== "literal" && spaceAfterNote(node, children, parts[index + 1]))
           children.push({ kind: "text", text: " " });
       }
 
@@ -304,6 +340,7 @@ export function fromFreeUseBible(input: unknown, wordData?: unknown): Passage {
       );
     verse = nonNegativeInteger(item.number, `${path}.number`, "verse number");
     started = false;
+    visibleText = "";
     segment = undefined;
     const items = array(item.content, `${path}.content`);
     if (items.length === 0) ensureSegment();
@@ -336,6 +373,8 @@ export function fromFreeUseBible(input: unknown, wordData?: unknown): Passage {
           )
             throw new SourceError("Invalid inline line break", itemPath);
 
+          projectSeparator(items.slice(j + 1));
+
           if (piece.paragraph === undefined) append({ kind: "break" });
           else {
             openVerse();
@@ -349,6 +388,7 @@ export function fromFreeUseBible(input: unknown, wordData?: unknown): Passage {
         if ("poem" in piece) {
           const level = positiveInteger(piece.poem, `${itemPath}.poem`);
           if (level > 4) throw new SourceError("Unsupported poetry indent", `${itemPath}.poem`);
+          projectSeparator(items.slice(j));
           closeBlock();
           block = { kind: "poetry", indent: level as 1 | 2 | 3 | 4, verses: [] };
           passage.blocks.push(block);
@@ -362,7 +402,10 @@ export function fromFreeUseBible(input: unknown, wordData?: unknown): Passage {
       const node = formattedInline(part, itemPath, notes, true);
       append(node);
 
-      if (spaceAfterNote(node, ensureSegment().content, items[j + 1]))
+      if (
+        options.noteSpacing !== "literal" &&
+        spaceAfterNote(node, ensureSegment().content, items[j + 1])
+      )
         append({ kind: "text", text: " " });
     }
   }
