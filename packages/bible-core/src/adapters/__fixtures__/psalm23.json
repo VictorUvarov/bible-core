@@ -1,0 +1,19 @@
+{
+  "type": "USJ",
+  "content": [
+    { "type": "book", "code": "PSA" },
+    { "type": "chapter", "number": "23" },
+    { "type": "para", "marker": "d", "content": ["A Psalm of David."] },
+    {
+      "type": "para",
+      "marker": "q1",
+      "content": [{ "type": "verse", "number": "1" }, "The LORD is my shepherd;"]
+    },
+    { "type": "para", "marker": "q2", "content": ["I shall not want."] },
+    {
+      "type": "para",
+      "marker": "q1",
+      "content": [{ "type": "verse", "number": "2" }, "He makes me lie down in green pastures."]
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+# Architecture
+
+## Overview
+
+Bible Core is a pnpm workspace (`pnpm-workspace.yaml` lists `packages/*`). It currently holds one package, `@bible-atlas/bible-core`. The workspace root is private and is not a distributable artifact.
+
+```text
+.
+├── packages/
+│   └── bible-core/        @bible-atlas/bible-core
+│       ├── src/           library source, colocated tests, fixtures
+│       ├── scripts/       build, pack, and consumer verification scripts
+│       └── docs/          API reference and data provenance notice
+├── scripts/               release tree generator and its tests
+├── openspec/              workspace specification and archived change records
+├── package.json           root scripts and shared dev dependencies
+├── tsconfig.json          shared TypeScript options
+└── vite.config.ts         shared test configuration
+```
+
+## Packages
+
+### `@bible-atlas/bible-core`
+
+A library with no runtime dependencies and no workspace dependencies. It owns three concerns:
+
+- **Canon and references.** Book metadata, KJV chapter and verse counts, and functions that parse and validate USFM and OSIS references.
+- **Passage model.** The `Passage`, `Block`, `VerseSegment`, and `Inline` types, plus helpers that flatten and annotate inline content.
+- **Source adapters.** Functions that convert already-loaded USJ and Free Use Bible API data into a `Passage`.
+
+It does not fetch data, render HTML, or contain application code.
+
+## Module structure
+
+Each module in `packages/bible-core/src` maps to a package export.
+
+```mermaid
+graph TD
+  books["books.ts<br/>books, lookups, verse counts"]
+  counts["chapterVerseCounts.ts<br/>KJV verse counts"]
+  refs["refs.ts<br/>USFM/OSIS, navigation"]
+  passage["passage.ts<br/>passage model, decorate, SourceError"]
+  usj["adapters/usj.ts"]
+  fub["adapters/freeUseBible.ts"]
+  index["index.ts<br/>re-exports all modules"]
+
+  books --> counts
+  refs --> books
+  usj --> passage
+  fub --> passage
+  index --> books
+  index --> refs
+  index --> passage
+  index --> usj
+  index --> fub
+```
+
+Arrows point from a module to the module it imports. `chapterVerseCounts.ts` is re-exported by `books.ts` and has no public subpath of its own. Adapters depend only on the passage model, so a new adapter does not touch books or references. The `package.json` `exports` map defines the public subpaths: `.`, `./books`, `./refs`, `./passage`, `./adapters/usj`, and `./adapters/free-use-bible`.
+
+## Data model
+
+A `Passage` is one chapter of scripture in a source-independent form.
+
+```text
+Passage { book, chapter, blocks[], metadata? }
+└── Block (kind: heading | para | poetry | table | lineBreak)
+    └── VerseSegment { verse, start, content: Inline[], identity? }
+        └── Inline (kind: text | em | link | wj | char | break | note)
+```
+
+- A verse that spans several blocks has one `VerseSegment` per block, and only the first has `start: true`.
+- `InlineTree<Leaf>` shares the container nodes between `Inline` and `DecoratedInline<T>`, so `decorate` can return the same tree shape with annotated text leaves.
+- Source-specific details, such as the Free Use Bible translation record, travel in `Passage.metadata`.
+
+## Data flow
+
+```mermaid
+graph LR
+  usjdoc["USJ document"] --> fromUsj
+  fub["Free Use Bible chapter response"] --> fromFreeUseBible
+  fromUsj --> p["Passage"]
+  fromFreeUseBible --> p
+  p --> decorate
+  p --> inlineText
+  p --> app["Application renderer"]
+  decorate --> app
+```
+
+Callers load data themselves and pass it to an adapter. Adapters validate it at runtime and throw `SourceError` with a source `path` when it is malformed or unsupported. Applications then render the passage, optionally after calling `decorate` to attach highlight or search ranges to the text.
+
+Reference validation is a separate path. `validateUsfmRef` and `parseUsfmRef` check a string such as `JHN.3.16-18` against a `ReferenceConfig` (a canon plus chapter verse counts), defaulting to `BOOKS` and `CHAPTER_VERSE_COUNTS`.
+
+## External data sources
+
+| Source                                                                                  | Used for                                     | Notes                                                          |
+| --------------------------------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------- |
+| [Theographic Bible Metadata](https://github.com/robertrouse/theographic-bible-metadata) | Original origin of the KJV verse count table | Identified by the project as CC BY-SA 4.0                      |
+| [eBible eng-kjv2006 USFM](https://ebible.org/Scriptures/eng-kjv2006_usfm.zip)           | Independent check of the verse counts        | Run through `packages/bible-core/scripts/check-kjv-counts.mjs` |
+| USJ documents                                                                           | Adapter input                                | Supplied by the caller                                         |
+| Free Use Bible API chapter responses                                                    | Adapter input                                | Supplied by the caller, no network access in the package       |
+
+The [data provenance notice](../packages/bible-core/docs/NOTICE.md) is the authoritative statement about these sources and the unresolved distribution rights.
+
+## Build and release architecture
+
+- **Build.** `tsc` compiles `src` to `dist` using `tsconfig.build.json`. A script then rewrites `.ts` import specifiers in the generated declarations to `.js`. Source files import siblings with explicit `.ts` extensions.
+- **Release tree.** `scripts/release-tree.mjs` packs the package with `pnpm pack`, extracts the archive, removes `scripts` and `devDependencies` from the manifest, and verifies the result. The output is a standalone directory that can be committed to a release repository or branch.
+- **Distribution.** Consumers install that release from Git. See [Releasing](./guides/releasing.md).
+- **Specification.** `openspec/specs/package-workspace/spec.md` records the workspace requirements the tooling is meant to satisfy.
+
+## Tooling
+
+| Tool               | Role                                 |
+| ------------------ | ------------------------------------ |
+| pnpm               | Workspace and package manager        |
+| TypeScript (`tsc`) | Type checking and declaration build  |
+| Vite+ (`vp`)       | Formatting, linting, and test runner |
+| Fallow             | Static analysis of the codebase      |
+
+Commands for each tool are in the [development guide](./development.md).
