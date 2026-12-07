@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
-import { decorate, inlineText, type Inline } from "./passage.ts";
+import {
+  decorate,
+  decoratePassage,
+  inlineText,
+  verseText,
+  type Inline,
+  type Passage,
+} from "./passage.ts";
 
 const text = (text: string): Inline => ({ kind: "text", text });
 const wj = (value: string): Inline => ({ kind: "wj", children: [text(value)] });
@@ -142,5 +149,94 @@ describe("inlineText", () => {
     ];
 
     expect(inlineText(content)).toBe("He said truly God lives.");
+  });
+});
+
+describe("verse-level text and decoration", () => {
+  const passage: Passage = {
+    book: "TEST",
+    chapter: 1,
+    blocks: [
+      { kind: "heading", level: 1, text: "ignored", content: [text("ignored")] },
+      {
+        kind: "poetry",
+        indent: 1,
+        verses: [
+          { verse: 1, start: true, content: [text("ab"), note, text("cd")] },
+          {
+            verse: 2,
+            start: true,
+            identity: { start: { number: 2 }, end: { number: 3 } },
+            content: [text("XY")],
+          },
+        ],
+      },
+      { kind: "lineBreak" },
+      { kind: "poetry", indent: 2, verses: [{ verse: 1, start: false, content: [text("ef")] }] },
+      { kind: "poetry", indent: 1, verses: [{ verse: 1, start: false, content: [text("gh")] }] },
+      {
+        kind: "table",
+        rows: [
+          {
+            cells: [{ marker: "tc1", verses: [{ verse: 1, start: false, content: [text("ij")] }] }],
+          },
+        ],
+      },
+    ],
+  };
+
+  it("joins segments in document order, including table cells and bridge start verses", () => {
+    expect(verseText(passage, 1)).toBe("abcdefghij");
+    expect(verseText(passage, 2)).toBe("XY");
+    expect(verseText(passage, 3)).toBe("");
+    expect(verseText(passage, 99)).toBe("");
+  });
+
+  it("tracks offsets and preserves overlapping range identities across segments and notes", () => {
+    const before = structuredClone(passage);
+    const crossing = { start: 1, end: 5, id: "crossing" };
+    const overlap = { start: 3, end: 6, id: "overlap" };
+    const result = decoratePassage(passage, new Map([[1, [crossing, overlap]]]));
+    const first = result.blocks[1];
+    const second = result.blocks[3];
+    const third = result.blocks[4];
+    const table = result.blocks[5];
+
+    if (
+      first.kind !== "poetry" ||
+      second.kind !== "poetry" ||
+      third.kind !== "poetry" ||
+      table.kind !== "table"
+    )
+      throw new Error("unexpected block");
+
+    expect([
+      first.verses[0].offset,
+      first.verses[1].offset,
+      second.verses[0].offset,
+      third.verses[0].offset,
+      table.rows[0].cells[0].verses[0].offset,
+    ]).toEqual([0, 0, 4, 6, 8]);
+
+    expect(first.verses[0].content).toEqual([
+      { kind: "text", text: "a", annotations: [] },
+      { kind: "text", text: "b", annotations: [crossing] },
+      note,
+      { kind: "text", text: "c", annotations: [crossing] },
+      { kind: "text", text: "d", annotations: [crossing, overlap] },
+    ]);
+
+    expect(second.verses[0].content).toEqual([
+      { kind: "text", text: "e", annotations: [crossing, overlap] },
+      { kind: "text", text: "f", annotations: [overlap] },
+    ]);
+
+    const run = second.verses[0].content[0];
+
+    if (run.kind !== "text") throw new Error("unexpected inline");
+    expect(run.annotations[0]).toBe(crossing);
+    expect(run.annotations[1]).toBe(overlap);
+    expect(first.verses[1].content).toEqual([{ kind: "text", text: "XY", annotations: [] }]);
+    expect(passage).toEqual(before);
   });
 });

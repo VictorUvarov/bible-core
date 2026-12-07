@@ -177,15 +177,29 @@ Container `children` recursively use the same `InlineTree<Leaf>`. Note content r
 
 ```ts
 inlineText(content: readonly Inline[]): string
+verseText(passage: Passage, verse: number): string
 
 type DecoratedInline<T> = InlineTree<{ kind: "text"; text: string; annotations: T[] }>;
+type DecoratedVerseSegment<T> = Omit<VerseSegment, "content"> & {
+  content: DecoratedInline<T>[];
+  offset: number;
+};
+type DecoratedTableCell<T> = Omit<TableCell, "verses"> & { verses: DecoratedVerseSegment<T>[] };
+type DecoratedBlock<T> = /* Block with decorated verse segments and table cells */;
+type DecoratedPassage<T> = Omit<Passage, "blocks"> & { blocks: DecoratedBlock<T>[] };
 decorate<T extends { start: number; end: number }>(
   content: readonly Inline[],
   ranges: readonly T[],
 ): DecoratedInline<T>[]
+decoratePassage<T extends { start: number; end: number }>(
+  passage: Passage,
+  ranges: ReadonlyMap<number, readonly T[]>,
+): DecoratedPassage<T>
 ```
 
 `inlineText` concatenates text recursively, excluding notes and breaks. `decorate` measures offsets across the same visible text, in UTF-16 code units, with half-open `[start, end)` ranges. It splits text at boundaries, preserves wrappers and notes, and puts overlapping original range objects in each text leaf's `annotations`, ordered by start offset. Notes and breaks have zero width; note contents are not decorated. Ranges are not validated or clamped: callers should supply meaningful bounds and avoid splitting surrogate pairs or grapheme clusters.
+
+`verseText` joins the visible text of all segments for a verse without separators, in block order and, for tables, row and cell order. Headings and line breaks contribute nothing. Bridges are keyed by their start verse; an absent verse returns an empty string. `decoratePassage` uses this text as the basis for verse-relative, half-open UTF-16 ranges, keyed by verse number. Each decorated segment's `offset` is its start within that verse. Ranges are not validated or clamped, and annotations retain the original range objects. Renderers mapping DOM selections back to offsets must not insert text nodes between a verse's segments.
 
 ```ts
 import { decorate, inlineText, type Inline } from "@bible-atlas/bible-core/passage";
@@ -197,6 +211,15 @@ const content: Inline[] = [
 inlineText(content); // "abcd"
 const decorated = decorate(content, [{ start: 1, end: 3, id: "highlight" }]);
 // "b" and "c" carry the range; the link remains a link.
+```
+
+```ts
+import { decoratePassage, verseText, type Passage } from "@bible-atlas/bible-core/passage";
+
+declare const passage: Passage;
+const visible = verseText(passage, 1);
+const decoratedPassage = decoratePassage(passage, new Map([[1, [{ start: 1, end: 3 }]]]));
+// The range applies to offsets 1–3 in visible, even across segments.
 ```
 
 ### `SourceError`
