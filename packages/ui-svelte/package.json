@@ -9,10 +9,10 @@
     "#lib/*": "./src/lib/*"
   },
   "scripts": {
-    "dev": "vite dev",
+    "dev": "vp dev",
     "build": "vp build",
     "registry:build": "shadcn-svelte registry build",
-    "preview": "vite preview",
+    "preview": "vp preview",
     "prepare": "svelte-kit sync || echo \"\"",
     "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "vp test --run"

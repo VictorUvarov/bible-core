@@ -49,6 +49,7 @@ export const passage = fromUsj({
     },
   ],
 });
+// USJ has no entity-link mapping; enrich the converted passage with a model link.
 const first = passage.blocks.find((block) => block.kind === "para");
 if (first?.kind === "para")
   first.verses[0].content.push({
