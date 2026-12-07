@@ -387,3 +387,34 @@ describe("BibleFootnote", () => {
     },
   );
 });
+
+describe("styling hooks", () => {
+  it("exposes structural slots and source markers", () => {
+    const { document } = renderPassage();
+
+    const attr = (selector: string, name: string) =>
+      [...document.querySelectorAll(selector)].map((element) => element.getAttribute(name));
+
+    expect(attr("article", "data-slot")).toEqual(["bible-text"]);
+    expect(attr("[data-slot=bible-heading]", "data-level")).toEqual(["1"]);
+    expect(attr("[data-slot=bible-heading]", "data-marker")).toEqual(["s1"]);
+    expect(attr("[data-slot=bible-paragraph]", "data-marker")).toEqual(["p", "p"]);
+    expect(attr("[data-slot=bible-poetry]", "data-marker")).toEqual(["q1", "q2", "q3"]);
+    expect(attr("[data-slot=bible-table]", "data-slot")).toEqual(["bible-table"]);
+    expect(attr("[data-footnote]", "aria-label")).toEqual(["Footnote"]);
+  });
+
+  it("takes its direction from the passage translation unless overridden", () => {
+    const passage = { ...fixture().passage, translation: { id: "x", direction: "rtl" as const } };
+
+    expect(renderPassage({ passage }).document.querySelector("article")?.getAttribute("dir")).toBe(
+      "rtl",
+    );
+
+    expect(
+      renderPassage({ passage, dir: "ltr" }).document.querySelector("article")?.getAttribute("dir"),
+    ).toBe("ltr");
+
+    expect(renderPassage().document.querySelector("article")?.hasAttribute("dir")).toBe(false);
+  });
+});

@@ -36,7 +36,7 @@ export function BibleText<T extends BibleHighlight = BibleHighlight>({
   renderLink,
   renderHeading,
   lang,
-  dir,
+  dir = passage.translation?.direction,
   className,
   ...rest
 }: BibleTextProps<T>) {
@@ -85,6 +85,7 @@ export function BibleText<T extends BibleHighlight = BibleHighlight>({
 
   return (
     <article
+      data-slot="bible-text"
       className={cn("space-y-4 text-lg leading-relaxed", className)}
       lang={lang}
       dir={dir}
@@ -102,6 +103,9 @@ export function BibleText<T extends BibleHighlight = BibleHighlight>({
                 key={index}
                 lang={lang}
                 dir={dir}
+                data-slot="bible-heading"
+                data-level={block.level}
+                data-marker={block.marker}
                 className="text-muted-foreground text-base font-semibold tracking-wide"
               >
                 {block.content ? (
@@ -115,7 +119,13 @@ export function BibleText<T extends BibleHighlight = BibleHighlight>({
 
           case "para":
             return (
-              <p key={index} lang={lang} dir={dir}>
+              <p
+                key={index}
+                lang={lang}
+                dir={dir}
+                data-slot="bible-paragraph"
+                data-marker={block.marker}
+              >
                 {verses(block.verses)}
               </p>
             );
@@ -125,8 +135,10 @@ export function BibleText<T extends BibleHighlight = BibleHighlight>({
                 key={index}
                 lang={lang}
                 dir={dir}
+                data-slot="bible-poetry"
                 data-poetry=""
                 data-indent={block.indent}
+                data-marker={block.marker}
                 style={{ paddingInlineStart: `${block.indent}em` }}
               >
                 {verses(block.verses)}
@@ -136,7 +148,7 @@ export function BibleText<T extends BibleHighlight = BibleHighlight>({
             return <br key={index} />;
           case "table":
             return (
-              <table key={index} lang={lang} dir={dir}>
+              <table key={index} lang={lang} dir={dir} data-slot="bible-table">
                 <tbody>
                   {block.rows.map((row, rowIndex) => (
                     <tr key={rowIndex}>

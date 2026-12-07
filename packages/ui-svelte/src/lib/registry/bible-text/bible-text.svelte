@@ -22,7 +22,7 @@
     highlightLabel,
     footnoteLabel,
     lang,
-    dir,
+    dir = passage.translation?.direction,
     class: className,
     heading,
     mark,
@@ -74,13 +74,22 @@
   {/each}
 {/snippet}
 
-<article class={cn("space-y-4 text-lg leading-relaxed", className)} {lang} {dir} {...rest}>
+<article
+  data-slot="bible-text"
+  class={cn("space-y-4 text-lg leading-relaxed", className)}
+  {lang}
+  {dir}
+  {...rest}
+>
   {#each decorated.blocks as block}
     {#if block.kind === "heading"}
       {#if heading}{@render heading(block)}{:else}<svelte:element
           this={block.level <= 1 ? "h2" : "h3"}
           {lang}
           {dir}
+          data-slot="bible-heading"
+          data-level={block.level}
+          data-marker={block.marker}
           class="text-muted-foreground text-base font-semibold tracking-wide"
         >
           {#if block.content}<BibleInlines content={block.content} {...inlineOptions} />
@@ -89,20 +98,27 @@
           {/if}
         </svelte:element>
       {/if}
-    {:else if block.kind === "para"}<p {lang} {dir}>
+    {:else if block.kind === "para"}<p
+        {lang}
+        {dir}
+        data-slot="bible-paragraph"
+        data-marker={block.marker}
+      >
         {@render verses(block.verses)}
       </p>
     {:else if block.kind === "poetry"}<p
         {lang}
         {dir}
+        data-slot="bible-poetry"
         data-poetry
         data-indent={block.indent}
+        data-marker={block.marker}
         style:padding-inline-start={`${block.indent}em`}
       >
         {@render verses(block.verses)}
       </p>
     {:else if block.kind === "lineBreak"}<br />
-    {:else}<table {lang} {dir}>
+    {:else}<table {lang} {dir} data-slot="bible-table">
         <tbody>
           {#each block.rows as row}<tr>
               {#each row.cells as cell}<td colspan={cell.colspan}>
