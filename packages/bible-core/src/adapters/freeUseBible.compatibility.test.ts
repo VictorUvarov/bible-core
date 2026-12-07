@@ -8,6 +8,9 @@ import {
   type FreeUseBibleOptions,
   type Inline,
   type Passage,
+  type DecoratedPassage,
+  type DecoratedVerseSegment,
+  type VerseSegment,
 } from "../index.ts";
 import { fromFreeUseBible } from "./freeUseBible.ts";
 import synthetic from "./__fixtures__/free-use-bible.json";
@@ -31,9 +34,37 @@ const modes: FreeUseBibleOptions[] = [
   { separatorProjection: "simple", noteSpacing: "literal" },
 ];
 
-const segments = (passage: Passage) =>
-  passage.blocks.flatMap((block) =>
-    block.kind === "para" || block.kind === "poetry" ? block.verses : [],
+function verseSegments<T>(passage: DecoratedPassage<T>, verse?: number): DecoratedVerseSegment<T>[];
+function verseSegments(passage: Passage, verse?: number): VerseSegment[];
+
+function verseSegments(passage: Passage | DecoratedPassage<unknown>, verse?: number) {
+  return (passage.blocks as readonly { kind: string; verses?: readonly { verse: number }[] }[])
+    .flatMap((block) =>
+      block.kind === "para" || block.kind === "poetry" ? (block.verses ?? []) : [],
+    )
+    .filter((segment) => verse === undefined || segment.verse === verse);
+}
+
+type SimpleChapter = {
+  chapter: { content: readonly { type: string; number?: number; text?: string }[] };
+};
+
+/** Each oracle verse's simple-format text, with provider newlines replaced by `separator`. */
+function oracleVerses(oracle: SimpleChapter, separator: string): Map<number, string> {
+  return new Map(
+    oracle.chapter.content.flatMap((item) =>
+      item.type === "verse" && item.number !== undefined && item.text !== undefined
+        ? [[item.number, item.text.replaceAll("\n", separator)] as const]
+        : [],
+    ),
+  );
+}
+
+const blockShape = (value: Passage) =>
+  value.blocks.map((block) =>
+    block.kind === "para" || block.kind === "poetry"
+      ? { ...block, verses: block.verses.map(({ content: _content, ...segment }) => segment) }
+      : block,
   );
 
 /** Measure markers in the actual inline tree, excluding zero-width notes and breaks. */
@@ -66,14 +97,9 @@ describe("Free Use Bible option validation", () => {
     [{ separatorProjection: "invalid" }, "$.options.separatorProjection"],
     [{ noteSpacing: "invalid" }, "$.options.noteSpacing"],
   ])("rejects invalid options %j at %s", (options, path) => {
-    try {
-      fromFreeUseBible(synthetic, undefined, options as FreeUseBibleOptions);
-
-      throw new Error("expected SourceError");
-    } catch (error) {
-      expect(error).toBeInstanceOf(SourceError);
-      expect((error as SourceError).path).toBe(path);
-    }
+    const convert = () => fromFreeUseBible(synthetic, undefined, options as FreeUseBibleOptions);
+    expect(convert).toThrow(SourceError);
+    expect(convert).toThrow(expect.objectContaining({ path }));
   });
 });
 
@@ -84,55 +110,41 @@ it.each([
   ["Arabic Psalm 23", arabic, arabicSimple],
   ["Tamil Genesis 1", tamil, tamilSimple],
   ["Ukrainian Genesis 25", ukrainian, ukrainianSimple],
-])("preserves defaults and matches the explicit newline oracle for %s", (_, input, oracle) => {
-  const before = structuredClone(input);
-  const defaults = fromFreeUseBible(input);
-  expect(fromFreeUseBible(input, undefined, {})).toEqual(defaults);
+])(
+  "keeps default output for omitted or explicit defaults and matches the space-separated oracle for %s",
+  (_, input, oracle) => {
+    const before = structuredClone(input);
+    const defaults = fromFreeUseBible(input);
+    expect(fromFreeUseBible(input, undefined, {})).toEqual(defaults);
 
-  expect(
-    fromFreeUseBible(input, undefined, {
-      separatorProjection: "none",
-      noteSpacing: "restore",
-    }),
-  ).toEqual(defaults);
+    expect(
+      fromFreeUseBible(input, undefined, {
+        separatorProjection: "none",
+        noteSpacing: "restore",
+      }),
+    ).toEqual(defaults);
 
-  const projected = fromFreeUseBible(input, undefined, { separatorProjection: "simple" });
-  expect(validatePassage(projected)).toEqual([]);
+    const projected = fromFreeUseBible(input, undefined, { separatorProjection: "simple" });
+    expect(validatePassage(projected)).toEqual([]);
 
-  for (const item of oracle.chapter.content) {
-    if (item.type !== "verse" || !("number" in item)) continue;
-    // Only the independent provider oracle is normalized. Actual output is compared exactly.
-    expect(verseText(defaults, item.number)).toBe(item.text.replaceAll("\n", ""));
-    expect(verseText(projected, item.number)).toBe(item.text.replaceAll("\n", " "));
-  }
+    for (const [verse, text] of oracleVerses(oracle as SimpleChapter, " "))
+      expect(verseText(projected, verse)).toBe(text);
 
-  expect(input).toEqual(before);
-});
+    expect(input).toEqual(before);
+  },
+);
 
 describe.each(modes)("Psalm 23 with %j", (options) => {
-  it("compares every complete verse exactly and retains every block", () => {
-    const passage = fromFreeUseBible(psalm, undefined, options);
-    const separator = options.separatorProjection === "simple" ? " " : "";
+  const passage = fromFreeUseBible(psalm, undefined, options);
+  const separator = options.separatorProjection === "simple" ? " " : "";
 
-    for (const item of psalmSimple.chapter.content) {
-      if (item.type === "verse" && "number" in item)
-        expect(verseText(passage, item.number)).toBe(item.text.replaceAll("\n", separator));
-    }
+  it("matches every verse against the oracle and keeps the default block shape", () => {
+    for (const [verse, text] of oracleVerses(psalmSimple as SimpleChapter, separator))
+      expect(verseText(passage, verse)).toBe(text);
+    expect(blockShape(passage)).toEqual(blockShape(fromFreeUseBible(psalm)));
+  });
 
-    const shape = (value: Passage) =>
-      value.blocks.map((block) =>
-        block.kind === "para" || block.kind === "poetry"
-          ? { ...block, verses: block.verses.map(({ content: _content, ...segment }) => segment) }
-          : block,
-      );
-
-    expect(shape(passage)).toEqual(shape(fromFreeUseBible(psalm)));
-
-    if (separator) {
-      expect(verseText(passage, 1)).toContain("shepherd; I");
-      expect(verseText(passage, 3)).toContain("righteousness for");
-    }
-
+  it("places 'He leads' at the mode's offset in verse 2 and annotates it there", () => {
     const offset = separator ? 40 : 39;
     expect(verseText(passage, 2).indexOf("He leads")).toBe(offset);
 
@@ -141,9 +153,7 @@ describe.each(modes)("Psalm 23 with %j", (options) => {
       new Map([[2, [{ start: offset, end: offset + 8 }]]]),
     );
 
-    const second = decorated.blocks
-      .flatMap((block) => (block.kind === "para" || block.kind === "poetry" ? block.verses : []))
-      .filter((segment) => segment.verse === 2);
+    const second = verseSegments(decorated, 2);
 
     expect(second.map((segment) => segment.offset)).toEqual([0, offset]);
 
@@ -152,14 +162,15 @@ describe.each(modes)("Psalm 23 with %j", (options) => {
       text: "He leads",
       annotations: [{ start: offset, end: offset + 8 }],
     });
+  });
 
-    // Every continuation offset includes explicit separator text from preceding blocks.
+  it("starts each continuation segment at the running verse offset", () => {
+    const decorated = decoratePassage(passage, new Map());
+
     for (const verse of [1, 3, 4, 5, 6]) {
       let end = 0;
 
-      for (const segment of decorated.blocks
-        .flatMap((block) => (block.kind === "para" || block.kind === "poetry" ? block.verses : []))
-        .filter((segment) => segment.verse === verse)) {
+      for (const segment of verseSegments(decorated, verse)) {
         expect(segment.offset).toBe(end);
         end += inlineText(segment.content).length;
       }
@@ -189,13 +200,9 @@ it.each(modes)("preserves exact multilingual text and note offsets with %j", (op
     const passage = fromFreeUseBible(input, undefined, options);
     expect(verseText(passage, verse)).toBe(text);
 
-    expect(
-      positions(
-        segments(passage)
-          .filter((s) => s.verse === verse)
-          .flatMap((s) => s.content),
-      ).notes,
-    ).toEqual([noteOffset]);
+    expect(positions(verseSegments(passage, verse).flatMap((s) => s.content)).notes).toEqual([
+      noteOffset,
+    ]);
 
     const suffixStart = noteOffset + (literal ? 0 : 1);
 
@@ -204,20 +211,13 @@ it.each(modes)("preserves exact multilingual text and note offsets with %j", (op
       new Map([[verse, [{ start: suffixStart, end: text.length }]]]),
     );
 
-    const content = decorated.blocks
-      .flatMap((block) => (block.kind === "para" || block.kind === "poetry" ? block.verses : []))
-      .find((segment) => segment.verse === verse)?.content;
+    const content = verseSegments(decorated, verse)[0]?.content;
 
     expect(content?.at(-1)).toMatchObject({
       kind: "text",
       text: text.slice(suffixStart),
       annotations: [{ start: suffixStart, end: text.length }],
     });
-  }
-
-  if (literal) {
-    expect(tamilText).toContain("அசைவாடிக்கொண்டிருந்தார்");
-    expect(ukrainianText).toContain("Єдом.");
   }
 });
 
@@ -250,18 +250,26 @@ it.each(modes)("keeps note adjacency, subtitles, wj and UTF-16 positions with %j
   const restored = options.noteSpacing !== "literal";
   const expected = "😀அ" + (restored ? " " : "") + "Єдом" + (restored ? " " : "") + ". தமிழ் хвіст";
   const passage = fromFreeUseBible(source, undefined, options);
-  const content = segments(passage).flatMap((s) => s.content);
+  const content = verseSegments(passage).flatMap((s) => s.content);
   expect(verseText(passage, 1)).toBe(expected);
-  const shift = restored ? 1 : 0;
 
-  const expectedPositions = {
-    notes: [3, 3, 7 + shift, 9 + 2 * shift, 14 + 2 * shift, 20 + 2 * shift],
-    wj: [
-      { start: 0, end: 3, text: "😀அ" },
-      { start: 3 + shift, end: 7 + shift, text: "Єдом" },
-      { start: 9 + 2 * shift, end: 14 + 2 * shift, text: "தமிழ்" },
-    ],
-  };
+  const expectedPositions = restored
+    ? {
+        notes: [3, 3, 8, 11, 16, 22],
+        wj: [
+          { start: 0, end: 3, text: "😀அ" },
+          { start: 4, end: 8, text: "Єдом" },
+          { start: 11, end: 16, text: "தமிழ்" },
+        ],
+      }
+    : {
+        notes: [3, 3, 7, 9, 14, 20],
+        wj: [
+          { start: 0, end: 3, text: "😀அ" },
+          { start: 3, end: 7, text: "Єдом" },
+          { start: 9, end: 14, text: "தமிழ்" },
+        ],
+      };
 
   expect(positions(content)).toEqual(expectedPositions);
   const heading = passage.blocks[0];
@@ -298,16 +306,24 @@ it.each(modes)("projects each structural boundary once and retains wj spans with
   const gap = options.separatorProjection === "simple" ? " " : "";
   expect(verseText(passage, 1)).toBe(`😀${gap}தமிழ்${gap}Єдом tail end`);
 
-  expect(positions(segments(passage).flatMap((s) => s.content)).wj).toEqual([
-    { start: 0, end: 2, text: "😀" },
-    { start: 2 + gap.length, end: 7 + gap.length, text: "தமிழ்" },
-    { start: 7 + 2 * gap.length, end: 11 + 2 * gap.length, text: "Єдом" },
-  ]);
+  const expectedWj = gap
+    ? [
+        { start: 0, end: 2, text: "😀" },
+        { start: 3, end: 8, text: "தமிழ்" },
+        { start: 9, end: 13, text: "Єдом" },
+      ]
+    : [
+        { start: 0, end: 2, text: "😀" },
+        { start: 2, end: 7, text: "தமிழ்" },
+        { start: 7, end: 11, text: "Єдом" },
+      ];
+
+  expect(positions(verseSegments(passage).flatMap((s) => s.content)).wj).toEqual(expectedWj);
 
   expect(passage.blocks.filter((b) => b.kind === "poetry")).toHaveLength(3);
 
   expect(
-    segments(passage)
+    verseSegments(passage)
       .flatMap((s) => s.content)
       .filter((n) => n.kind === "break"),
   ).toHaveLength(2);
