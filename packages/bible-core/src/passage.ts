@@ -246,6 +246,7 @@ function eachItem(
   value: unknown,
   path: string,
   check: Check,
+  noun: string,
   visit: (item: unknown, at: string) => void,
 ) {
   if (!Array.isArray(value)) return check.report(path, "Expected an array");
@@ -255,7 +256,7 @@ function eachItem(
 
   for (let i = 0; i < value.length; i++) {
     if (!(i in value)) {
-      check.report(`${path}[${i}]`, "Expected a block");
+      check.report(`${path}[${i}]`, `Expected ${noun}`);
 
       continue;
     }
@@ -296,7 +297,7 @@ function checkInline(node: unknown, at: string, check: Check): void {
 }
 
 function checkInlines(nodes: unknown, path: string, check: Check): void {
-  eachItem(nodes, path, check, (node, at) => checkInline(node, at, check));
+  eachItem(nodes, path, check, "an inline node", (node, at) => checkInline(node, at, check));
 }
 
 function checkStart(verse: number, start: unknown, at: string, check: Check): void {
@@ -326,7 +327,9 @@ function checkSegment(segment: unknown, at: string, check: Check): void {
 }
 
 function checkVerses(segments: unknown, path: string, check: Check): void {
-  eachItem(segments, path, check, (segment, at) => checkSegment(segment, at, check));
+  eachItem(segments, path, check, "a verse segment", (segment, at) =>
+    checkSegment(segment, at, check),
+  );
 }
 
 function checkHeading(block: Record<string, unknown>, at: string, check: Check): void {
@@ -348,10 +351,10 @@ function checkHeading(block: Record<string, unknown>, at: string, check: Check):
 }
 
 function checkTable(block: Record<string, unknown>, at: string, check: Check): void {
-  eachItem(block.rows, `${at}.rows`, check, (row, rowPath) => {
+  eachItem(block.rows, `${at}.rows`, check, "a table row", (row, rowPath) => {
     if (!isObject(row)) return check.report(rowPath, "Expected a table row");
 
-    eachItem(row.cells, `${rowPath}.cells`, check, (cell, cellPath) => {
+    eachItem(row.cells, `${rowPath}.cells`, check, "a table cell", (cell, cellPath) => {
       if (!isObject(cell)) return check.report(cellPath, "Expected a table cell");
       if (cell.colspan !== undefined && !isCount(cell.colspan, 1))
         check.report(`${cellPath}.colspan`, "Expected a positive integer");
@@ -384,7 +387,7 @@ function checkBlock(block: unknown, at: string, check: Check): void {
 
 function checkTranslation(translation: unknown, check: Check): void {
   if (translation === undefined) return;
-  if (!isObject(translation)) return check.report("$.translation.id", "Expected a translation ID");
+  if (!isObject(translation)) return check.report("$.translation", "Expected an object");
   if (typeof translation.id !== "string" || !translation.id)
     check.report("$.translation.id", "Expected a translation ID");
   if (
@@ -420,7 +423,7 @@ export function validatePassage(passage: unknown): PassageIssue[] {
     checkTranslation(passage.translation, check);
     path = "$.blocks";
 
-    eachItem(passage.blocks, "$.blocks", check, (block, at) => {
+    eachItem(passage.blocks, "$.blocks", check, "a block", (block, at) => {
       path = at;
       checkBlock(block, at, check);
     });

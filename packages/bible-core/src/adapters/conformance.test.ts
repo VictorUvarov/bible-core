@@ -227,13 +227,17 @@ const ADAPTERS: Adapter[] = [
 ];
 
 /** Kinds of every block and inline node in the passage. */
-function kindsOf(passage: Passage): Set<string> {
+function kindsOf(passage: Passage): { kinds: Set<string>; notes: number } {
   const kinds = new Set<string>();
+  let notes = 0;
 
   function inlines(nodes: readonly Inline[]): void {
     for (const node of nodes) {
       kinds.add(node.kind);
-      if ("children" in node) inlines(node.children);
+      if (node.kind === "note") {
+        notes++;
+        inlines(node.content ?? []);
+      } else if ("children" in node) inlines(node.children);
     }
   }
 
@@ -247,7 +251,7 @@ function kindsOf(passage: Passage): Set<string> {
         for (const cell of row.cells) for (const segment of cell.verses) inlines(segment.content);
   }
 
-  return kinds;
+  return { kinds, notes };
 }
 
 function verseNumbers(passage: Passage): number[] {
@@ -261,10 +265,6 @@ function verseNumbers(passage: Passage): number[] {
     )
     .filter((segment) => segment.start)
     .map((segment) => segment.verse);
-}
-
-function noteCount(passage: Passage): number {
-  return JSON.stringify(passage.blocks).split('"kind":"note"').length - 1;
 }
 
 describe.each(ADAPTERS)("$name adapter conformance", (adapter) => {
@@ -301,13 +301,13 @@ describe.each(ADAPTERS)("$name adapter conformance", (adapter) => {
 
     it("preserves paragraphs, poetry, headings and inline structure", () => {
       const passage = convert();
-      const kinds = kindsOf(passage);
+      const { kinds } = kindsOf(passage);
       for (const kind of fixture.kinds) expect(kinds, kind).toContain(kind);
     });
 
     it("keeps every footnote reference", () => {
       const passage = convert();
-      expect(noteCount(passage)).toBe(adapter.sourceNotes(fixture.input));
+      expect(kindsOf(passage).notes).toBe(adapter.sourceNotes(fixture.input));
     });
 
     it("reports the text direction when the source supplies it", () => {
@@ -502,6 +502,7 @@ describe("validatePassage", () => {
     [{ chapter: 1, blocks: [] }, "$.book"],
     [{ book: "JHN", chapter: 1.5, blocks: [] }, "$.chapter"],
     [{ book: "JHN", chapter: 1, translation: {}, blocks: [] }, "$.translation.id"],
+    [{ book: "JHN", chapter: 1, translation: "invalid", blocks: [] }, "$.translation"],
   ])("reports missing and malformed fields: %j", (input, path) => {
     expect(validatePassage(input).map((issue) => issue.path)).toEqual([path]);
   });
@@ -515,5 +516,13 @@ it("keeps the real BSB Psalm 23 title at the start of verse 1", () => {
     .find((segment) => segment.verse === 1);
 
   expect(first?.content[0]).toMatchObject({ kind: "char", marker: "d" });
-  expect(verseText(passage, 1)).toBe(ADAPTERS[0].sourceVerses(ADAPTERS[0].fixtures[1]).get(1));
+
+  const psalmAdapter = ADAPTERS.find((adapter) => adapter.name === "Free Use Bible");
+
+  const psalmFixture = psalmAdapter?.fixtures.find((fixture) =>
+    fixture.name.startsWith("BSB Psalm 23"),
+  );
+
+  if (!psalmAdapter || !psalmFixture) throw new Error("Expected Free Use Bible Psalm 23 fixture");
+  expect(verseText(passage, 1)).toBe(psalmAdapter.sourceVerses(psalmFixture).get(1));
 });

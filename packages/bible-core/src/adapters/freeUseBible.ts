@@ -42,6 +42,23 @@ function nonNegativeInteger(value: unknown, path: string, label: string): number
   return value;
 }
 
+function passageTranslation(translation: RecordValue): Passage["translation"] | undefined {
+  if (typeof translation.id !== "string") return undefined;
+
+  return {
+    id: translation.id,
+    ...(typeof translation.name === "string" ? { name: translation.name } : {}),
+    ...(typeof translation.language === "string" ? { language: translation.language } : {}),
+    ...(translation.textDirection === "ltr" || translation.textDirection === "rtl"
+      ? { direction: translation.textDirection }
+      : {}),
+  };
+}
+
+function spaceAfterNote(node: Inline, before: readonly Inline[], next: unknown): boolean {
+  return node.kind === "note" && separates(inlineText(before), next);
+}
+
 function readFootnotes(chapter: RecordValue): Map<number, RecordValue> {
   const notes = new Map<number, RecordValue>();
 
@@ -167,22 +184,13 @@ export function fromFreeUseBible(input: unknown, wordData?: unknown): Passage {
   )
     throw new SourceError("Expected ltr or rtl", "$.translation.textDirection");
 
+  const passageTranslationValue = passageTranslation(translation);
+
   const passage: Passage = {
     book: string(book.id, "$.book.id"),
     chapter: positiveInteger(chapter.number, "$.chapter.number"),
     blocks: [],
-    ...(typeof translation.id === "string"
-      ? {
-          translation: {
-            id: translation.id,
-            ...(typeof translation.name === "string" ? { name: translation.name } : {}),
-            ...(typeof translation.language === "string" ? { language: translation.language } : {}),
-            ...(translation.textDirection === "ltr" || translation.textDirection === "rtl"
-              ? { direction: translation.textDirection }
-              : {}),
-          },
-        }
-      : {}),
+    ...(passageTranslationValue && { translation: passageTranslationValue }),
     metadata: { translation: { ...translation } },
   };
 
@@ -270,7 +278,7 @@ export function fromFreeUseBible(input: unknown, wordData?: unknown): Passage {
         const node = formattedInline(value, `${path}.content[${index}]`, notes);
         children.push(node);
 
-        if (node.kind === "note" && separates(inlineText(children), parts[index + 1]))
+        if (spaceAfterNote(node, children, parts[index + 1]))
           children.push({ kind: "text", text: " " });
       }
 
@@ -354,7 +362,7 @@ export function fromFreeUseBible(input: unknown, wordData?: unknown): Passage {
       const node = formattedInline(part, itemPath, notes, true);
       append(node);
 
-      if (node.kind === "note" && separates(inlineText(segment!.content), items[j + 1]))
+      if (spaceAfterNote(node, ensureSegment().content, items[j + 1]))
         append({ kind: "text", text: " " });
     }
   }
@@ -370,12 +378,10 @@ export function fromFreeUseBible(input: unknown, wordData?: unknown): Passage {
 function separates(before: string, next: unknown): boolean {
   if (!before || /\s$/.test(before)) return false;
 
-  const text =
-    typeof next === "string"
-      ? next
-      : next && typeof next === "object" && "text" in next && !("poem" in next)
-        ? String(next.text)
-        : "";
+  let text = "";
+  if (typeof next === "string") text = next;
+  else if (next && typeof next === "object" && "text" in next && !("poem" in next))
+    text = String(next.text);
 
   return text.length > 0 && !/^\s/.test(text);
 }
