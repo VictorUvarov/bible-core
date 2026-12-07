@@ -5,7 +5,7 @@ export default defineConfig({
     // printWidth must match .editorconfig max_line_length.
     printWidth: 100,
     svelte: true,
-    ignorePatterns: ["dist/**", "**/dist/**", "**/.svelte-kit/**"],
+    ignorePatterns: ["**/dist/**", "**/.svelte-kit/**"],
   },
   lint: {
     ignorePatterns: ["dist/**", "**/dist/**"],

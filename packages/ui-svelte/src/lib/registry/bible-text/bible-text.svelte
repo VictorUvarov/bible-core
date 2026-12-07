@@ -54,7 +54,7 @@
   }
 </script>
 
-<!-- Whitespace between child nodes of a verse span or inline tree becomes verse text and shifts offsets. Line breaks inside tags or `{…}` are safe; the offset tests enforce this. -->
+<!-- Keep element children tight; block boundaries may break lines. -->
 {#snippet verses(
   segments: readonly Segment[],
 )}{#each segments as segment, index (`${segment.verse}:${segment.offset}`)}{@const label =

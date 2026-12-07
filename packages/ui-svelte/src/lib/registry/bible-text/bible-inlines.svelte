@@ -1,8 +1,7 @@
 <script lang="ts" generics="T extends BibleHighlight">
-  import type { Inline, DecoratedInline } from "@bible-atlas/bible-core/passage";
   import type { Snippet } from "svelte";
   import BibleFootnote from "./bible-footnote.svelte";
-  import type { BibleHighlight, BibleInlinesProps } from "./types.js";
+  import type { BibleHighlight, BibleInline, BibleInlinesProps, BibleNote } from "./types.ts";
 
   let {
     content,
@@ -17,7 +16,7 @@
   }: BibleInlinesProps<T> = $props();
 </script>
 
-<!-- Whitespace becomes verse text and shifts offsets: keep element children tight; block boundaries may break lines. The offset tests enforce this. -->
+<!-- Keep element children tight; block boundaries may break lines. -->
 {#snippet textNode(text: string, red: boolean)}
   {#if red}
     <span class="wj">{text}</span>
@@ -39,7 +38,7 @@
   >
 {/snippet}
 
-{#snippet textRun(node: Extract<Inline | DecoratedInline<T>, { kind: "text" }>, red: boolean)}
+{#snippet textRun(node: Extract<BibleInline<T>, { kind: "text" }>, red: boolean)}
   {@const annotations = "annotations" in node ? node.annotations : []}
   {#if annotations.length}
     {#snippet run()}
@@ -70,7 +69,7 @@
   {/if}
 {/snippet}
 
-{#snippet noteNode(node: Extract<Inline, { kind: "note" }>)}
+{#snippet noteNode(node: BibleNote)}
   {#if note}
     {@render note(node)}
   {:else}
@@ -82,7 +81,7 @@
   {/if}
 {/snippet}
 
-{#snippet inlines(nodes: readonly (Inline | DecoratedInline<T>)[], red = false)}
+{#snippet inlines(nodes: readonly BibleInline<T>[], red: boolean)}
   {#each nodes as node}
     {#if node.kind === "text"}
       {@render textRun(node, red)}
