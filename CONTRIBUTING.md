@@ -35,7 +35,8 @@ The workspace has two packages: [`packages/bible-core`](./packages/bible-core) (
 
 **Required:**
 
-- Formatting follows `vp fmt` and `.editorconfig`: UTF-8, LF line endings, two-space indentation, final newline. `pnpm run format:check` must pass.
+- Formatting uses `vp fmt`, including `.svelte` files. `.editorconfig` sets UTF-8, LF line endings, two-space indentation and a final newline; `fmt.printWidth` in `vite.config.ts` sets the 100-character line width and must match `.editorconfig` `max_line_length`. `pnpm run format:check` must pass.
+- In Svelte markup, keep element children tight; block boundaries may break lines. The UI offset, verse-text and separator tests enforce whitespace safety.
 - Lint warnings fail the build (`pnpm run lint` uses `--deny-warnings`).
 - Blank-line spacing between statements is enforced by `@stylistic/padding-line-between-statements`, loaded as an oxlint JS plugin in `vite.config.ts`. `pnpm exec vp lint --fix` inserts missing blank lines (oxfmt does not).
 - Code type checks under `strict` mode with `pnpm run typecheck`.
@@ -43,6 +44,7 @@ The workspace has two packages: [`packages/bible-core`](./packages/bible-core) (
 
 **Recommended:**
 
+- Use the Oxc editor extension, or run `pnpm run format`, in preference to editor Prettier for formatting.
 - Follow the style of the surrounding code, including naming, discriminated unions with a `kind` field, and `SourceError` for adapter input problems.
 - Keep functions small and pure. The package fetches nothing and renders nothing.
 - Prefer commit messages in the style of the existing history, such as `docs: clarify release guidance` or `refactor: streamline release packaging`.
