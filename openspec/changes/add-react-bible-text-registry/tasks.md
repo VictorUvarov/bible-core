@@ -25,7 +25,7 @@
 
 ## 2. Components
 
-- [ ] 2.1 Write `src/registry/bible-text/types.ts`:
+- [x] 2.1 Write `src/registry/bible-text/types.ts`:
   - `BibleHighlight`, `BibleNote`, `BibleHeading`, `BibleSegment<T>` and `BibleInline<T>`.
   - `InlineOptions<T>` with `links`, `linkHref`, `highlightLabel`, `footnoteLabel`, `renderMark`, `renderNote` and `renderLink`.
   - `BibleInlinesProps<T>` with `content` and `red`.
@@ -34,7 +34,7 @@
 
   Also write the `index.ts` barrel. Verify that typecheck passes.
 
-- [ ] 2.2 Write `bible-inlines.tsx` with no hooks:
+- [x] 2.2 Write `bible-inlines.tsx` with no hooks:
   - Text and words-of-Jesus `span.wj`.
   - `em`, `span[data-char]` and `br`.
   - Entity links as `a[data-entity-link]` through `linkHref`, a `span` when `links` is false, or `renderLink`.
@@ -44,7 +44,7 @@
 
   Verify with the tests in 3.2.
 
-- [ ] 2.3 Write `bible-footnote.tsx` as the only `"use client"` file:
+- [x] 2.3 Write `bible-footnote.tsx` as the only `"use client"` file:
   - The upstream popover with an icon-only lucide `MessageCircle` trigger.
   - `label` (default "Footnote") as `aria-label`.
   - Children inside the portaled content.
@@ -52,7 +52,7 @@
 
   Verify with the footnote test in 3.3.
 
-- [ ] 2.4 Write `bible-text.tsx` with no hooks:
+- [x] 2.4 Write `bible-text.tsx` with no hooks:
   - Call `decoratePassage` once per render.
   - Render every block kind: `h2` or `h3` by level, `p`, poetry `p[data-poetry][data-indent]` with `paddingInlineStart: "<indent>em"`, `br`, and `table > tbody > tr > td[colSpan]`.
   - Verse spans with `id` only on start segments, `data-verse`, `data-verses`, `data-offset` and `scroll-mt-24`.
@@ -63,7 +63,7 @@
 
   Verify with the tests in 3.2.
 
-- [ ] 2.5 Write `bible-text-skeleton.tsx`:
+- [x] 2.5 Write `bible-text-skeleton.tsx`:
   - The same fixed width table as the Svelte version.
   - `aria-busy="true"`, `aria-live="polite"`, `aria-label={label}`.
   - An optional `sr-only` `srLabel`.
@@ -73,8 +73,8 @@
 
 ## 3. Tests
 
-- [ ] 3.1 Add `happy-dom` and a test helper that renders with `react-dom/server` `renderToString`, parses into a happy-dom `Window`, and collects verse text by walking text nodes in `span[data-verse]`, skipping `a[data-verse-number]` and footnote triggers. Verify that `pnpm --filter @bible-atlas/ui-react test` runs from the root and that root `pnpm test` includes it.
-- [ ] 3.2 Port the cases from ui-svelte's `bible-text.test.ts` to `bible-text.test.tsx`, using the same invented `fromUsj` fixture:
+- [x] 3.1 Add `happy-dom` and a test helper that renders with `react-dom/server` `renderToString`, parses into a happy-dom `Window`, and collects verse text by walking text nodes in `span[data-verse]`, skipping `a[data-verse-number]` and footnote triggers. Verify that `pnpm --filter @bible-atlas/ui-react test` runs from the root and that root `pnpm test` includes it.
+- [x] 3.2 Port the cases from ui-svelte's `bible-text.test.ts` to `bible-text.test.tsx`, using the same invented `fromUsj` fixture:
   - unique IDs, with an ID only on start segments
   - bridge `data-verses`, label and accessible label
   - the `pv` prefix with `#vN` hrefs
@@ -90,7 +90,7 @@
 
   Verify that all tests pass.
 
-- [ ] 3.3 Add tests for:
+- [x] 3.3 Add tests for:
   - single-verse `BibleInlines` with `red`
   - `BibleFootnote`: icon trigger, label, and no text in the trigger or verse span
   - a server-only render with function props that confirms no function reaches `BibleFootnote`, for example by asserting its props are only `label` and `children`
