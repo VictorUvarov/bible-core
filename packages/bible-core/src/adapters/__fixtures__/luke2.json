@@ -1,0 +1,35 @@
+{
+  "type": "USJ",
+  "content": [
+    { "type": "book", "code": "LUK" },
+    { "type": "chapter", "number": "2" },
+    { "type": "para", "marker": "s1", "content": ["The Shepherds and the Angels"] },
+    {
+      "type": "para",
+      "marker": "p",
+      "content": [
+        { "type": "verse", "number": "8" },
+        "There were shepherds in the same country staying in the field,",
+        {
+          "type": "note",
+          "marker": "f",
+          "caller": "a",
+          "content": [{ "type": "char", "marker": "ft", "content": ["Or countryside"] }]
+        },
+        " and keeping watch by night over their flock.",
+        { "type": "verse", "number": "9" },
+        "An angel of the Lord stood by them.",
+        { "type": "verse", "number": "10" },
+        "The angel said to them, Don’t be afraid.",
+        { "type": "verse", "number": "11" },
+        "For there is born to you today a Savior.",
+        { "type": "verse", "number": "12" },
+        "This is the sign to you.",
+        { "type": "verse", "number": "13" },
+        "Suddenly, there was with the angel a multitude.",
+        { "type": "verse", "number": "14" },
+        "Glory to God in the highest."
+      ]
+    }
+  ]
+}

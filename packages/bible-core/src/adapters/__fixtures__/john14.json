@@ -1,0 +1,23 @@
+{
+  "type": "USJ",
+  "content": [
+    { "type": "book", "code": "JHN" },
+    { "type": "chapter", "number": "14" },
+    {
+      "type": "para",
+      "marker": "p",
+      "content": [
+        { "type": "verse", "number": "1" },
+        { "type": "char", "marker": "wj", "content": ["Don’t let your heart be troubled."] },
+        { "type": "verse", "number": "2" },
+        { "type": "char", "marker": "wj", "content": ["In my Father’s house are many homes."] },
+        { "type": "verse", "number": "3" },
+        {
+          "type": "char",
+          "marker": "wj",
+          "content": ["I will come again and receive you to myself."]
+        }
+      ]
+    }
+  ]
+}
