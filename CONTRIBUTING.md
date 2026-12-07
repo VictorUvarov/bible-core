@@ -19,7 +19,7 @@ Fork the repository on GitHub first and clone your fork. If `pnpm test` passes, 
 
 ## Understanding the codebase
 
-The workspace has one package, [`packages/bible-core`](./packages/bible-core), named `@bible-atlas/bible-core`. It has no runtime dependencies and no dependencies on other workspace packages. Source is in `packages/bible-core/src`, with tests next to the code and adapter fixtures in `src/adapters/__fixtures__`.
+The workspace has two packages: [`packages/bible-core`](./packages/bible-core) (`@bible-atlas/bible-core`) and [`packages/ui-svelte`](./packages/ui-svelte) (`@bible-atlas/ui-svelte`), a private SvelteKit app that builds a shadcn-svelte registry and depends on Bible Core via `workspace:*`. Bible Core has no runtime dependencies. Its source is in `packages/bible-core/src`, with tests next to the code and adapter fixtures in `src/adapters/__fixtures__`.
 
 | To learn about               | Read                                                           |
 | ---------------------------- | -------------------------------------------------------------- |
@@ -97,7 +97,7 @@ pnpm run test:git
 pnpm --filter @bible-atlas/bible-core run test
 ```
 
-The workspace currently has one package, so there are no dependent workspace packages to check. If you add one that depends on another, run the root `build`, `typecheck`, and `test` commands, which cover every package. The repository has no CI workflows, so these checks are your responsibility before submitting.
+The UI package depends on Bible Core, so the root `build`, `typecheck`, and `test` commands, which cover every package, must pass. See the [development guide](./docs/development.md) for per-package commands. The repository has no CI workflows, so these checks are your responsibility before submitting.
 
 ## Pull requests
 
