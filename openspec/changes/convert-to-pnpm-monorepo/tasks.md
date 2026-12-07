@@ -13,5 +13,5 @@
 
 ## 3. Documentation and final checks
 
-- [ ] 3.1 Update root and Core documentation with workspace commands, local release preparation, Git branch or repository publication, pinned installs, ownership transfer, migration, and rights-review steps; verify links and archive contents.
-- [ ] 3.2 Run the workspace checks, packed-consumer test, and isolated Git install test; record results and any environment limitations, including whether a hosted GitHub smoke test was possible.
+- [x] 3.1 Update root and Core documentation with workspace commands, local release preparation, Git branch or repository publication, pinned installs, ownership transfer, migration, and rights-review steps; verify links and archive contents.
+- [x] 3.2 Run the workspace checks, packed-consumer test, and isolated Git install test; record results and any environment limitations, including whether a hosted GitHub smoke test was possible.

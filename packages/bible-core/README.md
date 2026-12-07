@@ -4,19 +4,17 @@ Bible core provides book metadata, reference helpers, a passage model, and sourc
 
 ## Installation
 
-Install from a GitHub repository, substituting its owner, repository, and a commit or tag:
+Install a maintainer-provided standalone release, replacing the placeholder URL and ref:
 
 ```sh
-pnpm add github:OWNER/REPOSITORY#COMMIT_OR_TAG
+pnpm add 'git+https://github.com/OWNER/BIBLE-CORE-RELEASE.git#<tag-or-sha>'
 ```
 
-Git installations build the package during preparation. Enable install scripts and make pnpm, Node.js, and the development dependencies available to the Git dependency build. Pin a commit or tag for reproducible installs. The package metadata does not contain a repository URL. After a transfer, update the Git dependency URL; the package name and imports stay the same.
+Pin an immutable tag or full commit SHA. The Git repository root at that ref must contain the built package, including `dist`, `README.md`, and `docs`. A monorepo source branch is not an installable Core release. Releases include JavaScript and declarations and require no consumer build or development dependencies.
 
-The package is ESM-only. Node.js support for development is ^22.18, ^24.11, or >=26.
+The package is ESM-only. Its Node.js engine range is `^22.18.0 || ^24.11.0 || >=26.0.0`. The workspace uses pnpm 11.13.1. When migrating from the former root-package Git URL or after an ownership transfer, update the dependency URL/ref and lockfile; keep the package name and imports unchanged. To roll back, restore the previous dependency and lockfile pinned to the old working ref.
 
-## Development
-
-Use pnpm 11.13.1 and run `pnpm install`. Available commands are `pnpm build`, `pnpm typecheck`, `pnpm format`, `pnpm format:check`, `pnpm lint`, `pnpm test`, `pnpm test:pack`, and `pnpm fallow` (dead code, duplication, and health analysis). The pack test installs the generated archive in an independent consumer and checks all public entry points, declarations, and a fixture-backed passage.
+## Usage
 
 Import any public API from the root entry point, or use a module subpath. The [API reference](./docs/API.md) documents signatures, types, examples, and edge cases.
 
