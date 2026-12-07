@@ -158,6 +158,7 @@ it("uses a caller's canon and reports missing verse bounds", async () => {
   expect(resolveBook("extra-book", canon)).toEqual(extra);
   expect(adjacentChapters("Extra", 2, canon).next?.osis).toBe("Gen");
   expect(parseUsfmRef("xtr.1.3", config)).toEqual({ book: "XTR", chapter: 1, verse: 3 });
+  expect(validateUsfmRef("XTR.1.0", config)).toEqual({ ok: false, reason: "malformed" });
   expect(validateUsfmRef("XTR.1.4", config)).toEqual({ ok: false, reason: "out-of-range" });
   expect(validateUsfmRef("XTR.2.1", config)).toEqual({ ok: false, reason: "missing-bounds" });
   expect(formatUsfmRef({ book: "Custom", chapter: 1 })).toBe("Custom.1");

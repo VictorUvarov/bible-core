@@ -62,19 +62,47 @@ An application's stored data is converted by its own adapter. Adapters are inclu
 
 All adapters are held to the same rules. The shared suite is [`conformance.test.ts`](../packages/bible-core/src/adapters/conformance.test.ts). Each fixture is checked for:
 
-| Check              | Requirement                                                                          |
-| ------------------ | ------------------------------------------------------------------------------------ |
-| Guarantees         | `validatePassage` returns no issues.                                                 |
-| Book and chapter   | The book is resolved with `bookByUsfm`; the chapter is checked against the source.   |
-| Reference validity | Every verse is validated against the default canon as a USFM reference.              |
-| Text preservation  | `verseText` equals verse text read independently of the adapter.                     |
-| Structure          | Expected paragraphs, poetry, headings and inline kinds are present.                  |
-| Footnotes          | One `note` is included per source footnote reference.                                |
-| Direction          | `translation.direction` matches the source.                                          |
-| Purity             | The input object is not mutated.                                                     |
-| Invalid input      | Malformed input and provider error bodies are rejected with a located `SourceError`. |
+| Check              | Requirement                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| Guarantees         | `validatePassage` returns no issues.                                                  |
+| Book and chapter   | The book is resolved in the fixture canon; the chapter is checked against the source. |
+| Reference validity | Every verse satisfies the fixture numbering policy, with KJV bounds as the default.   |
+| Text preservation  | `verseText` equals verse text read independently of the adapter.                      |
+| Structure          | Expected paragraphs, poetry, headings and inline kinds are present.                   |
+| Footnotes          | One `note` is included per source footnote reference.                                 |
+| Direction          | `translation.direction` matches the source.                                           |
+| Purity             | The input object is not mutated.                                                      |
+| Invalid input      | Malformed input and provider error bodies are rejected with a located `SourceError`.  |
 
 To add an adapter, add an entry to `ADAPTERS` in that file. Supply a converter, a function that reads verse text straight from the source, a footnote counter, fixtures and invalid inputs.
+
+### Fixture numbering
+
+Omit `numbering` to use the default Protestant canon and KJV bounds. For positive canonical references, supply a `ReferenceConfig`:
+
+```ts
+import { BOOKS } from "../books.ts";
+
+numbering: {
+  kind: "canonical",
+  config: {
+    canon: BOOKS,
+    chapterVerseCounts: { Ps: Array.from({ length: 150 }, () => 7) },
+  },
+},
+```
+
+This synthetic example allows verses 1–7 in each Psalm. The counts are keyed by OSIS book code. The fixture book is resolved in the supplied canon.
+
+For source numbering such as verse 0, declare the complete expected list in source order:
+
+```ts
+numbering: { kind: "source", expectedVerses: [0, 1, 2] },
+```
+
+Declare this list independently of adapter output and the text oracle. Missing, extra or reordered verse starts fail the check. Continuation segments do not add another number. The public `validateUsfmRef` parser still rejects verse 0, even with a custom configuration.
+
+Structural `validatePassage` checks run for every fixture in a separate test. Neither numbering mode bypasses those checks or the independent text oracle. Synthetic examples for both modes are included alongside the real fixtures in the shared suite.
 
 ### Fixtures
 

@@ -2,7 +2,7 @@
 // provider data where its license allows. Add a new adapter by adding an entry to ADAPTERS.
 import { describe, expect, it } from "vite-plus/test";
 import { bookByUsfm } from "../books.ts";
-import { validateUsfmRef } from "../refs.ts";
+import { formatUsfmRef, validateUsfmRef, type ReferenceConfig } from "../refs.ts";
 import {
   SourceError,
   validatePassage,
@@ -26,6 +26,15 @@ import usjPsalm23 from "./__fixtures__/psalm23.json";
 import usjLuke2 from "./__fixtures__/luke2.json";
 import usjJohn14 from "./__fixtures__/john14.json";
 
+type FixtureNumbering =
+  | { kind: "canonical"; config: ReferenceConfig }
+  | { kind: "source"; expectedVerses: readonly number[] };
+
+const fixtureCanon = (fixture: Fixture) =>
+  fixture.numbering?.kind === "canonical" ? fixture.numbering.config.canon : undefined;
+
+const verse = (n: number, start = true) => ({ verse: n, start, content: [] });
+
 type Fixture = {
   name: string;
   input: unknown;
@@ -36,6 +45,8 @@ type Fixture = {
   /** Block and inline kinds the source contains, so their loss is detected. */
   kinds: string[];
   direction?: "ltr" | "rtl";
+  /** Omit for default KJV bounds. Source expectations must be declared independently. */
+  numbering?: FixtureNumbering;
 };
 
 type Adapter = {
@@ -69,6 +80,58 @@ function usjWalk(input: unknown, visit: (node: UsjNode | string, verse: number) 
   walk((input as UsjNode).content ?? []);
 }
 
+// Synthetic schema examples use invented text, not a Bible translation.
+const sourceNumberingFixture: Fixture = {
+  name: "Synthetic source numbering (verse zero)",
+  input: {
+    translation: { id: "synthetic" },
+    book: { id: "PSA" },
+    chapter: {
+      number: 1,
+      footnotes: [],
+      content: [
+        { type: "verse", number: 0, content: ["Source title"] },
+        { type: "verse", number: 1, content: ["Source body"] },
+      ],
+    },
+  },
+  oracle: {
+    chapter: {
+      content: [
+        { type: "verse", number: 0, text: "Source title" },
+        { type: "verse", number: 1, text: "Source body" },
+      ],
+    },
+  },
+  book: "PSA",
+  chapter: 1,
+  kinds: ["para"],
+  numbering: { kind: "source", expectedVerses: [0, 1] },
+};
+
+const customReferenceConfig: ReferenceConfig = {
+  canon: [{ order: 1, usfm: "XTR", osis: "Extra", name: "Extra", slug: "extra", chapters: 1 }],
+  chapterVerseCounts: { Extra: [2] },
+};
+
+const customCanonFixture: Fixture = {
+  name: "Synthetic custom canon and bounds",
+  input: {
+    translation: { id: "synthetic" },
+    book: { id: "XTR" },
+    chapter: {
+      number: 1,
+      footnotes: [],
+      content: [{ type: "verse", number: 2, content: ["Custom body"] }],
+    },
+  },
+  oracle: { chapter: { content: [{ type: "verse", number: 2, text: "Custom body" }] } },
+  book: "XTR",
+  chapter: 1,
+  kinds: ["para"],
+  numbering: { kind: "canonical", config: customReferenceConfig },
+};
+
 const ADAPTERS: Adapter[] = [
   {
     name: "Free Use Bible",
@@ -88,6 +151,8 @@ const ADAPTERS: Adapter[] = [
         .flatMap((item) => item.content ?? [])
         .filter((part) => typeof part === "object" && "noteId" in part).length,
     fixtures: [
+      sourceNumberingFixture,
+      customCanonFixture,
       {
         name: "BSB John 3 (prose, headings, words of Jesus)",
         input: bsbJohn3,
@@ -267,6 +332,27 @@ function verseNumbers(passage: Passage): number[] {
     .map((segment) => segment.verse);
 }
 
+/** Numbering policy is checked separately from Passage structure and the text oracle. */
+function numberingProblems(passage: Passage, numbering?: FixtureNumbering): string[] {
+  const verses = verseNumbers(passage);
+
+  if (numbering?.kind === "source") {
+    return verses.length === numbering.expectedVerses.length &&
+      verses.every((verse, i) => verse === numbering.expectedVerses[i])
+      ? []
+      : [
+          `expected source verses ${JSON.stringify(numbering.expectedVerses)}, got ${JSON.stringify(verses)}`,
+        ];
+  }
+
+  return verses.flatMap((verse) => {
+    const ref = formatUsfmRef({ book: passage.book, chapter: passage.chapter, verse });
+    const result = validateUsfmRef(ref, numbering?.config);
+
+    return result.ok ? [] : [`${ref}: ${result.reason}`];
+  });
+}
+
 describe.each(ADAPTERS)("$name adapter conformance", (adapter) => {
   describe.each(adapter.fixtures)("$name", (fixture) => {
     // Convert inside each test so a failure names the fixture instead of aborting the file.
@@ -279,16 +365,14 @@ describe.each(ADAPTERS)("$name adapter conformance", (adapter) => {
     it("identifies the book and chapter", () => {
       const passage = convert();
       expect(passage.book).toBe(fixture.book);
-      expect(bookByUsfm(passage.book)).toBeDefined();
+
+      expect(bookByUsfm(passage.book, fixtureCanon(fixture))).toBeDefined();
+
       expect(passage.chapter).toBe(fixture.chapter);
     });
 
-    it("produces verse references that validate against the default canon", () => {
-      const passage = convert();
-      for (const verse of verseNumbers(passage))
-        expect(validateUsfmRef(`${passage.book}.${passage.chapter}.${verse}`)).toMatchObject({
-          ok: true,
-        });
+    it("satisfies its declared numbering policy or default KJV bounds", () => {
+      expect(numberingProblems(convert(), fixture.numbering)).toEqual([]);
     });
 
     it("preserves the visible text of every verse", () => {
@@ -336,9 +420,66 @@ describe.each(ADAPTERS)("$name adapter conformance", (adapter) => {
   });
 });
 
-describe("validatePassage", () => {
-  const verse = (n: number, start = true) => ({ verse: n, start, content: [] });
+describe("fixture numbering policy", () => {
+  const passage = (verses: number[], book = "PSA", chapter = 1): Passage => ({
+    book,
+    chapter,
+    blocks: [
+      {
+        kind: "para",
+        verses: verses.map((n) => verse(n)),
+      },
+    ],
+  });
 
+  it.each([{ verses: [0, 2] }, { verses: [0] }, { verses: [0, 1, 2] }, { verses: [1, 0] }])(
+    "rejects unexpected, missing or reordered source numbers: $verses",
+    ({ verses }) => {
+      const output = passage(verses);
+
+      expect(validatePassage(output)).toEqual([]);
+
+      expect(numberingProblems(output, sourceNumberingFixture.numbering)).toEqual([
+        `expected source verses [0,1], got ${JSON.stringify(verses)}`,
+      ]);
+    },
+  );
+
+  it("keeps structural validation independent of explicit source numbering", () => {
+    const output = passage([0, 1]);
+    output.blocks.push({ kind: "heading", level: -1, text: "Invalid level" });
+
+    expect(numberingProblems(output, sourceNumberingFixture.numbering)).toEqual([]);
+
+    expect(validatePassage(output)).toEqual([
+      { path: "$.blocks[1].level", message: "Expected a nonnegative integer" },
+    ]);
+  });
+
+  it("rejects references outside the custom canon and bounds", () => {
+    expect(
+      numberingProblems(fromFreeUseBible(customCanonFixture.input), customCanonFixture.numbering),
+    ).toEqual([]);
+
+    for (const [output, expected] of [
+      [passage([3], "XTR"), ["XTR.1.3: out-of-range"]],
+      [passage([1], "XTR", 2), ["XTR.2.1: out-of-range"]],
+      [passage([1], "PSA"), ["PSA.1.1: unknown-book"]],
+    ] as const) {
+      expect(validatePassage(output)).toEqual([]);
+      expect(numberingProblems(output, customCanonFixture.numbering)).toEqual(expected);
+    }
+  });
+
+  it("retains default KJV bounds when no numbering policy is supplied", () => {
+    expect(numberingProblems(passage([6], "PSA", 23))).toEqual([]);
+    expect(numberingProblems(passage([7], "PSA", 23))).toEqual(["PSA.23.7: out-of-range"]);
+    expect(numberingProblems(passage([0]))).toEqual(["PSA.1.0: malformed"]);
+    expect(numberingProblems(passage([2], "XTR"))).toEqual(["XTR.1.2: unknown-book"]);
+  });
+});
+
+describe("validatePassage", () => {
   it("accepts a minimal passage", () => {
     expect(validatePassage({ book: "JHN", chapter: 1, blocks: [] })).toEqual([]);
   });
