@@ -6,10 +6,10 @@ Integration with Seed Bible and the Free Use Bible API is proposed here. It is a
 
 Every statement below was checked against upstream source, not forks:
 
-| Repository                                                        | Branch    | Commit     | Date       | License           |
-| ----------------------------------------------------------------- | --------- | ---------- | ---------- | ----------------- |
-| [HelloAOLab/bible-api](https://github.com/HelloAOLab/bible-api)   | `main`    | `072271f2` | 2026-12-04 | MIT               |
-| [HelloAOLab/seed-bible](https://github.com/HelloAOLab/seed-bible) | `develop` | `e019922d` | 2026-12-04 | AGPL-3.0-or-later |
+| Repository                                                                        | Branch    | Commit     | Date       | License           |
+| --------------------------------------------------------------------------------- | --------- | ---------- | ---------- | ----------------- |
+| [HelloAOLab/bible-api](https://github.com/HelloAOLab/bible-api/commit/072271f2)   | `main`    | `072271f2` | 2026-12-04 | MIT               |
+| [HelloAOLab/seed-bible](https://github.com/HelloAOLab/seed-bible/commit/e019922d) | `develop` | `e019922d` | 2026-12-04 | AGPL-3.0-or-later |
 
 The Free Use Bible adapter was also run against live API data. See [Validation against real data](#validation-against-real-data).
 
