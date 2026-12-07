@@ -5,7 +5,7 @@ The implementation for this change already exists, uncommitted, in the working t
 Constraints:
 
 - **Compatibility:** consumers depend on the existing exports, the verse markup contract and UTF-16 offsets, so changes must be additive.
-- **External repositories:** Bible Atlas and Seed Bible must not be modified. Claims about them come from upstream HelloAOLab source, not the local forks.
+- **External repositories:** consumer applications must not be modified. Claims about Seed Bible come from upstream HelloAOLab source, not the local forks. Bible Atlas application internals are kept out of public docs.
 - **Commands:** the workspace runs through `pnpm run <script>` from the root. `vp` is the formatter and linter, not a test runner.
 
 ## Goals / Non-Goals
@@ -45,7 +45,7 @@ Constraints:
 
 ## Risks / Trade-offs
 
-- **[Offset shift after footnotes]** Highlights stored against the old Free Use Bible text may move by one character. → Documented in the API reference. Atlas uses its own adapter, so it is not affected.
+- **[Offset shift after footnotes]** Highlights stored against the old Free Use Bible text may move by one character. → Documented in the API reference.
 - **[CI not yet run on GitHub]** The workflow was only checked locally. → The first pull request runs it. Fix any runner-specific failure there.
 - **[Lint flake]** The linter's JS plugin once failed with "ESLint output (JSON parse failed)", then passed on reruns. → Rerun once before treating it as a real failure.
 - **[Fixture rights]** BSB and Van Dyck are public domain according to API metadata only. → Recorded in the provenance notice as unconfirmed.

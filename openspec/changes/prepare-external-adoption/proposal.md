@@ -1,6 +1,6 @@
 ## Why
 
-Bible Core is meant to be adopted by readers other than Bible Atlas, starting with Seed Bible and the Free Use Bible API. Running the Free Use Bible adapter over real API data showed it rejected 117 BSB Psalms and joined words separated by footnote markers ("onlySon"). The project also had no license, no CI, no documented passage guarantees, and no way to hold adapters to a common standard.
+Bible Core is meant to be adopted by external readers, starting with Seed Bible and the Free Use Bible API. Running the Free Use Bible adapter over real API data showed it rejected 117 BSB Psalms and joined words separated by footnote markers ("onlySon"). The project also had no license, no CI, no documented passage guarantees, and no way to hold adapters to a common standard.
 
 The implementation for this change already exists, uncommitted, in the working tree on `main`. This change records it as a reviewable plan, so it can be verified, reviewed, submitted and archived.
 
@@ -21,7 +21,7 @@ The implementation for this change already exists, uncommitted, in the working t
   - License the code under MIT, ship `LICENSE` in the Bible Core package, and require it in release trees.
 - **Documentation:**
   - Rewrite the root README.
-  - Add guides for the passage model, adapters, customization and roadmap, plus Bible Atlas and Seed Bible integration plans. Licensing is covered by `LICENSE` and the provenance notice, not a separate guide.
+  - Add guides for the passage model, adapters, customization and roadmap, plus a Seed Bible integration plan. Bible Atlas application internals are kept out of public docs. Licensing is covered by `LICENSE` and the provenance notice, not a separate guide.
   - Update the API reference, provenance notice, architecture, development guide, CONTRIBUTING and the UI READMEs.
 
 No change is breaking. All additions are optional fields, new exports or new attributes.
@@ -49,4 +49,4 @@ No change is breaking. All additions are optional fields, new exports or new att
   - Component markup gains data attributes and may gain a `dir` attribute.
 - **Packaging:** `LICENSE` is added to the package `files` and to release-tree verification. `license: "MIT"` is set in all package manifests.
 - **Infrastructure:** new `.github/workflows/ci.yml`.
-- **External repositories:** none changed. Bible Atlas and Seed Bible plans are documentation only.
+- **External repositories:** none changed. The Seed Bible integration plan is documentation only.

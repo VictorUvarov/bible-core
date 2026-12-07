@@ -25,9 +25,15 @@ The repository code SHALL be licensed under the MIT License. A `LICENSE` file SH
 
 ### Requirement: Adoption documentation
 
-The repository SHALL document the passage model and its guarantees, adapter development and conformance, component customization, the roadmap, and integration plans for Bible Atlas and Seed Bible. Every TypeScript example in the documentation SHALL type check against the real public exports.
+The repository SHALL document the passage model and its guarantees, adapter development and conformance, component customization, the roadmap, and an integration plan for Seed Bible. Shipped docs SHALL NOT reference Bible Atlas application internals. Every TypeScript example in the documentation SHALL type check against the real public exports.
 
 #### Scenario: Example accuracy
 
 - **WHEN** the TypeScript examples in the docs are extracted and type checked against the workspace
 - **THEN** they compile without errors
+
+#### Scenario: No Bible Atlas internals in shipped docs
+
+- **WHEN** a consumer reads the shipped documentation
+- **THEN** it contains no Bible Atlas application file paths, component or function names, message keys, storage or markup formats, route or hash formats, alias setup, vendored-copy or drift state, or migration plan
+- **AND** the `@bible-atlas/` scope, package names and registry name may remain
