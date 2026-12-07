@@ -13,6 +13,8 @@ This guide covers working in the Bible Core workspace. For the structure of the 
 
 The pinned pnpm version is selected automatically by Corepack.
 
+The browser test needs Chromium. Install it once with `pnpm exec playwright install chromium`.
+
 ## Setup
 
 ```sh
@@ -40,19 +42,20 @@ Use `pnpm install --frozen-lockfile` to install exactly what `pnpm-lock.yaml` re
 
 Packages are checked across the workspace by root scripts.
 
-| Command                      | What it does                                                                                                              |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm run build`             | Runs `build` in every package                                                                                             |
-| `pnpm run typecheck`         | Runs `typecheck` in every package                                                                                         |
-| `pnpm test`                  | Runs `test` in every package, then the release generator tests (`pnpm run test:release`)                                  |
-| `pnpm run test:pack`         | Builds and packs Bible Core only, then checks imports and declarations in a temporary consumer                            |
-| `pnpm run test:git`          | Generates a release tree, commits it to a temporary Git repository, and installs it pinned by SHA in a temporary consumer |
-| `pnpm run format`            | Applies formatting with `vp fmt`                                                                                          |
-| `pnpm run format:check`      | Checks formatting without changing files                                                                                  |
-| `pnpm run lint`              | Runs `vp lint --deny-warnings`                                                                                            |
-| `pnpm run fallow`            | Runs Fallow static analysis                                                                                               |
-| `pnpm run registry:validate` | Checks both registry schemas and source paths with the pinned shadcn CLI                                                  |
-| `pnpm run release:tree`      | Generates a standalone release tree. See [Releasing](./guides/releasing.md)                                               |
+| Command                      | What it does                                                                                                                            |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm run build`             | Runs `build` in every package                                                                                                           |
+| `pnpm run typecheck`         | Runs `typecheck` in every package                                                                                                       |
+| `pnpm test`                  | Runs `test` in every package, then the release generator tests (`pnpm run test:release`) and the browser test (`pnpm run test:browser`) |
+| `pnpm run test:browser`      | Checks registry words-of-Jesus colors in real Chromium                                                                                  |
+| `pnpm run test:pack`         | Builds and packs Bible Core only, then checks imports and declarations in a temporary consumer                                          |
+| `pnpm run test:git`          | Generates a release tree, commits it to a temporary Git repository, and installs it pinned by SHA in a temporary consumer               |
+| `pnpm run format`            | Applies formatting with `vp fmt`                                                                                                        |
+| `pnpm run format:check`      | Checks formatting without changing files                                                                                                |
+| `pnpm run lint`              | Runs `vp lint --deny-warnings`                                                                                                          |
+| `pnpm run fallow`            | Runs Fallow static analysis                                                                                                             |
+| `pnpm run registry:validate` | Checks both registry schemas and source paths with the pinned shadcn CLI                                                                |
+| `pnpm run release:tree`      | Generates a standalone release tree. See [Releasing](./guides/releasing.md)                                                             |
 
 The full verification sequence is:
 
@@ -128,7 +131,7 @@ React `dev`, `build` and `preview` use Vite+ with the React and Tailwind plugins
 
 ## Tests
 
-Tests are colocated with the code as `*.test.ts` files and run with Vite+ in a Node environment. Adapter fixtures are in `packages/bible-core/src/adapters/__fixtures__`. Every adapter also runs the shared conformance suite in `src/adapters/conformance.test.ts`. See [Adapter development](./adapters.md#conformance-tests). `pnpm test` also runs `scripts/release-tree.test.mjs` with `node --test`.
+Tests are colocated with the code as `*.test.ts` files and run with Vite+ in a Node environment. Adapter fixtures are in `packages/bible-core/src/adapters/__fixtures__`. Every adapter also runs the shared conformance suite in `src/adapters/conformance.test.ts`. See [Adapter development](./adapters.md#conformance-tests). `pnpm test` includes `pnpm run test:browser` and runs `scripts/release-tree.test.mjs` with `node --test`.
 
 ## Type checking, linting, and formatting
 

@@ -34,6 +34,19 @@ Highlights expose `data-hl-id`, `data-hl-ids` and optional `data-hl-color`. Host
 
 The [SSR contract tests](./src/registry/bible-text/bible-text.test.tsx) and [client tests](./src/registry/bible-text/bible-text.client.test.tsx) cover offsets, highlights, notes and hydration.
 
+To inherit surrounding text color instead of the default red, set `--bible-words-of-jesus: currentColor` on a common ancestor. A host can conditionally color the existing `.wj` hook:
+
+```css
+.reader {
+  --bible-words-of-jesus: currentColor;
+}
+.reader.red-letters .wj {
+  color: #b91c1c;
+}
+```
+
+Toggle `red-letters` on the reader to enable the host color. Nested variable overrides and normal CSS specificity still apply. See [Component customization](../../docs/customization.md#host-controlled-words-of-jesus-color).
+
 ## Install into an app
 
 Start with a React 19 app configured for Tailwind 4 and shadcn (`components.json`, aliases and utils). The source uses style `radix-nova`, base colour `stone` and lucide icons, initialized with **shadcn 4.24.1**.
