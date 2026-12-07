@@ -1,0 +1,368 @@
+// Adapter conformance: every adapter is held to the same Passage guarantees, using real
+// provider data where its license allows. Add a new adapter by adding an entry to ADAPTERS.
+import { describe, expect, it } from "vite-plus/test";
+import { bookByUsfm } from "../books.ts";
+import { validateUsfmRef } from "../refs.ts";
+import { SourceError, validatePassage, verseText, type Inline, type Passage } from "../passage.ts";
+import { fromFreeUseBible } from "./freeUseBible.ts";
+import { fromUsj, type UsjNode } from "./usj.ts";
+import bsbJohn3 from "./__fixtures__/free-use-bible/bsb-jhn-3.json";
+import bsbPsalm23 from "./__fixtures__/free-use-bible/bsb-psa-23.json";
+import bsbLuke2 from "./__fixtures__/free-use-bible/bsb-luk-2.json";
+import vdvPsalm23 from "./__fixtures__/free-use-bible/arb-vdv-psa-23.json";
+import bsbJohn3Simple from "./__fixtures__/free-use-bible/bsb-jhn-3.simple.json";
+import bsbPsalm23Simple from "./__fixtures__/free-use-bible/bsb-psa-23.simple.json";
+import bsbLuke2Simple from "./__fixtures__/free-use-bible/bsb-luk-2.simple.json";
+import vdvPsalm23Simple from "./__fixtures__/free-use-bible/arb-vdv-psa-23.simple.json";
+import usjPsalm23 from "./__fixtures__/psalm23.json";
+import usjLuke2 from "./__fixtures__/luke2.json";
+import usjJohn14 from "./__fixtures__/john14.json";
+
+type Fixture = {
+  name: string;
+  input: unknown;
+  /** An independent plain-text rendition of the same chapter from the provider, if it has one. */
+  oracle?: unknown;
+  book: string;
+  chapter: number;
+  /** Block and inline kinds the source contains, so their loss is detected. */
+  kinds: string[];
+  direction?: "ltr" | "rtl";
+};
+
+type Adapter = {
+  name: string;
+  convert: (input: unknown) => Passage;
+  /** Visible text of each verse, read independently of the adapter. */
+  sourceVerses: (fixture: Fixture) => Map<number, string>;
+  /** Number of footnote references in the source. */
+  sourceNotes: (input: unknown) => number;
+  fixtures: Fixture[];
+  /** Well-formed JSON that the adapter must reject with a SourceError. */
+  invalid: [string, unknown][];
+};
+
+type FubPart = string | { text?: string; noteId?: number };
+type FubItem = { type: string; number?: number; content?: FubPart[] };
+const fubItems = (input: unknown) => (input as { chapter: { content: FubItem[] } }).chapter.content;
+
+function usjWalk(input: unknown, visit: (node: UsjNode | string, verse: number) => void): void {
+  let verse = 0;
+
+  function walk(nodes: readonly (UsjNode | string)[]): void {
+    for (const node of nodes) {
+      if (typeof node !== "string" && node.type === "verse" && node.number !== undefined)
+        verse = Number.parseInt(String(node.number), 10);
+      visit(node, verse);
+      if (typeof node !== "string" && node.type !== "note") walk(node.content ?? []);
+    }
+  }
+
+  walk((input as UsjNode).content ?? []);
+}
+
+const ADAPTERS: Adapter[] = [
+  {
+    name: "Free Use Bible",
+    convert: (input) => fromFreeUseBible(input),
+    // The API's own simple format is the oracle. Its newlines mark line and paragraph breaks,
+    // which a passage expresses as blocks instead of text.
+    sourceVerses: ({ oracle }) =>
+      new Map(
+        (
+          oracle as { chapter: { content: { type: string; number: number; text: string }[] } }
+        ).chapter.content
+          .filter((item) => item.type === "verse")
+          .map((item) => [item.number, item.text.replaceAll("\n", "")]),
+      ),
+    sourceNotes: (input) =>
+      fubItems(input)
+        .flatMap((item) => item.content ?? [])
+        .filter((part) => typeof part === "object" && "noteId" in part).length,
+    fixtures: [
+      {
+        name: "BSB John 3 (prose, headings, words of Jesus)",
+        input: bsbJohn3,
+        oracle: bsbJohn3Simple,
+        book: "JHN",
+        chapter: 3,
+        kinds: ["heading", "para", "lineBreak", "note", "wj"],
+        direction: "ltr",
+      },
+      {
+        name: "BSB Psalm 23 (poetry, descriptive title)",
+        input: bsbPsalm23,
+        oracle: bsbPsalm23Simple,
+        book: "PSA",
+        chapter: 23,
+        kinds: ["heading", "para", "poetry", "note", "char"],
+        direction: "ltr",
+      },
+      {
+        name: "BSB Luke 2 (prose with embedded poetry)",
+        input: bsbLuke2,
+        oracle: bsbLuke2Simple,
+        book: "LUK",
+        chapter: 2,
+        kinds: ["heading", "para", "poetry", "note"],
+        direction: "ltr",
+      },
+      {
+        name: "Arabic Van Dyck Psalm 23 (right-to-left)",
+        input: vdvPsalm23,
+        oracle: vdvPsalm23Simple,
+        book: "PSA",
+        chapter: 23,
+        kinds: ["heading", "para", "lineBreak"],
+        direction: "rtl",
+      },
+    ],
+    invalid: [
+      ["a non-object", "chapter"],
+      ["an error body", { error: "Not found" }],
+      ["a missing chapter", { translation: {}, book: { id: "JHN" } }],
+      [
+        "an unknown content type",
+        {
+          translation: {},
+          book: { id: "JHN" },
+          chapter: { number: 1, footnotes: [], content: [{ type: "table" }] },
+        },
+      ],
+      [
+        "a non-numeric verse",
+        {
+          translation: {},
+          book: { id: "JHN" },
+          chapter: {
+            number: 1,
+            footnotes: [],
+            content: [{ type: "verse", number: "1", content: [] }],
+          },
+        },
+      ],
+    ],
+  },
+  {
+    name: "USJ",
+    convert: fromUsj,
+    sourceVerses({ input }) {
+      const verses = new Map<number, string>();
+
+      usjWalk(input, (node, verse) => {
+        if (typeof node === "string" && verse > 0)
+          verses.set(verse, (verses.get(verse) ?? "") + node);
+      });
+
+      return verses;
+    },
+    sourceNotes(input) {
+      let count = 0;
+
+      usjWalk(input, (node) => {
+        if (typeof node !== "string" && node.type === "note") count++;
+      });
+
+      return count;
+    },
+    fixtures: [
+      {
+        name: "Psalm 23 excerpt (poetry, descriptive title)",
+        input: usjPsalm23,
+        book: "PSA",
+        chapter: 23,
+        kinds: ["heading", "poetry"],
+      },
+      {
+        name: "Luke 2 excerpt (headings, notes)",
+        input: usjLuke2,
+        book: "LUK",
+        chapter: 2,
+        kinds: ["heading", "para", "note"],
+      },
+      {
+        name: "John 14 excerpt (words of Jesus)",
+        input: usjJohn14,
+        book: "JHN",
+        chapter: 14,
+        kinds: ["para", "wj"],
+      },
+    ],
+    invalid: [
+      ["a non-object", "chapter"],
+      ["an error body", { error: "Not found" }],
+      ["a document without a chapter", { type: "USJ", content: [{ type: "book", code: "JHN" }] }],
+      [
+        "an unknown paragraph marker",
+        {
+          type: "USJ",
+          content: [
+            { type: "book", code: "JHN" },
+            { type: "chapter", number: "1" },
+            { type: "para", marker: "zz", content: [] },
+          ],
+        },
+      ],
+      [
+        "an invalid verse label",
+        {
+          type: "USJ",
+          content: [
+            { type: "book", code: "JHN" },
+            { type: "chapter", number: "1" },
+            { type: "para", marker: "p", content: [{ type: "verse", number: "x" }] },
+          ],
+        },
+      ],
+    ],
+  },
+];
+
+/** Kinds of every block and inline node in the passage. */
+function kindsOf(passage: Passage): Set<string> {
+  const kinds = new Set<string>();
+
+  function inlines(nodes: readonly Inline[]): void {
+    for (const node of nodes) {
+      kinds.add(node.kind);
+      if ("children" in node) inlines(node.children);
+    }
+  }
+
+  for (const block of passage.blocks) {
+    kinds.add(block.kind);
+    if (block.kind === "heading") inlines(block.content ?? []);
+    if (block.kind === "para" || block.kind === "poetry")
+      for (const segment of block.verses) inlines(segment.content);
+    if (block.kind === "table")
+      for (const row of block.rows)
+        for (const cell of row.cells) for (const segment of cell.verses) inlines(segment.content);
+  }
+
+  return kinds;
+}
+
+function verseNumbers(passage: Passage): number[] {
+  return passage.blocks
+    .flatMap((block) =>
+      block.kind === "para" || block.kind === "poetry"
+        ? block.verses
+        : block.kind === "table"
+          ? block.rows.flatMap((row) => row.cells.flatMap((cell) => cell.verses))
+          : [],
+    )
+    .filter((segment) => segment.start)
+    .map((segment) => segment.verse);
+}
+
+function noteCount(passage: Passage): number {
+  return JSON.stringify(passage.blocks).split('"kind":"note"').length - 1;
+}
+
+describe.each(ADAPTERS)("$name adapter conformance", (adapter) => {
+  describe.each(adapter.fixtures)("$name", (fixture) => {
+    // Convert inside each test so a failure names the fixture instead of aborting the file.
+    const convert = () => adapter.convert(structuredClone(fixture.input));
+
+    it("meets every Passage guarantee", () => {
+      expect(validatePassage(convert())).toEqual([]);
+    });
+
+    it("identifies the book and chapter", () => {
+      const passage = convert();
+      expect(passage.book).toBe(fixture.book);
+      expect(bookByUsfm(passage.book)).toBeDefined();
+      expect(passage.chapter).toBe(fixture.chapter);
+    });
+
+    it("produces verse references that validate against the default canon", () => {
+      const passage = convert();
+      for (const verse of verseNumbers(passage))
+        expect(validateUsfmRef(`${passage.book}.${passage.chapter}.${verse}`)).toMatchObject({
+          ok: true,
+        });
+    });
+
+    it("preserves the visible text of every verse", () => {
+      const passage = convert();
+      const source = adapter.sourceVerses(fixture);
+      expect(source.size).toBeGreaterThan(0);
+      expect(new Set(verseNumbers(passage))).toEqual(new Set(source.keys()));
+      for (const [verse, text] of source) expect(verseText(passage, verse)).toBe(text);
+    });
+
+    it("preserves paragraphs, poetry, headings and inline structure", () => {
+      const passage = convert();
+      const kinds = kindsOf(passage);
+      for (const kind of fixture.kinds) expect(kinds, kind).toContain(kind);
+    });
+
+    it("keeps every footnote reference", () => {
+      const passage = convert();
+      expect(noteCount(passage)).toBe(adapter.sourceNotes(fixture.input));
+    });
+
+    it("reports the text direction when the source supplies it", () => {
+      const passage = convert();
+      expect(passage.translation?.direction).toBe(fixture.direction);
+    });
+
+    it("does not mutate its input", () => {
+      const input = structuredClone(fixture.input);
+      adapter.convert(input);
+      expect(input).toEqual(fixture.input);
+    });
+  });
+
+  it.each(adapter.invalid)("rejects %s with a located SourceError", (_, input) => {
+    try {
+      adapter.convert(input);
+    } catch (error) {
+      expect(error).toBeInstanceOf(SourceError);
+      expect((error as SourceError).path).toMatch(/^\$/);
+
+      return;
+    }
+
+    throw new Error("expected a SourceError");
+  });
+});
+
+describe("validatePassage", () => {
+  const verse = (n: number, start = true) => ({ verse: n, start, content: [] });
+
+  it("accepts a minimal passage", () => {
+    expect(validatePassage({ book: "JHN", chapter: 1, blocks: [] })).toEqual([]);
+  });
+
+  it("locates broken guarantees", () => {
+    const issues = validatePassage({
+      book: "",
+      chapter: 0,
+      translation: { id: "x", direction: "up" },
+      blocks: [
+        { kind: "para", verses: [verse(2, false), verse(1), verse(1)] },
+        { kind: "poetry", indent: 5, verses: [] },
+        { kind: "heading", level: 1, text: "A", content: [{ kind: "text", text: "B" }] },
+        { kind: "para", verses: [{ ...verse(3), content: [{ kind: "char", children: [] }] }] },
+        { kind: "aside" },
+      ],
+    });
+
+    expect(issues.map((issue) => issue.path)).toEqual([
+      "$.book",
+      "$.chapter",
+      "$.translation.direction",
+      "$.blocks[0].verses[0].start",
+      "$.blocks[0].verses[2].start",
+      "$.blocks[1].indent",
+      "$.blocks[2].text",
+      "$.blocks[3].verses[0].content[0].marker",
+      "$.blocks[4].kind",
+    ]);
+  });
+
+  it("rejects non-objects", () => {
+    expect(validatePassage(null)).toEqual([{ path: "$", message: "Expected an object" }]);
+  });
+});
