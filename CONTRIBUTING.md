@@ -11,8 +11,8 @@ Prerequisites are Node.js `^22.18.0 || ^24.11.0 || >=26.0.0` and pnpm `11.13.1`.
 ```sh
 git clone https://github.com/<your-username>/bible-core.git
 cd bible-core
-pnpm install
-pnpm test
+vp install
+vp test
 ```
 
 Fork the repository on GitHub first and clone your fork. If `pnpm test` passes, your environment works. The [development guide](./docs/development.md) lists every command.
