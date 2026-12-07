@@ -2,16 +2,18 @@
 
 ## Overview
 
-Bible Core is a pnpm workspace (`pnpm-workspace.yaml` lists `packages/*`). It holds `@bible-atlas/bible-core` and `@bible-atlas/ui-svelte`. The workspace root is private and is not a distributable artifact.
+Bible Core is a pnpm workspace (`pnpm-workspace.yaml` lists `packages/*`). It holds `@bible-atlas/bible-core`, `@bible-atlas/ui-svelte` and `@bible-atlas/ui-react`. The workspace root is private and is not a distributable artifact.
 
 ```text
 .
 ├── packages/
 │   ├── bible-core/        @bible-atlas/bible-core
-│       ├── src/           library source, colocated tests, fixtures
-│       ├── scripts/       build, pack, and consumer verification scripts
-│       └── docs/          API reference and data provenance notice
-│   └── ui-svelte/         private SvelteKit demo and copy-in component registry
+│   │   ├── src/           library source, colocated tests, fixtures
+│   │   ├── scripts/       build, pack, and consumer verification scripts
+│   │   └── docs/          API reference and data provenance notice
+│   ├── ui-svelte/         private SvelteKit demo and copy-in component registry
+│   └── ui-react/          private Vite React demo and GitHub source registry
+├── registry.json          React shadcn registry, repository-relative source paths
 ├── scripts/               release tree generator and its tests
 ├── openspec/              workspace specification and archived change records
 ├── package.json           root scripts and shared dev dependencies
@@ -36,6 +38,12 @@ It does not fetch data, render HTML, or contain application code.
 A private SvelteKit app with a shadcn-svelte registry and an invented-text demo. It depends on Bible Core through `workspace:*` for passage types and decoration. `BibleText` decorates a passage once and renders it through recursive `BibleInlines`; `BibleFootnote` uses the upstream popover. `BibleTextSkeleton` is a separate registry item using the upstream skeleton.
 
 Apps install copied source with the shadcn CLI, which rewrites primitive and utility imports to their aliases. Selection text and verse-relative UTF-16 offsets are checked by SSR tests. Registry JSON is generated separately into gitignored `static/r/`. The root build, typecheck and test commands include this app; pack and Git release checks remain specific to Bible Core. See the [UI package README](../packages/ui-svelte/README.md) for props, the DOM contract and installation.
+
+### `@bible-atlas/ui-react`
+
+A private Vite + React 19 app and shadcn GitHub source registry. It depends on Bible Core through `workspace:*` for passage types and decoration, and renders the same DOM and verse-relative UTF-16 offset contract as the Svelte registry. Source lives under `src/registry/bible-text/`; the demo uses invented text. `BibleText`, `BibleInlines` and `BibleTextSkeleton` are server-first; only `BibleFootnote` is a client boundary, accepting a label and rendered children.
+
+The repository-root `registry.json` defines the text and standalone skeleton items. Consumers install copied files with `owner/repo/item#ref`, pinning a tag or full SHA. The CLI rewrites primitive and utility aliases and merges the zero-specificity global styles from the item's CSS. There is no hosted registry or committed generated JSON. Root build, typecheck, lint, format and test commands cover the app; pack and Git release tooling still cover only Bible Core. See the [React package README](../packages/ui-react/README.md) for render props, RSC usage, installation and the verified local consumer trial.
 
 ## Module structure
 

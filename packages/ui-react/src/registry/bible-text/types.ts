@@ -1,0 +1,54 @@
+import type {
+  Block,
+  DecoratedInline,
+  DecoratedVerseSegment,
+  Inline,
+  Passage,
+} from "@bible-atlas/bible-core/passage";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
+
+/** Host annotations use verse-relative, half-open UTF-16 offsets. */
+export type BibleHighlight = {
+  id: string;
+  start: number;
+  end: number;
+  color?: string;
+  hasNote?: boolean;
+};
+
+export type BibleNote = Extract<Inline, { kind: "note" }>;
+export type BibleHeading = Extract<Block, { kind: "heading" }>;
+export type BibleSegment<T extends BibleHighlight = BibleHighlight> = DecoratedVerseSegment<T>;
+export type BibleInline<T extends BibleHighlight = BibleHighlight> = Inline | DecoratedInline<T>;
+export type InlineOptions<T extends BibleHighlight = BibleHighlight> = {
+  links?: boolean;
+  linkHref?: (href: string) => string;
+  highlightLabel?: (highlight: T) => string | undefined;
+  footnoteLabel?: string;
+  renderMark?: (annotations: T[], children: ReactNode) => ReactNode;
+  renderNote?: (note: BibleNote) => ReactNode;
+  renderLink?: (href: string, children: ReactNode) => ReactNode;
+};
+
+export type BibleInlinesProps<T extends BibleHighlight = BibleHighlight> = InlineOptions<T> & {
+  content: readonly BibleInline<T>[];
+  /** Carry words-of-Jesus styling into a standalone inline tree. */
+  red?: boolean;
+};
+
+/** Only rendered content and a serialisable label cross the client boundary. */
+export type BibleFootnoteProps = {
+  label?: string;
+  children: ReactNode;
+};
+export type BibleTextProps<T extends BibleHighlight = BibleHighlight> =
+  ComponentPropsWithoutRef<"article"> &
+    InlineOptions<T> & {
+      passage: Passage;
+      highlights?: ReadonlyMap<number, readonly T[]>;
+      idPrefix?: string;
+      verseHref?: (verse: number) => string;
+      verseLabel?: (segment: BibleSegment<T>) => string;
+      verseAriaLabel?: (label: string, segment: BibleSegment<T>) => string | undefined;
+      renderHeading?: (block: BibleHeading) => ReactNode;
+    };

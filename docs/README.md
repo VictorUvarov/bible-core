@@ -9,6 +9,8 @@ Index of documentation for the Bible Core workspace.
 
 ## Packages and APIs
 
+- [UI React README](../packages/ui-react/README.md): copy-in React components, render props, RSC usage and GitHub source registry installation.
+
 - [UI Svelte README](../packages/ui-svelte/README.md): copy-in components, DOM and offset contract, demo, and registry installation.
 - [Package README](../packages/bible-core/README.md): entry points, usage examples, and known limitations.
 - [API reference](../packages/bible-core/docs/API.md): signatures, types, and edge cases for every export.

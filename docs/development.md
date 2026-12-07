@@ -40,18 +40,19 @@ Use `pnpm install --frozen-lockfile` to install exactly what `pnpm-lock.yaml` re
 
 Root scripts run across the workspace.
 
-| Command                 | What it does                                                                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm run build`        | Runs `build` in every package                                                                                             |
-| `pnpm run typecheck`    | Runs `typecheck` in every package                                                                                         |
-| `pnpm test`             | Runs `test` in every package, then the release generator tests (`pnpm run test:release`)                                  |
-| `pnpm run test:pack`    | Builds and packs Bible Core only, then checks imports and declarations in a temporary consumer                            |
-| `pnpm run test:git`     | Generates a release tree, commits it to a temporary Git repository, and installs it pinned by SHA in a temporary consumer |
-| `pnpm run format`       | Applies formatting with `vp fmt`                                                                                          |
-| `pnpm run format:check` | Checks formatting without changing files                                                                                  |
-| `pnpm run lint`         | Runs `vp lint --deny-warnings`                                                                                            |
-| `pnpm run fallow`       | Runs Fallow static analysis                                                                                               |
-| `pnpm run release:tree` | Generates a standalone release tree. See [Releasing](./guides/releasing.md)                                               |
+| Command                      | What it does                                                                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm run build`             | Runs `build` in every package                                                                                             |
+| `pnpm run typecheck`         | Runs `typecheck` in every package                                                                                         |
+| `pnpm test`                  | Runs `test` in every package, then the release generator tests (`pnpm run test:release`)                                  |
+| `pnpm run test:pack`         | Builds and packs Bible Core only, then checks imports and declarations in a temporary consumer                            |
+| `pnpm run test:git`          | Generates a release tree, commits it to a temporary Git repository, and installs it pinned by SHA in a temporary consumer |
+| `pnpm run format`            | Applies formatting with `vp fmt`                                                                                          |
+| `pnpm run format:check`      | Checks formatting without changing files                                                                                  |
+| `pnpm run lint`              | Runs `vp lint --deny-warnings`                                                                                            |
+| `pnpm run fallow`            | Runs Fallow static analysis                                                                                               |
+| `pnpm run registry:validate` | Validates the React root registry schema and referenced source paths with the pinned shadcn CLI                           |
+| `pnpm run release:tree`      | Generates a standalone release tree. See [Releasing](./guides/releasing.md)                                               |
 
 The full verification sequence is:
 
@@ -63,6 +64,7 @@ pnpm run lint
 pnpm test
 pnpm run test:pack
 pnpm run test:git
+pnpm run registry:validate
 ```
 
 Fallow (`pnpm run fallow`) is separate. At the time of writing it exits non-zero with health findings in `packages/bible-core/src/adapters/usj.ts` and others, so it is advisory and not part of this sequence.
@@ -105,7 +107,20 @@ pnpm --filter @bible-atlas/ui-svelte run typecheck
 pnpm --filter @bible-atlas/ui-svelte run test
 ```
 
-`dev`, `build` and `preview` use Vite+. `registry:build` uses the pinned shadcn-svelte CLI and emits gitignored `static/r/*.json`; run it separately before serving the registry. `typecheck` runs SvelteKit sync and svelte-check with warnings denied. UI tests use SSR plus happy-dom. Root build, typecheck and test scripts include both packages. The UI app defines no `test:pack` script, so root pack verification continues to cover only Bible Core.
+`dev`, `build` and `preview` use Vite+. `registry:build` uses the pinned shadcn-svelte CLI and emits gitignored `static/r/*.json`; run it separately before serving the registry. `typecheck` runs SvelteKit sync and svelte-check with warnings denied. UI tests use SSR plus happy-dom. Root build, typecheck and test scripts include all three packages. Neither UI app defines a `test:pack` script, so root pack verification continues to cover only Bible Core.
+
+The private [UI React package](../packages/ui-react/README.md) provides:
+
+```sh
+pnpm --filter @bible-atlas/ui-react run dev
+pnpm --filter @bible-atlas/ui-react run build
+pnpm --filter @bible-atlas/ui-react run preview
+pnpm --filter @bible-atlas/ui-react run typecheck
+pnpm --filter @bible-atlas/ui-react run test
+pnpm run registry:validate
+```
+
+React `dev`, `build` and `preview` use Vite+ with the React and Tailwind plugins; builds write gitignored `packages/ui-react/dist`. Type checking uses the package's strict JSX config, and tests include `*.test.tsx` with React SSR and happy-dom client/hydration checks. The root `registry:validate` script uses shadcn 4.24.1 with `--cwd` set to the repository root, checking both schema and file existence. GitHub source installs read the root `registry.json` directly; temporary `shadcn build` output is only needed for a local trial. See the package README for that command and the verified custom-alias install. GitHub-source verification requires a pushed ref and remains a separate check.
 
 ## Building
 

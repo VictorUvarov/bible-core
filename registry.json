@@ -1,0 +1,61 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "bible-atlas",
+  "homepage": "https://github.com/VictorUvarov/bible-core",
+  "items": [
+    {
+      "name": "bible-text",
+      "type": "registry:component",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["popover"],
+      "docs": "First install @bible-atlas/bible-core from a built Git release pinned to a tag or full SHA; it is not on npm and the monorepo source branch is not an installable release. Pin this registry install to a tag or full SHA as well. Primitive and utility imports are rewritten to your components.json aliases. Highlight ranges are half-open verse-relative UTF-16 offsets in verseText; data-offset is the segment start in that same text. Verse text nodes exclude verse numbers, notes and breaks, with no added separators inside segments. Note-bearing highlights reference aria-details=\"hl-note-<id>\"; hosts must render that unique id on the page.",
+      "files": [
+        {
+          "path": "packages/ui-react/src/registry/bible-text/bible-text.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/ui-react/src/registry/bible-text/bible-inlines.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/ui-react/src/registry/bible-text/bible-footnote.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/ui-react/src/registry/bible-text/types.ts",
+          "type": "registry:component"
+        }
+      ],
+      "css": {
+        ":where(.wj)": {
+          "color": "var(--bible-words-of-jesus, oklch(0.55 0.2 27))"
+        },
+        ":where(.verses-dimmed span[data-verse])": {
+          "opacity": "0.5"
+        },
+        ":where(span[data-verse].verse-target)": {
+          "opacity": "1"
+        },
+        ":where(span[data-verse].verse-target-single)": {
+          "text-decoration": "underline",
+          "text-decoration-color": "color-mix(in oklch, var(--primary) 70%, transparent)",
+          "text-decoration-thickness": "2px",
+          "text-underline-offset": "4px"
+        }
+      }
+    },
+    {
+      "name": "bible-text-skeleton",
+      "type": "registry:component",
+      "registryDependencies": ["skeleton"],
+      "docs": "Standalone loading placeholder; imports the upstream skeleton through your configured ui alias. Bible Core is not required for this item.",
+      "files": [
+        {
+          "path": "packages/ui-react/src/registry/bible-text/bible-text-skeleton.tsx",
+          "type": "registry:component"
+        }
+      ]
+    }
+  ]
+}
