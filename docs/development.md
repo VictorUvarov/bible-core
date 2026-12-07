@@ -119,7 +119,7 @@ Tests are colocated with the code as `*.test.ts` files and run with Vite+ in a N
 
 - Type checking uses `tsc` with `strict`, `noUncheckedSideEffectImports`, and `types: []` (no ambient Node types). Test files are excluded from type checking.
 - Linting uses `vp lint` and fails on warnings.
-- Formatting uses `vp fmt`. Run `pnpm run format` before committing, and `pnpm run format:check` to verify.
+- Formatting uses `vp fmt` for TS/JS/JSON/CSS/Markdown and `.svelte` files. The `fmt` setting in `vite.config.ts` sets the 100-column width, kept equal to `.editorconfig` `max_line_length`. Run `pnpm run format` before committing, and `pnpm run format:check` to verify.
 - Fallow reports unused code and similar issues across the workspace.
 
 ## Working with dependencies
