@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { fromFreeUseBible } from "./freeUseBible.ts";
-import { SourceError } from "../passage.ts";
+import { SourceError, verseText } from "../passage.ts";
 import chapterFixture from "./__fixtures__/free-use-bible.json";
 
 // Synthetic prose follows the published standard chapter schema; it is not translation text.
@@ -213,4 +213,71 @@ it.each([
   const source = fixture();
   const chapter = { ...source.chapter, content: [{ type: "verse", number: 1, content }] };
   expect(fromFreeUseBible({ ...source, chapter }).blocks).toEqual(expected);
+});
+
+it("keeps a descriptive title as marked verse text", () => {
+  const source = fixture();
+
+  source.chapter.content = [
+    {
+      type: "verse",
+      number: 1,
+      content: [
+        { text: "A Psalm of David.", descriptive: true },
+        { text: "Line", poem: 1 },
+      ],
+    },
+  ];
+
+  expect(fromFreeUseBible(source).blocks).toEqual([
+    {
+      kind: "para",
+      verses: [
+        {
+          verse: 1,
+          start: true,
+          content: [
+            { kind: "char", marker: "d", children: [{ kind: "text", text: "A Psalm of David." }] },
+          ],
+        },
+      ],
+    },
+    {
+      kind: "poetry",
+      indent: 1,
+      verses: [{ verse: 1, start: false, content: [{ kind: "text", text: "Line" }] }],
+    },
+  ]);
+
+  source.chapter.content = [{ type: "verse", number: 1, content: [{ text: "x", descriptive: 1 }] }];
+
+  expect(() => fromFreeUseBible(source)).toThrowError(
+    new SourceError("Expected a boolean", "$.chapter.content[0].content[0].descriptive"),
+  );
+});
+
+it("exposes typed translation details", () => {
+  expect(fromFreeUseBible(fixture()).translation).toEqual({
+    id: "sample",
+    language: "ara",
+    direction: "rtl",
+  });
+
+  const source = fixture();
+  source.translation = { ...source.translation, id: 7 } as never;
+  expect(fromFreeUseBible(source).translation).toBeUndefined();
+});
+
+it.each([
+  [["only", { noteId: 0 }, "Son"], "only Son"],
+  [["only", { noteId: 0 }, { text: "Son", wordsOfJesus: true }], "only Son"],
+  [["only ", { noteId: 0 }, "Son"], "only Son"],
+  [["only", { noteId: 0 }, " Son"], "only Son"],
+  [["end", { noteId: 0 }], "end"],
+  [[{ noteId: 0 }, "start"], "start"],
+  [["line", { noteId: 0 }, { text: "next", poem: 1 }], "linenext"],
+])("restores the space a footnote marker replaces in %j", (content, text) => {
+  const source = fixture();
+  source.chapter.content = [{ type: "verse", number: 1, content }] as never;
+  expect(verseText(fromFreeUseBible(source), 1)).toBe(text);
 });

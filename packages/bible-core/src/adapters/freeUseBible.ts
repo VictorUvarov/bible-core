@@ -108,16 +108,22 @@ function formattedInline(
 
   if ("text" in item) {
     for (const key of Object.keys(item))
-      if (!["text", "poem", "wordsOfJesus"].includes(key))
+      if (!["text", "poem", "wordsOfJesus", "descriptive"].includes(key))
         throw new SourceError("Unsupported formatted text field", `${path}.${key}`);
     const text = string(item.text, `${path}.text`);
     if ("poem" in item && !allowPoem)
       throw new SourceError("Poetry in a subtitle is not representable", `${path}.poem`);
-    if (item.wordsOfJesus !== undefined && typeof item.wordsOfJesus !== "boolean")
-      throw new SourceError("Expected a boolean", `${path}.wordsOfJesus`);
-    const child: Inline = { kind: "text", text };
 
-    return item.wordsOfJesus ? { kind: "wj", children: [child] } : child;
+    for (const key of ["wordsOfJesus", "descriptive"])
+      if (item[key] !== undefined && typeof item[key] !== "boolean")
+        throw new SourceError("Expected a boolean", `${path}.${key}`);
+
+    let node: Inline = { kind: "text", text };
+    if (item.wordsOfJesus) node = { kind: "wj", children: [node] };
+    // A descriptive title (USFM \d) inside a verse stays verse text, marked like USJ char markers.
+    if (item.descriptive) node = { kind: "char", marker: "d", children: [node] };
+
+    return node;
   }
 
   throw new SourceError("Unsupported inline content", path);
@@ -125,7 +131,8 @@ function formattedInline(
 
 /**
  * Convert a Free Use Bible API standard chapter response without making a network request.
- * Translation metadata is copied to the resulting passage.
+ * The translation's ID, name, language and direction become `passage.translation`; the full
+ * translation record is also copied to `passage.metadata.translation`.
  * @param input - Chapter response including translation, book and chapter data.
  * @param wordData - Reserved; any defined value is currently unsupported.
  * @returns The chapter as a passage.
@@ -164,6 +171,18 @@ export function fromFreeUseBible(input: unknown, wordData?: unknown): Passage {
     book: string(book.id, "$.book.id"),
     chapter: positiveInteger(chapter.number, "$.chapter.number"),
     blocks: [],
+    ...(typeof translation.id === "string"
+      ? {
+          translation: {
+            id: translation.id,
+            ...(typeof translation.name === "string" ? { name: translation.name } : {}),
+            ...(typeof translation.language === "string" ? { language: translation.language } : {}),
+            ...(translation.textDirection === "ltr" || translation.textDirection === "rtl"
+              ? { direction: translation.textDirection }
+              : {}),
+          },
+        }
+      : {}),
     metadata: { translation: { ...translation } },
   };
 
@@ -244,9 +263,16 @@ export function fromFreeUseBible(input: unknown, wordData?: unknown): Passage {
     }
 
     if (item.type === "hebrew_subtitle") {
-      const children = array(item.content, `${path}.content`).map((value, index) =>
-        formattedInline(value, `${path}.content[${index}]`, notes),
-      );
+      const parts = array(item.content, `${path}.content`);
+      const children: Inline[] = [];
+
+      for (const [index, value] of parts.entries()) {
+        const node = formattedInline(value, `${path}.content[${index}]`, notes);
+        children.push(node);
+
+        if (node.kind === "note" && separates(inlineText(children), parts[index + 1]))
+          children.push({ kind: "text", text: " " });
+      }
 
       const text = inlineText(children);
 
@@ -325,9 +351,31 @@ export function fromFreeUseBible(input: unknown, wordData?: unknown): Passage {
         closeBlock();
       }
 
-      append(formattedInline(part, itemPath, notes, true));
+      const node = formattedInline(part, itemPath, notes, true);
+      append(node);
+
+      if (node.kind === "note" && separates(inlineText(segment!.content), items[j + 1]))
+        append({ kind: "text", text: " " });
     }
   }
 
   return passage;
+}
+
+/**
+ * Whether a space belongs after a footnote marker. The format drops the space a marker replaces,
+ * so "only", marker, "Son" means "only Son". This follows the API's own simple-format generator:
+ * text on both sides of the marker, with no whitespace at the boundary, and no new poetry line.
+ */
+function separates(before: string, next: unknown): boolean {
+  if (!before || /\s$/.test(before)) return false;
+
+  const text =
+    typeof next === "string"
+      ? next
+      : next && typeof next === "object" && "text" in next && !("poem" in next)
+        ? String(next.text)
+        : "";
+
+  return text.length > 0 && !/^\s/.test(text);
 }
