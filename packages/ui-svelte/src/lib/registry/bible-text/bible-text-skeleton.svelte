@@ -1,10 +1,7 @@
 <script lang="ts">
   import { Skeleton } from "$lib/registry/ui/skeleton/index.js";
 
-  let {
-    label = "Loading chapter",
-    srLabel,
-  }: { label?: string; srLabel?: string } = $props();
+  let { label = "Loading chapter", srLabel }: { label?: string; srLabel?: string } = $props();
 
   const paragraphs = [
     ["100%", "97%", "92%", "64%"],

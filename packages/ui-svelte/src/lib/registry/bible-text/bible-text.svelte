@@ -2,12 +2,7 @@
   import { decoratePassage } from "@bible-atlas/bible-core/passage";
   import { cn } from "$lib/utils.js";
   import BibleInlines from "./bible-inlines.svelte";
-  import type {
-    BibleHighlight,
-    InlineOptions,
-    BibleSegment,
-    BibleTextProps,
-  } from "./types.js";
+  import type { BibleHighlight, InlineOptions, BibleSegment, BibleTextProps } from "./types.js";
 
   type Segment = BibleSegment<T>;
 
@@ -21,9 +16,7 @@
         ? `${segment.verse}-${lastVerse(segment)}`
         : String(segment.verse),
     verseAriaLabel = (label, segment) =>
-      lastVerse(segment) > segment.verse
-        ? `Verses ${label}`
-        : `Verse ${label}`,
+      lastVerse(segment) > segment.verse ? `Verses ${label}` : `Verse ${label}`,
     links,
     linkHref,
     highlightLabel,
@@ -39,7 +32,16 @@
   }: BibleTextProps<T> = $props();
 
   const decorated = $derived(decoratePassage(passage, highlights));
-  const inlineOptions = $derived({ links, linkHref, highlightLabel, footnoteLabel, mark, note, link } satisfies InlineOptions<T>);
+
+  const inlineOptions = $derived({
+    links,
+    linkHref,
+    highlightLabel,
+    footnoteLabel,
+    mark,
+    note,
+    link,
+  } satisfies InlineOptions<T>);
 
   function lastVerse(segment: Segment): number {
     return Math.max(segment.verse, segment.identity?.end?.number ?? segment.verse);
@@ -48,10 +50,7 @@
   function coveredVerseNumbers(segment: Segment): string {
     const end = lastVerse(segment);
 
-    return Array.from(
-      { length: end - segment.verse + 1 },
-      (_, i) => segment.verse + i,
-    ).join(" ");
+    return Array.from({ length: end - segment.verse + 1 }, (_, i) => segment.verse + i).join(" ");
   }
 </script>
 
@@ -65,25 +64,20 @@
       data-verses={coveredVerseNumbers(segment)}
       data-offset={segment.offset}
       class="scroll-mt-24"
-    >{#if segment.start}<a
+      >{#if segment.start}<a
           href={verseHref(segment.verse)}
           data-verse-number
           aria-label={verseAriaLabel(label, segment)}
           class="text-[color-mix(in_oklch,var(--secondary)_90%,black)] hover:text-primary dark:text-secondary me-1 align-super text-xs no-underline select-none"
-        >{label}</a>{/if}<BibleInlines
-        content={segment.content}
-        {...inlineOptions}
-      /></span>{/each}{/snippet}
+          >{label}</a
+        >{/if}<BibleInlines content={segment.content} {...inlineOptions} /></span
+    >{/each}{/snippet}
 
-<article
-  class={cn("space-y-4 text-lg leading-relaxed", className)}
-  {lang}
-  {dir}
-  {...rest}
->
+<article class={cn("space-y-4 text-lg leading-relaxed", className)} {lang} {dir} {...rest}>
   {#each decorated.blocks as block}
     {#if block.kind === "heading"}
-      {#if heading}{@render heading(block)}{:else}<svelte:element this={block.level <= 1 ? "h2" : "h3"}
+      {#if heading}{@render heading(block)}{:else}<svelte:element
+          this={block.level <= 1 ? "h2" : "h3"}
           {lang}
           {dir}
           class="text-muted-foreground text-base font-semibold tracking-wide"

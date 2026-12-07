@@ -7,4 +7,14 @@
   let { note, label = "Footnote", options }: BibleFootnoteProps = $props();
 </script>
 
-<Popover><PopoverTrigger class="text-muted-foreground/70 hover:text-foreground mx-0.5 inline-flex align-text-top" aria-label={label}><MessageCircle class="size-3.5" /></PopoverTrigger><PopoverContent class="w-auto max-w-xs">{#if note.content}<BibleInlines content={note.content} {...options} />{:else}{note.text}{/if}</PopoverContent></Popover>
+<Popover
+  ><PopoverTrigger
+    class="text-muted-foreground/70 hover:text-foreground mx-0.5 inline-flex align-text-top"
+    aria-label={label}><MessageCircle class="size-3.5" /></PopoverTrigger
+  ><PopoverContent class="w-auto max-w-xs"
+    >{#if note.content}<BibleInlines
+        content={note.content}
+        {...options}
+      />{:else}{note.text}{/if}</PopoverContent
+  ></Popover
+>

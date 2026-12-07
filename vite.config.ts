@@ -1,6 +1,12 @@
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
+  fmt: {
+    // printWidth must match .editorconfig max_line_length.
+    printWidth: 100,
+    svelte: true,
+    ignorePatterns: ["dist/**", "**/dist/**", "**/.svelte-kit/**"],
+  },
   lint: {
     ignorePatterns: ["dist/**", "**/dist/**"],
     jsPlugins: ["@stylistic/eslint-plugin"],

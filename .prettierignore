@@ -1,2 +1,0 @@
-# vp fmt is the formatter; editor Prettier must not reflow these (it breaks verse offsets).
-packages/ui-svelte/src/**/*.svelte
