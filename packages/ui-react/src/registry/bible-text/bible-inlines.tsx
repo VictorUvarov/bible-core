@@ -1,6 +1,119 @@
 import { Fragment, type ReactNode } from "react";
 import { BibleFootnote } from "./bible-footnote";
-import type { BibleHighlight, BibleInline, BibleInlinesProps } from "./types";
+import type { BibleHighlight, BibleInline, BibleInlinesProps, InlineOptions } from "./types";
+
+type ResolvedInlineOptions<T extends BibleHighlight> = Required<
+  Pick<InlineOptions<T>, "links" | "linkHref" | "highlightLabel">
+> &
+  Pick<InlineOptions<T>, "footnoteLabel" | "renderMark" | "renderNote" | "renderLink">;
+
+function defaultMark<T extends BibleHighlight>(
+  annotations: T[],
+  children: ReactNode,
+  highlightLabel: (highlight: T) => string | undefined,
+): ReactNode {
+  const primary = annotations[0];
+  if (!primary) return children;
+
+  return (
+    <mark
+      data-hl-id={primary.id}
+      data-hl-ids={annotations.map((highlight) => highlight.id).join(" ")}
+      data-hl-color={primary.color}
+      aria-label={highlightLabel(primary)}
+      tabIndex={primary.hasNote ? 0 : undefined}
+      aria-details={primary.hasNote ? `hl-note-${primary.id}` : undefined}
+    >
+      {children}
+    </mark>
+  );
+}
+
+function textNode<T extends BibleHighlight>(
+  node: Extract<BibleInline<T>, { kind: "text" }>,
+  options: ResolvedInlineOptions<T>,
+  isRed: boolean,
+): ReactNode {
+  const children = isRed ? <span className="wj">{node.text}</span> : node.text;
+  const annotations = "annotations" in node ? node.annotations : [];
+  if (!annotations.length) return children;
+
+  return options.renderMark
+    ? options.renderMark(annotations, children)
+    : defaultMark(annotations, children, options.highlightLabel);
+}
+
+function linkNode<T extends BibleHighlight>(
+  href: string,
+  children: ReactNode,
+  options: ResolvedInlineOptions<T>,
+): ReactNode {
+  if (!options.links) return <span>{children}</span>;
+  const target = options.linkHref(href);
+  if (options.renderLink) return options.renderLink(target, children);
+
+  return (
+    <a
+      data-entity-link=""
+      href={target}
+      className="text-primary decoration-primary/40 underline-offset-2 hover:underline"
+    >
+      {children}
+    </a>
+  );
+}
+
+function renderInlines<T extends BibleHighlight>(
+  nodes: readonly BibleInline<T>[],
+  options: ResolvedInlineOptions<T>,
+  isRed: boolean,
+): ReactNode {
+  return nodes.map((node, index) => {
+    let result: ReactNode;
+
+    switch (node.kind) {
+      case "text":
+        result = textNode(node, options, isRed);
+        break;
+      case "wj":
+        result = renderInlines(node.children, options, true);
+        break;
+      case "em":
+        result = <em>{renderInlines(node.children, options, isRed)}</em>;
+        break;
+      case "char":
+        result = (
+          <span data-char={node.marker}>{renderInlines(node.children, options, isRed)}</span>
+        );
+
+        break;
+      case "break":
+        result = <br />;
+        break;
+      case "note":
+        if (options.renderNote) {
+          result = options.renderNote(node);
+        } else {
+          const children = node.content
+            ? renderInlines(
+                node.content,
+                { ...options, renderMark: undefined, renderNote: undefined },
+                false,
+              )
+            : node.text;
+
+          result = <BibleFootnote label={options.footnoteLabel}>{children}</BibleFootnote>;
+        }
+
+        break;
+      case "link":
+        result = linkNode(node.href, renderInlines(node.children, options, isRed), options);
+        break;
+    }
+
+    return <Fragment key={index}>{result}</Fragment>;
+  });
+}
 
 export function BibleInlines<T extends BibleHighlight = BibleHighlight>({
   content,
@@ -13,74 +126,15 @@ export function BibleInlines<T extends BibleHighlight = BibleHighlight>({
   renderNote,
   renderLink,
 }: BibleInlinesProps<T>) {
-  function inlines(nodes: readonly BibleInline<T>[], red: boolean): ReactNode {
-    return nodes.map((node, index) => {
-      let result: ReactNode;
+  const options = {
+    links,
+    linkHref,
+    highlightLabel,
+    footnoteLabel,
+    renderMark,
+    renderNote,
+    renderLink,
+  };
 
-      if (node.kind === "text") {
-        const children = red ? <span className="wj">{node.text}</span> : node.text;
-        const annotations = "annotations" in node ? node.annotations : [];
-        const primary = annotations[0];
-
-        result = primary ? (
-          renderMark ? (
-            renderMark(annotations, children)
-          ) : (
-            <mark
-              data-hl-id={primary.id}
-              data-hl-ids={annotations.map((highlight) => highlight.id).join(" ")}
-              data-hl-color={primary.color}
-              aria-label={highlightLabel(primary)}
-              tabIndex={primary.hasNote ? 0 : undefined}
-              aria-details={primary.hasNote ? `hl-note-${primary.id}` : undefined}
-            >
-              {children}
-            </mark>
-          )
-        ) : (
-          children
-        );
-      } else if (node.kind === "wj") {
-        result = inlines(node.children, true);
-      } else if (node.kind === "em") {
-        result = <em>{inlines(node.children, red)}</em>;
-      } else if (node.kind === "char") {
-        result = <span data-char={node.marker}>{inlines(node.children, red)}</span>;
-      } else if (node.kind === "break") {
-        result = <br />;
-      } else if (node.kind === "note") {
-        // Evaluate this hook-free renderer here so host functions are consumed
-        // before the rendered note content crosses the client boundary.
-        result = renderNote ? (
-          renderNote(node)
-        ) : (
-          <BibleFootnote label={footnoteLabel}>
-            {node.content
-              ? BibleInlines({ content: node.content, links, linkHref, renderLink, footnoteLabel })
-              : node.text}
-          </BibleFootnote>
-        );
-      } else {
-        const children = inlines(node.children, red);
-
-        result = !links ? (
-          <span>{children}</span>
-        ) : renderLink ? (
-          renderLink(linkHref(node.href), children)
-        ) : (
-          <a
-            data-entity-link=""
-            href={linkHref(node.href)}
-            className="text-primary decoration-primary/40 underline-offset-2 hover:underline"
-          >
-            {children}
-          </a>
-        );
-      }
-
-      return <Fragment key={index}>{result}</Fragment>;
-    });
-  }
-
-  return inlines(content, red);
+  return renderInlines(content, options, red);
 }

@@ -8,17 +8,25 @@ function lastVerse(segment: BibleSegment): number {
   return Math.max(segment.verse, segment.identity?.end?.number ?? segment.verse);
 }
 
+function isBridge(segment: BibleSegment): boolean {
+  return lastVerse(segment) > segment.verse;
+}
+
+function coveredVerses(segment: BibleSegment): string {
+  return Array.from(
+    { length: lastVerse(segment) - segment.verse + 1 },
+    (_, verseIndex) => segment.verse + verseIndex,
+  ).join(" ");
+}
+
 export function BibleText<T extends BibleHighlight = BibleHighlight>({
   passage,
   highlights = new Map(),
   idPrefix = "v",
   verseHref = (verse) => `#v${verse}`,
   verseLabel = (segment) =>
-    lastVerse(segment) > segment.verse
-      ? `${segment.verse}-${lastVerse(segment)}`
-      : String(segment.verse),
-  verseAriaLabel = (label, segment) =>
-    lastVerse(segment) > segment.verse ? `Verses ${label}` : `Verse ${label}`,
+    isBridge(segment) ? `${segment.verse}-${lastVerse(segment)}` : String(segment.verse),
+  verseAriaLabel = (label, segment) => (isBridge(segment) ? `Verses ${label}` : `Verse ${label}`),
   links,
   linkHref,
   highlightLabel,
@@ -48,18 +56,13 @@ export function BibleText<T extends BibleHighlight = BibleHighlight>({
     return segments.map((segment, index) => {
       const label = verseLabel(segment);
 
-      const covered = Array.from(
-        { length: lastVerse(segment) - segment.verse + 1 },
-        (_, index) => segment.verse + index,
-      ).join(" ");
-
       return (
         <Fragment key={`${segment.verse}:${segment.offset}`}>
           {index > 0 ? " " : null}
           <span
             id={segment.start ? `${idPrefix}${segment.verse}` : undefined}
             data-verse={segment.verse}
-            data-verses={covered}
+            data-verses={coveredVerses(segment)}
             data-offset={segment.offset}
             className="scroll-mt-24"
           >
@@ -88,66 +91,66 @@ export function BibleText<T extends BibleHighlight = BibleHighlight>({
       {...rest}
     >
       {decorated.blocks.map((block, index) => {
-        if (block.kind === "heading") {
-          const Heading = block.level <= 1 ? "h2" : "h3";
+        switch (block.kind) {
+          case "heading": {
+            const Heading = block.level <= 1 ? "h2" : "h3";
 
-          return (
-            <Fragment key={index}>
-              {renderHeading ? (
-                renderHeading(block)
-              ) : (
-                <Heading
-                  lang={lang}
-                  dir={dir}
-                  className="text-muted-foreground text-base font-semibold tracking-wide"
-                >
-                  {block.content ? (
-                    <BibleInlines content={block.content} {...inlineOptions} />
-                  ) : (
-                    block.text
-                  )}
-                </Heading>
-              )}
-            </Fragment>
-          );
-        }
+            return renderHeading ? (
+              <Fragment key={index}>{renderHeading(block)}</Fragment>
+            ) : (
+              <Heading
+                key={index}
+                lang={lang}
+                dir={dir}
+                className="text-muted-foreground text-base font-semibold tracking-wide"
+              >
+                {block.content ? (
+                  <BibleInlines content={block.content} {...inlineOptions} />
+                ) : (
+                  block.text
+                )}
+              </Heading>
+            );
+          }
 
-        if (block.kind === "para")
-          return (
-            <p key={index} lang={lang} dir={dir}>
-              {verses(block.verses)}
-            </p>
-          );
-        if (block.kind === "poetry")
-          return (
-            <p
-              key={index}
-              lang={lang}
-              dir={dir}
-              data-poetry=""
-              data-indent={block.indent}
-              style={{ paddingInlineStart: `${block.indent}em` }}
-            >
-              {verses(block.verses)}
-            </p>
-          );
-        if (block.kind === "lineBreak") return <br key={index} />;
-
-        return (
-          <table key={index} lang={lang} dir={dir}>
-            <tbody>
-              {block.rows.map((row, rowIndex) => (
-                <tr key={rowIndex}>
-                  {row.cells.map((cell, cellIndex) => (
-                    <td key={cellIndex} colSpan={cell.colspan}>
-                      {verses(cell.verses)}
-                    </td>
+          case "para":
+            return (
+              <p key={index} lang={lang} dir={dir}>
+                {verses(block.verses)}
+              </p>
+            );
+          case "poetry":
+            return (
+              <p
+                key={index}
+                lang={lang}
+                dir={dir}
+                data-poetry=""
+                data-indent={block.indent}
+                style={{ paddingInlineStart: `${block.indent}em` }}
+              >
+                {verses(block.verses)}
+              </p>
+            );
+          case "lineBreak":
+            return <br key={index} />;
+          case "table":
+            return (
+              <table key={index} lang={lang} dir={dir}>
+                <tbody>
+                  {block.rows.map((row, rowIndex) => (
+                    <tr key={rowIndex}>
+                      {row.cells.map((cell, cellIndex) => (
+                        <td key={cellIndex} colSpan={cell.colspan}>
+                          {verses(cell.verses)}
+                        </td>
+                      ))}
+                    </tr>
                   ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        );
+                </tbody>
+              </table>
+            );
+        }
       })}
     </article>
   );
