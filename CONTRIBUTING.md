@@ -19,7 +19,7 @@ Fork the repository on GitHub first and clone your fork. If `pnpm test` passes, 
 
 ## Understanding the codebase
 
-The workspace has two packages: [`packages/bible-core`](./packages/bible-core) (`@bible-atlas/bible-core`) and [`packages/ui-svelte`](./packages/ui-svelte) (`@bible-atlas/ui-svelte`), a private SvelteKit app that builds a shadcn-svelte registry and depends on Bible Core via `workspace:*`. Bible Core has no runtime dependencies. Its source is in `packages/bible-core/src`, with tests next to the code and adapter fixtures in `src/adapters/__fixtures__`.
+The workspace has three packages: [`packages/bible-core`](./packages/bible-core) (`@bible-atlas/bible-core`), [`packages/ui-svelte`](./packages/ui-svelte) (`@bible-atlas/ui-svelte`), a private SvelteKit app that builds a shadcn-svelte registry, and [`packages/ui-react`](./packages/ui-react) (`@bible-atlas/ui-react`), a private Vite + React app whose source backs the root `registry.json` shadcn registry. Both UI packages depend on Bible Core via `workspace:*`. Bible Core has no runtime dependencies. Its source is in `packages/bible-core/src`, with tests next to the code and adapter fixtures in `src/adapters/__fixtures__`.
 
 | To learn about               | Read                                                           |
 | ---------------------------- | -------------------------------------------------------------- |
@@ -37,6 +37,7 @@ The workspace has two packages: [`packages/bible-core`](./packages/bible-core) (
 
 - Formatting uses `vp fmt`, including `.svelte` files. `.editorconfig` sets UTF-8, LF line endings, two-space indentation and a final newline; `fmt.printWidth` in `vite.config.ts` sets the 100-character line width and must match `.editorconfig` `max_line_length`. `pnpm run format:check` must pass.
 - In `packages/ui-svelte` markup, keep element children tight; block boundaries may break lines. Whitespace inside verse spans becomes verse text and shifts UTF-16 offsets.
+- In `packages/ui-react`, keep the verse-span separator as an explicit `{" "}` outside the spans; JSX must not add text inside verse spans.
 - Lint warnings fail the build (`pnpm run lint` uses `--deny-warnings`).
 - Blank-line spacing between statements is enforced by `@stylistic/padding-line-between-statements`, loaded as an oxlint JS plugin in `vite.config.ts`. `pnpm exec vp lint --fix` inserts missing blank lines (oxfmt does not).
 - Code type checks under `strict` mode with `pnpm run typecheck`.
