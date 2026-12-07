@@ -210,6 +210,8 @@ Container `children` recursively use the same `InlineTree<Leaf>`. Note content r
 ```ts
 inlineText(content: readonly Inline[]): string
 verseText(passage: Passage, verse: number): string
+resolveVerse(passage: Passage, verse: number): VerseSegment | undefined
+selectVerses(passage: Passage, verses: readonly number[]): VerseSegment[][]
 
 type DecoratedInline<T> = InlineTree<{ kind: "text"; text: string; annotations: T[] }>;
 type DecoratedVerseSegment<T> = Omit<VerseSegment, "content"> & {
@@ -232,6 +234,33 @@ decoratePassage<T extends { start: number; end: number }>(
 `inlineText` concatenates text recursively, excluding notes and breaks. `decorate` measures offsets across the same visible text, in UTF-16 code units, with half-open `[start, end)` ranges. It splits text at boundaries, preserves wrappers and notes, and puts overlapping original range objects in each text leaf's `annotations`, ordered by start offset. Notes and breaks have zero width; note contents are not decorated. Ranges are not validated or clamped: callers should supply meaningful bounds and avoid splitting surrogate pairs or grapheme clusters.
 
 `verseText` joins the visible text of all segments for a verse without separators, in block order and, for tables, row and cell order. Headings and line breaks contribute nothing. Bridges are keyed by their start verse; an absent verse returns an empty string. `decoratePassage` uses this text as the basis for verse-relative, half-open UTF-16 ranges, keyed by verse number. Each decorated segment's `offset` is its start within that verse. Ranges are not validated or clamped, and annotations retain the original range objects. Renderers mapping DOM selections back to offsets must not insert text nodes between a verse's segments.
+
+`resolveVerse` returns the original start segment whose numeric coverage includes the requested verse. The optional `identity.end.number` is included. Suffixes are preserved but do not affect numeric matching. Missing coverage returns `undefined`. When identities overlap, the first owning start segment in document order is returned.
+
+`selectVerses` resolves each requested number with the same rule. Unique groups are returned in passage order. Each group is an array of original segments sharing the owning start key, including all continuations across paragraphs, poetry and table cells. Missing numbers are omitted. Selecting both 11 and 12 from an 11–12 bridge returns that group once.
+
+Bridge highlights are keyed by the start verse, such as 11 for an 11–12 bridge. Offsets cover the combined text, including continuations. Resolve a covered verse before reading or highlighting its text:
+
+```ts
+import {
+  decoratePassage,
+  resolveVerse,
+  selectVerses,
+  verseText,
+  type Passage,
+} from "@bible-atlas/bible-core";
+
+declare const passage: Passage; // Contains an 11–12 bridge.
+const owner = resolveVerse(passage, 12);
+if (owner) {
+  const visible = verseText(passage, owner.verse); // Combined text under key 11.
+  const highlighted = decoratePassage(
+    passage,
+    new Map([[owner.verse, [{ start: 0, end: visible.length }]]]),
+  );
+}
+const groups = selectVerses(passage, [11, 12]); // One complete bridge group.
+```
 
 ```ts
 import { decorate, inlineText, type Inline } from "@bible-atlas/bible-core/passage";
