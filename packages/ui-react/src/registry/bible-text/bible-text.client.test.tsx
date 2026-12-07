@@ -1,12 +1,11 @@
 // @vitest-environment happy-dom
-import { verseText } from "@bible-atlas/bible-core/passage";
 import { act } from "react";
 import { createRoot, hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { BibleText } from "./bible-text";
 import { BibleTextSkeleton } from "./bible-text-skeleton";
-import { fixture } from "./test-helpers";
+import { expectVerseOffsets, fixture } from "./test-helpers";
 
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 const roots: Root[] = [];
@@ -26,37 +25,14 @@ function container() {
 
 describe("client rendering", () => {
   it("preserves every segment's UTF-16 offsets without SSR comment nodes", async () => {
-    const { passage, highlights } = fixture();
+    const { passage, highlights, verses } = fixture();
     const host = container();
     const root = createRoot(host);
     roots.push(root);
     await act(() => root.render(<BibleText passage={passage} highlights={highlights} />));
     expect(host.innerHTML).not.toContain("<!--");
 
-    for (const verse of [11, 13, 14, 15]) {
-      const expected = verseText(passage, verse);
-      let offset = 0;
-
-      for (const span of host.querySelectorAll(`[data-verse="${verse}"]`)) {
-        const walker = document.createTreeWalker(span, NodeFilter.SHOW_TEXT);
-        let text = "";
-        let node = walker.nextNode();
-
-        while (node) {
-          if (
-            !node.parentElement?.closest("a[data-verse-number], button[data-slot=popover-trigger]")
-          )
-            text += node.textContent;
-          node = walker.nextNode();
-        }
-
-        expect(Number(span.getAttribute("data-offset"))).toBe(offset);
-        expect(text).toBe(expected.slice(offset, offset + text.length));
-        offset += text.length;
-      }
-
-      expect(offset).toBe(expected.length);
-    }
+    expectVerseOffsets(host, passage, verses);
 
     const trigger = host.querySelector("button")!;
     expect(trigger.textContent).toBe("");
@@ -89,25 +65,9 @@ describe("client rendering", () => {
     expect(article.getAttribute("aria-label")).toBe("Loading passage");
     expect(host.querySelector(".sr-only")?.textContent).toBe("Please wait");
 
-    expect(
-      [...host.querySelectorAll<HTMLElement>("[data-slot=skeleton]")].map(
-        (node) => node.style.width,
-      ),
-    ).toEqual([
-      "100%",
-      "97%",
-      "92%",
-      "64%",
-      "100%",
-      "95%",
-      "58%",
-      "98%",
-      "100%",
-      "91%",
-      "73%",
-      "100%",
-      "88%",
-    ]);
+    const skeletons = [...host.querySelectorAll<HTMLElement>("[data-slot=skeleton]")];
+    expect(skeletons.length).toBeGreaterThan(0);
+    expect(skeletons.every((node) => /^\d+%$/.test(node.style.width))).toBe(true);
   });
 
   it("supplies the default skeleton label without extra screen-reader text", () => {

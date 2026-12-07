@@ -1,10 +1,13 @@
 import { fromUsj } from "@bible-atlas/bible-core/adapters/usj";
 import { verseText } from "@bible-atlas/bible-core/passage";
-import { Window, type Element } from "happy-dom";
+import { Window } from "happy-dom";
 import { renderToString } from "react-dom/server";
 import type { ReactNode } from "react";
-import { afterEach } from "vite-plus/test";
+import type { Passage } from "@bible-atlas/bible-core/passage";
+import { afterEach, expect } from "vite-plus/test";
 import type { BibleHighlight } from "./types";
+
+export const fixtureVerses = [11, 13, 14, 15] as const;
 
 export function fixture() {
   const passage = fromUsj({
@@ -89,7 +92,7 @@ export function fixture() {
     [14, [{ id: "crossing", start: 8, end: 18 }]],
   ]);
 
-  return { passage, content, note, highlights };
+  return { passage, content, note, highlights, verses: fixtureVerses };
 }
 
 const windows: Window[] = [];
@@ -108,10 +111,12 @@ afterEach(async () => {
 
 // Walk text nodes like selection consumers, excluding verse numbers and footnote triggers.
 // Separate assertions require triggers to contain no text at all.
-export function selectionText(element: Element): string {
-  const walker = element.ownerDocument.createTreeWalker(
-    element,
-    element.ownerDocument.defaultView!.NodeFilter.SHOW_TEXT,
+export function selectionText(element: { ownerDocument: unknown }): string {
+  const document = element.ownerDocument as Document;
+
+  const walker = document.createTreeWalker(
+    element as Node,
+    document.defaultView!.NodeFilter.SHOW_TEXT,
   );
 
   let text = "";
@@ -124,6 +129,33 @@ export function selectionText(element: Element): string {
   }
 
   return text;
+}
+
+export function expectVerseOffsets(
+  root: {
+    querySelectorAll(
+      selectors: string,
+    ): Iterable<{ getAttribute(name: string): string | null; ownerDocument: unknown }>;
+  },
+  passage: Passage,
+  verses: readonly number[] = fixtureVerses,
+): void {
+  for (const verse of verses) {
+    const expected = verseText(passage, verse);
+    const segments = [...root.querySelectorAll(`[data-verse="${verse}"]`)];
+    expect(segments.length).toBeGreaterThan(0);
+    let offset = 0;
+
+    for (const span of segments) {
+      const text = selectionText(span);
+      expect(Number(span.getAttribute("data-offset"))).toBe(offset);
+      expect(text).toBe(expected.slice(offset, offset + text.length));
+      offset += text.length;
+    }
+
+    expect(segments.map(selectionText).join("")).toBe(expected);
+    expect(offset).toBe(expected.length);
+  }
 }
 
 export function renderDocument(children: ReactNode) {

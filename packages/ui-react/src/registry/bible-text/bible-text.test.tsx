@@ -4,7 +4,13 @@ import { describe, expect, it } from "vite-plus/test";
 import { BibleFootnote } from "./bible-footnote";
 import { BibleInlines } from "./bible-inlines";
 import { BibleText } from "./bible-text";
-import { fixture, renderDocument, selectionText } from "./test-helpers";
+import {
+  expectVerseOffsets,
+  fixture,
+  fixtureVerses,
+  renderDocument,
+  selectionText,
+} from "./test-helpers";
 import type { BibleHighlight, BibleTextProps } from "./types";
 
 function renderPassage(options: Partial<BibleTextProps<BibleHighlight>> = {}) {
@@ -35,7 +41,7 @@ describe("BibleText", () => {
 
     const ids = [...document.querySelectorAll("[id]")].map((element) => element.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect([...seen]).toEqual(["11", "13", "14", "15"]);
+    expect([...seen]).toEqual(fixtureVerses.map(String));
   });
 
   it("lists all bridge verses and supplies the default visible and accessible labels", () => {
@@ -66,7 +72,7 @@ describe("BibleText", () => {
       "pv15",
     ]);
 
-    for (const verse of [11, 13, 14, 15]) {
+    for (const verse of fixtureVerses) {
       expect(parallel.querySelector(`#pv${verse} [data-verse-number]`)?.getAttribute("href")).toBe(
         `#v${verse}`,
       );
@@ -75,24 +81,7 @@ describe("BibleText", () => {
 
   it.each([true, false])("preserves verseText and UTF-16 offsets with links=%s", (links) => {
     const { passage, document } = renderPassage({ links });
-    const spans = [...document.querySelectorAll("span[data-verse]")];
-
-    for (const verse of [11, 13, 14, 15]) {
-      const segments = spans.filter((span) => span.getAttribute("data-verse") === String(verse));
-      expect(segments.length).toBeGreaterThan(0);
-      const expected = verseText(passage, verse);
-      let offset = 0;
-
-      for (const span of segments) {
-        const text = selectionText(span);
-        expect(Number(span.getAttribute("data-offset"))).toBe(offset);
-        expect(text).toBe(expected.slice(offset, offset + text.length));
-        offset += text.length;
-      }
-
-      expect(segments.map(selectionText).join("")).toBe(expected);
-      expect(offset).toBe(expected.length);
-    }
+    expectVerseOffsets(document, passage);
   });
 
   it("renders every block kind and inline wrapper", () => {
@@ -304,7 +293,7 @@ describe("host renderers", () => {
 
     expect(document.querySelector("mark")).toBeNull();
 
-    for (const verse of [11, 13, 14, 15]) {
+    for (const verse of fixtureVerses) {
       expect(
         [...document.querySelectorAll(`[data-verse="${verse}"]`)].map(selectionText).join(""),
       ).toBe(verseText(passage, verse));
