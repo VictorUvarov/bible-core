@@ -1,0 +1,144 @@
+# Development guide
+
+This guide covers working in the Bible Core workspace. For the structure of the code, see [Architecture](./architecture.md). For how to submit a change, see [Contributing](../CONTRIBUTING.md).
+
+## Requirements
+
+| Tool    | Version                                | Source                                           |
+| ------- | -------------------------------------- | ------------------------------------------------ |
+| Node.js | `^22.18.0 \|\| ^24.11.0 \|\| >=26.0.0` | `engines` in the root and package `package.json` |
+| pnpm    | `11.13.1`                              | `packageManager` in the root `package.json`      |
+| Git     | Any recent version                     | Needed for release generation and `test:git`     |
+| `tar`   | Any recent version                     | Needed for release generation                    |
+
+If you use Corepack, it selects the pinned pnpm version automatically.
+
+## Setup
+
+```sh
+git clone https://github.com/VictorUvarov/bible-core.git
+cd bible-core
+pnpm install
+```
+
+Use `pnpm install --frozen-lockfile` to install exactly what `pnpm-lock.yaml` records.
+
+## Workspace structure
+
+`pnpm-workspace.yaml` includes every directory under `packages/`. Shared configuration lives at the root:
+
+| File                  | Purpose                                                                        |
+| --------------------- | ------------------------------------------------------------------------------ |
+| `package.json`        | Root scripts and shared dev dependencies (`typescript`, `vite-plus`, `fallow`) |
+| `pnpm-workspace.yaml` | Workspace members and the `vite` catalog entry and override                    |
+| `tsconfig.json`       | Strict compiler options, type checking `packages/*/src` excluding tests        |
+| `vite.config.ts`      | Test configuration: `**/src/**/*.test.ts`, Node environment                    |
+| `.editorconfig`       | UTF-8, LF line endings, two-space indentation, final newline                   |
+| `.fallowrc.jsonc`     | Fallow configuration, with `packages/*/scripts/**` as entry points             |
+
+## Commands from the root
+
+Root scripts run across the workspace.
+
+| Command                 | What it does                                                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm run build`        | Runs `build` in every package                                                                                             |
+| `pnpm run typecheck`    | Runs `typecheck` in every package                                                                                         |
+| `pnpm test`             | Runs `test` in every package, then the release generator tests (`pnpm run test:release`)                                  |
+| `pnpm run test:pack`    | Builds each package, packs it, installs the archive in a temporary consumer, and checks imports and declarations          |
+| `pnpm run test:git`     | Generates a release tree, commits it to a temporary Git repository, and installs it pinned by SHA in a temporary consumer |
+| `pnpm run format`       | Applies formatting with `vp fmt`                                                                                          |
+| `pnpm run format:check` | Checks formatting without changing files                                                                                  |
+| `pnpm run lint`         | Runs `vp lint --deny-warnings`                                                                                            |
+| `pnpm run fallow`       | Runs Fallow static analysis                                                                                               |
+| `pnpm run release:tree` | Generates a standalone release tree. See [Releasing](./guides/releasing.md)                                               |
+
+The full verification sequence is:
+
+```sh
+pnpm run build
+pnpm run typecheck
+pnpm run format:check
+pnpm run lint
+pnpm test
+pnpm run test:pack
+pnpm run test:git
+```
+
+Fallow (`pnpm run fallow`) is separate. At the time of writing it exits non-zero with health findings in `packages/bible-core/src/adapters/usj.ts` and others, so it is advisory and not part of this sequence.
+
+## Commands for one package
+
+Use `--filter` with the package name, or run the script from the package directory.
+
+```sh
+pnpm --filter @bible-atlas/bible-core run build
+pnpm --filter @bible-atlas/bible-core run typecheck
+pnpm --filter @bible-atlas/bible-core run test
+pnpm --filter @bible-atlas/bible-core run test:pack
+```
+
+`@bible-atlas/bible-core` defines these scripts:
+
+| Script      | Command                                                                                                 |
+| ----------- | ------------------------------------------------------------------------------------------------------- |
+| `build`     | Removes `dist`, compiles with `tsc -p tsconfig.build.json`, then rewrites declaration import extensions |
+| `prepare`   | Runs `build`; `pnpm pack` triggers it                                                                   |
+| `typecheck` | `tsc --noEmit -p tsconfig.json`                                                                         |
+| `test`      | `vp test --run --config ../../vite.config.ts`                                                           |
+| `test:pack` | Packed-archive consumer check (`scripts/test-packed.mjs`)                                               |
+
+To run a single test file or filter by name, pass arguments through to Vite+:
+
+```sh
+pnpm --filter @bible-atlas/bible-core run test -- src/refs.test.ts
+```
+
+## Building
+
+`pnpm run build` writes compiled JavaScript and `.d.ts` files to `packages/bible-core/dist`. The directory is gitignored. Tests run against `src`, so they do not need a build. Consumer checks (`test:pack`, `test:git`) build or pack the package themselves.
+
+## Tests
+
+Tests are colocated with the code as `*.test.ts` files and run with Vite+ in a Node environment. Adapter fixtures are in `packages/bible-core/src/adapters/__fixtures__`. `pnpm test` also runs `scripts/release-tree.test.mjs` with `node --test`.
+
+## Type checking, linting, and formatting
+
+- Type checking uses `tsc` with `strict`, `noUncheckedSideEffectImports`, and `types: []` (no ambient Node types). Test files are excluded from type checking.
+- Linting uses `vp lint` and fails on warnings.
+- Formatting uses `vp fmt`. Run `pnpm run format` before committing, and `pnpm run format:check` to verify.
+- Fallow reports unused code and similar issues across the workspace.
+
+## Working with dependencies
+
+Add a dependency to one package:
+
+```sh
+pnpm --filter @bible-atlas/bible-core add <name>
+pnpm --filter @bible-atlas/bible-core add -D <name>
+```
+
+Add a shared development tool at the root:
+
+```sh
+pnpm add -D -w <name>
+```
+
+Commit `pnpm-lock.yaml` with the manifest change. To depend on another workspace package, use the `workspace:` protocol. Release generation rejects `workspace:` references in `dependencies`, `peerDependencies`, and `optionalDependencies`, so a package that uses them needs release support before it can be distributed. The package currently has no runtime dependencies, and adding one is a significant change to review carefully.
+
+## Adding a package
+
+1. Create `packages/<name>/` with a `package.json`. Use `@bible-atlas/bible-core/package.json` as a model for `type`, `exports`, `engines`, and `files`.
+2. Add `build`, `typecheck`, and `test` scripts if the package needs them. Root scripts run `pnpm -r run <script>` and skip packages without that script.
+3. Add a `tsconfig.json` that extends `../../tsconfig.json` and a `tsconfig.build.json` if the package emits output.
+4. Put source and `*.test.ts` files under `src/`. The root `tsconfig.json` and `vite.config.ts` already match `packages/*/src`.
+5. Run `pnpm install`, then the verification sequence above.
+6. Document the package with its own README and link it from the [documentation index](./README.md) and the root README.
+
+`pnpm run release:tree` supports only `@bible-atlas/bible-core` and rejects other names. Distributing a new package needs explicit release support in `scripts/release-tree.mjs`.
+
+## CI and releases
+
+The repository has no CI workflows. Run the verification sequence locally before opening a pull request.
+
+Releases are standalone Git artifacts prepared by a maintainer. See [Releasing](./guides/releasing.md).
