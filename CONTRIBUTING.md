@@ -36,7 +36,7 @@ The workspace has two packages: [`packages/bible-core`](./packages/bible-core) (
 **Required:**
 
 - Formatting uses `vp fmt`, including `.svelte` files. `.editorconfig` sets UTF-8, LF line endings, two-space indentation and a final newline; `fmt.printWidth` in `vite.config.ts` sets the 100-character line width and must match `.editorconfig` `max_line_length`. `pnpm run format:check` must pass.
-- In Svelte markup, keep element children tight; block boundaries may break lines. The UI offset, verse-text and separator tests enforce whitespace safety.
+- In `packages/ui-svelte` markup, keep element children tight; block boundaries may break lines. Whitespace inside verse spans becomes verse text and shifts UTF-16 offsets.
 - Lint warnings fail the build (`pnpm run lint` uses `--deny-warnings`).
 - Blank-line spacing between statements is enforced by `@stylistic/padding-line-between-statements`, loaded as an oxlint JS plugin in `vite.config.ts`. `pnpm exec vp lint --fix` inserts missing blank lines (oxfmt does not).
 - Code type checks under `strict` mode with `pnpm run typecheck`.
