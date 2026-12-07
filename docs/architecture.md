@@ -2,15 +2,16 @@
 
 ## Overview
 
-Bible Core is a pnpm workspace (`pnpm-workspace.yaml` lists `packages/*`). It currently holds one package, `@bible-atlas/bible-core`. The workspace root is private and is not a distributable artifact.
+Bible Core is a pnpm workspace (`pnpm-workspace.yaml` lists `packages/*`). It holds `@bible-atlas/bible-core` and `@bible-atlas/ui-svelte`. The workspace root is private and is not a distributable artifact.
 
 ```text
 .
 ├── packages/
-│   └── bible-core/        @bible-atlas/bible-core
+│   ├── bible-core/        @bible-atlas/bible-core
 │       ├── src/           library source, colocated tests, fixtures
 │       ├── scripts/       build, pack, and consumer verification scripts
 │       └── docs/          API reference and data provenance notice
+│   └── ui-svelte/         private SvelteKit demo and copy-in component registry
 ├── scripts/               release tree generator and its tests
 ├── openspec/              workspace specification and archived change records
 ├── package.json           root scripts and shared dev dependencies
@@ -29,6 +30,12 @@ A library with no runtime dependencies and no workspace dependencies. It owns th
 - **Source adapters.** Functions that convert already-loaded USJ and Free Use Bible API data into a `Passage`.
 
 It does not fetch data, render HTML, or contain application code.
+
+### `@bible-atlas/ui-svelte`
+
+A private SvelteKit app with a shadcn-svelte registry and an invented-text demo. It depends on Bible Core through `workspace:*` for passage types and decoration. `BibleText` decorates a passage once and renders it through recursive `BibleInlines`; `BibleFootnote` uses the upstream popover. `BibleTextSkeleton` is a separate registry item using the upstream skeleton.
+
+Apps install copied source with the shadcn CLI, which rewrites primitive and utility imports to their aliases. Selection text and verse-relative UTF-16 offsets are checked by SSR tests. Registry JSON is generated separately into gitignored `static/r/`. The root build, typecheck and test commands include this app; pack and Git release checks remain specific to Bible Core. See the [UI package README](../packages/ui-svelte/README.md) for props, the DOM contract and installation.
 
 ## Module structure
 

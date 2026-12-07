@@ -16,9 +16,10 @@ Building blocks for Bible applications: book metadata, reference parsing and val
 
 ## Packages
 
-| Package                                        | Name                      | Purpose                                                       |
-| ---------------------------------------------- | ------------------------- | ------------------------------------------------------------- |
-| [`packages/bible-core`](./packages/bible-core) | `@bible-atlas/bible-core` | Book metadata, references, passage model, and source adapters |
+| Package                                                | Name                      | Purpose                                                       |
+| ------------------------------------------------------ | ------------------------- | ------------------------------------------------------------- |
+| [`packages/bible-core`](./packages/bible-core)         | `@bible-atlas/bible-core` | Book metadata, references, passage model, and source adapters |
+| [`packages/ui-svelte`](./packages/ui-svelte/README.md) | `@bible-atlas/ui-svelte`  | Copy-in Svelte passage components, demo, and shadcn registry  |
 
 ## Example
 

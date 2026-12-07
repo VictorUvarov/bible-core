@@ -45,7 +45,7 @@ Root scripts run across the workspace.
 | `pnpm run build`        | Runs `build` in every package                                                                                             |
 | `pnpm run typecheck`    | Runs `typecheck` in every package                                                                                         |
 | `pnpm test`             | Runs `test` in every package, then the release generator tests (`pnpm run test:release`)                                  |
-| `pnpm run test:pack`    | Builds each package, packs it, installs the archive in a temporary consumer, and checks imports and declarations          |
+| `pnpm run test:pack`    | Builds and packs Bible Core only, then checks imports and declarations in a temporary consumer                            |
 | `pnpm run test:git`     | Generates a release tree, commits it to a temporary Git repository, and installs it pinned by SHA in a temporary consumer |
 | `pnpm run format`       | Applies formatting with `vp fmt`                                                                                          |
 | `pnpm run format:check` | Checks formatting without changing files                                                                                  |
@@ -93,6 +93,19 @@ To run a single test file or filter by name, pass arguments through to Vite+:
 ```sh
 pnpm --filter @bible-atlas/bible-core run test -- src/refs.test.ts
 ```
+
+The private [UI Svelte package](../packages/ui-svelte/README.md) provides these commands:
+
+```sh
+pnpm --filter @bible-atlas/ui-svelte run dev
+pnpm --filter @bible-atlas/ui-svelte run build
+pnpm --filter @bible-atlas/ui-svelte run preview
+pnpm --filter @bible-atlas/ui-svelte run registry:build
+pnpm --filter @bible-atlas/ui-svelte run typecheck
+pnpm --filter @bible-atlas/ui-svelte run test
+```
+
+`dev`, `build` and `preview` use Vite+. `registry:build` uses the pinned shadcn-svelte CLI and emits gitignored `static/r/*.json`; run it separately before serving the registry. `typecheck` runs SvelteKit sync and svelte-check with warnings denied. UI tests use SSR plus happy-dom. Root build, typecheck and test scripts include both packages. The UI app defines no `test:pack` script, so root pack verification continues to cover only Bible Core.
 
 ## Building
 
