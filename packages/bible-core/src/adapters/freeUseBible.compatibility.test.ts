@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   decoratePassage,
   inlineText,
+  SourceError,
   validatePassage,
   verseText,
   type FreeUseBibleOptions,
@@ -57,6 +58,24 @@ function positions(content: readonly Inline[]) {
 
   return { notes, wj };
 }
+
+describe("Free Use Bible option validation", () => {
+  it.each([
+    [null, "$.options"],
+    [[], "$.options"],
+    [{ separatorProjection: "invalid" }, "$.options.separatorProjection"],
+    [{ noteSpacing: "invalid" }, "$.options.noteSpacing"],
+  ])("rejects invalid options %j at %s", (options, path) => {
+    try {
+      fromFreeUseBible(synthetic, undefined, options as FreeUseBibleOptions);
+
+      throw new Error("expected SourceError");
+    } catch (error) {
+      expect(error).toBeInstanceOf(SourceError);
+      expect((error as SourceError).path).toBe(path);
+    }
+  });
+});
 
 it.each([
   ["BSB John 3", john, johnSimple],

@@ -162,7 +162,7 @@ function formattedInline(
  * @param wordData - Reserved; any defined value is currently unsupported.
  * @param options - Independent separator projection and note-spacing policies.
  * @returns The chapter as a passage.
- * @throws {SourceError} If input is malformed, contains unsupported content, or supplies word data.
+ * @throws {SourceError} If input or options are malformed, contain unsupported content, or supply word data.
  */
 export function fromFreeUseBible(
   input: unknown,
@@ -171,6 +171,20 @@ export function fromFreeUseBible(
 ): Passage {
   if (wordData !== undefined)
     throw new SourceError("Word annotations are not supported", "$.wordData");
+
+  const policies = object(options, "$.options");
+  if (
+    policies.separatorProjection !== undefined &&
+    policies.separatorProjection !== "none" &&
+    policies.separatorProjection !== "simple"
+  )
+    throw new SourceError('Expected "none" or "simple"', "$.options.separatorProjection");
+  if (
+    policies.noteSpacing !== undefined &&
+    policies.noteSpacing !== "restore" &&
+    policies.noteSpacing !== "literal"
+  )
+    throw new SourceError('Expected "restore" or "literal"', "$.options.noteSpacing");
 
   const root = object(input, "$"),
     chapter = object(root.chapter, "$.chapter");
