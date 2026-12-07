@@ -20,14 +20,14 @@ Requires Node.js `^22.18.0 || ^24.11.0 || >=26.0.0`.
 
 Every export is available from the root entry point. One module is exposed per subpath.
 
-| Import path                                       | Contents                                                    |
-| ------------------------------------------------- | ----------------------------------------------------------- |
-| `@bible-atlas/bible-core`                         | Everything below                                            |
-| `@bible-atlas/bible-core/books`                   | `BOOKS`, book lookups, `CHAPTER_VERSE_COUNTS`               |
-| `@bible-atlas/bible-core/refs`                    | USFM and OSIS helpers, verse selections, chapter navigation |
-| `@bible-atlas/bible-core/passage`                 | Passage types, `decorate`, `inlineText`, `validatePassage`  |
-| `@bible-atlas/bible-core/adapters/usj`            | `fromUsj`, `fromUsjChapters`                                |
-| `@bible-atlas/bible-core/adapters/free-use-bible` | `fromFreeUseBible`                                          |
+| Import path                                       | Contents                                                                                   |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `@bible-atlas/bible-core`                         | Everything below                                                                           |
+| `@bible-atlas/bible-core/books`                   | `BOOKS`, book lookups, `CHAPTER_VERSE_COUNTS`                                              |
+| `@bible-atlas/bible-core/refs`                    | USFM and OSIS helpers, verse selections, chapter navigation                                |
+| `@bible-atlas/bible-core/passage`                 | Passage types, `decorate`, `inlineText`, `resolveVerse`, `selectVerses`, `validatePassage` |
+| `@bible-atlas/bible-core/adapters/usj`            | `fromUsj`, `fromUsjChapters`                                                               |
+| `@bible-atlas/bible-core/adapters/free-use-bible` | `fromFreeUseBible`                                                                         |
 
 The full signatures, types, and edge cases are in the [API reference](./docs/API.md).
 
