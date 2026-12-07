@@ -1,5 +1,5 @@
 import { fromUsj } from "@bible-atlas/bible-core/adapters/usj";
-import { verseText } from "@bible-atlas/bible-core/passage";
+import { verseText, type Passage } from "@bible-atlas/bible-core/passage";
 import { Window, type Element, type HTMLElement } from "happy-dom";
 import { render } from "svelte/server";
 import { afterEach, describe, expect, it } from "vite-plus/test";
@@ -127,6 +127,29 @@ function selectionText(element: Element): string {
   return text;
 }
 
+function expectVerseOffsets(
+  root: { querySelectorAll(selectors: string): Iterable<Element> },
+  passage: Passage,
+  verses: readonly number[] = [11, 13, 14, 15],
+): void {
+  for (const verse of verses) {
+    const expected = verseText(passage, verse);
+    const segments = [...root.querySelectorAll(`[data-verse="${verse}"]`)];
+    expect(segments.length).toBeGreaterThan(0);
+    let offset = 0;
+
+    for (const span of segments) {
+      const text = selectionText(span);
+      expect(Number(span.getAttribute("data-offset"))).toBe(offset);
+      expect(text).toBe(expected.slice(offset, offset + text.length));
+      offset += text.length;
+    }
+
+    expect(segments.map(selectionText).join("")).toBe(expected);
+    expect(offset).toBe(expected.length);
+  }
+}
+
 function renderPassage(options: Partial<BibleTextProps<BibleHighlight>> = {}) {
   const data = fixture();
 
@@ -196,24 +219,7 @@ describe("BibleText", () => {
 
   it.each([true, false])("preserves verseText and UTF-16 offsets with links=%s", (links) => {
     const { passage, document } = renderPassage({ links });
-    const spans = [...document.querySelectorAll("span[data-verse]")];
-
-    for (const verse of [11, 13, 14, 15]) {
-      const segments = spans.filter((span) => span.getAttribute("data-verse") === String(verse));
-      expect(segments.length).toBeGreaterThan(0);
-      const expected = verseText(passage, verse);
-      let offset = 0;
-
-      for (const span of segments) {
-        const text = selectionText(span);
-        expect(Number(span.getAttribute("data-offset"))).toBe(offset);
-        expect(text).toBe(expected.slice(offset, offset + text.length));
-        offset += text.length;
-      }
-
-      expect(segments.map(selectionText).join("")).toBe(expected);
-      expect(offset).toBe(expected.length);
-    }
+    expectVerseOffsets(document, passage);
   });
 
   it("renders every block kind and inline wrapper", () => {
@@ -420,18 +426,7 @@ describe("styling hooks", () => {
       document.querySelector('p[data-slot="bible-paragraph"][data-marker="m"]'),
     ).not.toBeNull();
 
-    for (const verse of [11, 13, 14, 15]) {
-      let offset = 0;
-
-      for (const span of document.querySelectorAll(`[data-verse="${verse}"]`)) {
-        const text = selectionText(span);
-        expect(Number(span.getAttribute("data-offset"))).toBe(offset);
-        expect(text).toBe(verseText(passage, verse).slice(offset, offset + text.length));
-        offset += text.length;
-      }
-
-      expect(offset).toBe(verseText(passage, verse).length);
-    }
+    expectVerseOffsets(document, passage);
   });
 
   it("takes its direction from the passage translation unless overridden", () => {
