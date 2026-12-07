@@ -16,7 +16,7 @@
     "test:git": "node packages/bible-core/scripts/test-git.mjs"
   },
   "devDependencies": {
-    "@stylistic/eslint-plugin": "^6.0.1",
+    "@stylistic/eslint-plugin": "6.0.1",
     "fallow": "3.42.0",
     "typescript": "6.0.3",
     "vite-plus": "1.6.0"

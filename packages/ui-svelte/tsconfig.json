@@ -1,0 +1,12 @@
+{
+  "extends": "$app/tsconfig",
+  "compilerOptions": {
+    // The shadcn-svelte CLI validates components.json aliases against these paths.
+    "paths": {
+      "$lib": ["./src/lib"],
+      "$lib/*": ["./src/lib/*"]
+    },
+    "strict": true
+  },
+  "include": ["src", "vite.config.ts"]
+}

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://shadcn-svelte.com/schema/registry.json",
+  "name": "bible-atlas",
+  "homepage": "https://github.com/VictorUvarov/bible-core",
+  "items": [
+    {
+      "name": "bible-text",
+      "type": "registry:component",
+      "dependencies": ["@lucide/svelte"],
+      "registryDependencies": ["popover"],
+      "docs": "Install @bible-atlas/bible-core from its Git release; it is not on npm. Highlight ranges and data-offset use verse-relative UTF-16 offsets in verseText; verse text nodes exclude verse numbers, notes and breaks, with no added separators inside segments.",
+      "files": [
+        { "path": "src/lib/registry/bible-text/bible-text.svelte", "type": "registry:component" },
+        {
+          "path": "src/lib/registry/bible-text/bible-inlines.svelte",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/lib/registry/bible-text/bible-footnote.svelte",
+          "type": "registry:component"
+        },
+        { "path": "src/lib/registry/bible-text/types.ts", "type": "registry:component" }
+      ]
+    },
+    {
+      "name": "bible-text-skeleton",
+      "type": "registry:component",
+      "registryDependencies": ["skeleton"],
+      "files": [
+        {
+          "path": "src/lib/registry/bible-text/bible-text-skeleton.svelte",
+          "type": "registry:component"
+        }
+      ]
+    }
+  ]
+}
