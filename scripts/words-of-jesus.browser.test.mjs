@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { killApps, launchBrowser, startApp } from "./browser-test-helpers.mjs";
+import {
+  killApps,
+  launchBrowser,
+  startApp,
+  WJ_SELECTION_EXCLUDED,
+  PAGE_TIMEOUT_MS,
+  TEST_TIMEOUT_MS,
+} from "./browser-test-helpers.mjs";
 
-const PAGE_TIMEOUT_MS = 15_000;
-const TEST_TIMEOUT_MS = 120_000;
 const DEFAULT_WJ_COLOR = "oklch(0.55 0.2 27)";
 const HOST_TEXT_COLOR = "rgb(12, 34, 56)";
 const HOST_RED = "rgb(185, 28, 28)"; // #b91c1c in the docs example
@@ -96,7 +101,7 @@ async function replaceDemoWjRule(page, css) {
 
 async function recordColorModes(page, hostStylesheet) {
   return page.evaluate(
-    ({ hostStylesheet, articleSelector, defaultColor, hostTextColor }) => {
+    ({ hostStylesheet, articleSelector, defaultColor, hostTextColor, excluded }) => {
       const article = document.querySelector(articleSelector);
       const wj = article.querySelector(".wj");
       article.style.color = hostTextColor;
@@ -106,8 +111,6 @@ async function recordColorModes(page, hostStylesheet) {
         segments: [...article.querySelectorAll("[data-verse]")].map((span) => {
           const walker = document.createTreeWalker(span, NodeFilter.SHOW_TEXT);
           const textNodes = [];
-          // Mirrors selectionText in packages/ui-react/src/registry/bible-text/test-helpers.tsx.
-          const excluded = "a[data-verse-number], button[data-slot=popover-trigger]";
 
           while (walker.nextNode()) {
             if (!walker.currentNode.parentElement?.closest(excluded))
@@ -154,6 +157,7 @@ async function recordColorModes(page, hostStylesheet) {
       articleSelector: ARTICLE_SELECTOR,
       defaultColor: DEFAULT_WJ_COLOR,
       hostTextColor: HOST_TEXT_COLOR,
+      excluded: WJ_SELECTION_EXCLUDED,
     },
   );
 }

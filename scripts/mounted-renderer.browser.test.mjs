@@ -1,30 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { killApps, launchBrowser, startApp } from "./browser-test-helpers.mjs";
+import {
+  killApps,
+  launchBrowser,
+  startApp,
+  verseSegments,
+  MOUNTED_SELECTION_EXCLUDED,
+  PAGE_TIMEOUT_MS,
+  TEST_TIMEOUT_MS,
+} from "./browser-test-helpers.mjs";
 
 async function snapshot(article) {
-  return article.evaluate((article) =>
-    [...article.querySelectorAll("[data-verse]")].map((span) => {
-      const walker = document.createTreeWalker(span, NodeFilter.SHOW_TEXT);
-      let text = "";
-
-      while (walker.nextNode()) {
-        if (!walker.currentNode.parentElement?.closest("[data-verse-number], [data-footnote]"))
-          text += walker.currentNode.textContent;
-      }
-
-      return {
-        verse: span.getAttribute("data-verse"),
-        offset: Number(span.getAttribute("data-offset")),
-        text,
-      };
-    }),
-  );
+  return article.evaluate(verseSegments, MOUNTED_SELECTION_EXCLUDED);
 }
 
 test(
   "real registry footnotes support pointer and keyboard without changing verse text",
-  { timeout: 120_000 },
+  { timeout: TEST_TIMEOUT_MS },
   async (t) => {
     const browser = await launchBrowser();
 
@@ -32,7 +24,7 @@ test(
       await t.test(framework, async () => {
         const url = await startApp(`@bible-atlas/${framework}`);
         const page = await browser.newPage();
-        page.setDefaultTimeout(15_000);
+        page.setDefaultTimeout(PAGE_TIMEOUT_MS);
 
         try {
           await page.goto(url, { waitUntil: "networkidle" });
@@ -65,11 +57,11 @@ test(
             await dialog.waitFor({ state: "hidden" });
             assert.equal(await trigger.getAttribute("aria-expanded"), "false");
 
-            await page.waitForFunction(() =>
-              document.activeElement?.matches("button[data-footnote]"),
+            await page.waitForFunction(
+              (node) => document.activeElement === node,
+              await trigger.elementHandle(),
             );
 
-            assert.equal(await trigger.evaluate((node) => document.activeElement === node), true);
             await unchanged();
           };
 

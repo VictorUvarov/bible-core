@@ -3,6 +3,31 @@ import { createServer } from "node:net";
 import { after } from "node:test";
 import { chromium } from "playwright";
 
+export const PAGE_TIMEOUT_MS = 15_000;
+export const TEST_TIMEOUT_MS = 120_000;
+export const MOUNTED_SELECTION_EXCLUDED = "[data-verse-number], [data-footnote]";
+// Mirrors selectionText in packages/ui-react/src/registry/bible-text/test-helpers.tsx.
+export const WJ_SELECTION_EXCLUDED = "a[data-verse-number], button[data-slot=popover-trigger]";
+
+// Runs in the page, using only DOM globals and the explicit exclusion selector.
+export function verseSegments(root, excluded) {
+  return [...root.querySelectorAll("[data-verse]")].map((span) => {
+    const walker = document.createTreeWalker(span, NodeFilter.SHOW_TEXT);
+    let text = "";
+
+    while (walker.nextNode()) {
+      if (!walker.currentNode.parentElement?.closest(excluded))
+        text += walker.currentNode.textContent;
+    }
+
+    return {
+      verse: span.getAttribute("data-verse"),
+      offset: Number(span.getAttribute("data-offset")),
+      text,
+    };
+  });
+}
+
 const SERVER_READY_ATTEMPTS = 100;
 const SERVER_READY_DELAY_MS = 100;
 const SERVER_PROBE_TIMEOUT_MS = 1000;
