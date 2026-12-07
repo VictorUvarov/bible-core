@@ -28,7 +28,14 @@ pnpm run test:git
 pnpm run fallow
 ```
 
-Use `pnpm run format` to apply formatting. Build, typecheck, test, and archive checks run applicable package scripts. Formatting, lint, and Fallow use shared root configuration. `pnpm test` also runs release-generator tests (`pnpm run test:release`). `test:pack` verifies an independent archive consumer; `test:git` creates a temporary local Git release repository and installs its pinned commit into an isolated pnpm consumer. Both verify all six ESM entry points, strict NodeNext declarations, a representative fixture conversion, and the notice. Temporary Git repositories live in the OS temp directory and are cleaned up.
+Use `pnpm run format` to apply formatting. The workspace commands have these roles:
+
+- `format` applies formatting.
+- Build, typecheck, test, and `test:pack` run each package's script.
+- `format:check`, lint, and Fallow use shared root configuration.
+- `pnpm test` also runs release-generator tests (`pnpm run test:release`).
+- `test:pack` checks an archive consumer; `test:git` checks a pinned local Git consumer.
+- Both consumer checks verify every public entry point, strict NodeNext declarations, a representative fixture conversion, and the notice. Temporary Git repositories live in the OS temp directory and are cleaned up.
 
 To run Core scripts only:
 
@@ -49,7 +56,7 @@ pnpm run release:tree -- @bible-atlas/bible-core
 pnpm run release:tree -- @bible-atlas/bible-core --out .dev/releases/bible-core-candidate
 ```
 
-The default destination is `.dev/releases/bible-core`. Existing destinations are rejected; choose a new path for each candidate. The generator builds from clean output, packs Core, extracts the archive, and verifies the tree. `pnpm pack` also runs Core's source `prepare` build. The release root contains `package.json`, built `dist` JavaScript and declarations, `README.md`, `docs/API.md`, and `docs/NOTICE.md`. Its manifest retains the package name and exports but removes scripts and development dependencies, so Git consumers need no build. Keep this generated manifest when publishing the tree.
+The default destination is `.dev/releases/bible-core`. Existing destinations are rejected; choose a new path for each candidate. The generator packs Core (`pnpm pack` runs Core's `prepare` script, which cleans and rebuilds `dist`), extracts the archive, and verifies the tree. The release root contains `package.json`, built `dist` JavaScript and declarations, `README.md`, `docs/API.md`, and `docs/NOTICE.md`. Its manifest retains the package name and exports but removes scripts and development dependencies, so Git consumers need no build. Keep this generated manifest when publishing the tree.
 
 Only Core is supported today. Unknown packages and unresolved `workspace:` runtime, optional, or peer dependencies are rejected. Additional packages need explicit release support and dependency handling before distribution. The workspace root is private and is not the package artifact; this workflow does not publish to npm.
 
@@ -105,6 +112,6 @@ Require both install and assertions to exit 0. Inspect the consumer lockfile to 
 
 ## Ownership transfer and migration
 
-On transfer, give the new maintainer access to both the source workspace and the release repository/branch, tag history, rights-review records, and release procedure. Preserve existing artifact commits and tags. Update consumer URLs to the new owner and verify a pinned install at the new location; do not depend on hosting redirects. The manifest has no repository URL to rewrite. The package name, six export paths, and imports remain unchanged.
+On transfer, give the new maintainer access to both the source workspace and the release repository/branch, tag history, rights-review records, and release procedure. Preserve existing artifact commits and tags. Update consumer URLs to the new owner and verify a pinned install at the new location; do not depend on hosting redirects. The manifest has no repository URL to rewrite. The package name, export paths, and imports remain unchanged.
 
 Consumers of the former root-package Git URL must switch from the source default branch/ref to a standalone release URL and artifact tag/SHA. Git dependencies resolve the repository root; adding a package subdirectory to the old URL does not replace the release procedure. Save the previous working dependency/ref and lockfile, install the new pinned release, run application checks, and commit the manifest and lockfile together. To roll back a consumer, restore both files at the prior working pre-monorepo ref and reinstall with `pnpm install --frozen-lockfile`. A maintainer rollback can continue serving that prior root-package ref or restore the prior root layout in source; never retag a shared release.

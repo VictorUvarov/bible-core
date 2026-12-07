@@ -12,7 +12,7 @@ pnpm add 'git+https://github.com/OWNER/BIBLE-CORE-RELEASE.git#<tag-or-sha>'
 
 Pin an immutable tag or full commit SHA. The Git repository root at that ref must contain the built package, including `dist`, `README.md`, and `docs`. A monorepo source branch is not an installable Core release. Releases include JavaScript and declarations and require no consumer build or development dependencies.
 
-The package is ESM-only. Its Node.js engine range is `^22.18.0 || ^24.11.0 || >=26.0.0`. The workspace uses pnpm 11.13.1. When migrating from the former root-package Git URL or after an ownership transfer, update the dependency URL/ref and lockfile; keep the package name and imports unchanged. To roll back, restore the previous dependency and lockfile pinned to the old working ref.
+The package is ESM-only and supports Node.js `^22.18.0 || ^24.11.0 || >=26.0.0`. If you previously installed Core from the source repository's root Git URL, switch to a standalone release URL and pinned tag or SHA, and update your lockfile in the same commit. The package name and imports are unchanged. To roll back, restore the previous dependency and lockfile.
 
 ## Usage
 
@@ -59,7 +59,7 @@ The Free Use Bible adapter keeps language and direction in source metadata. A so
 
 ## Source adapters
 
-Bible Atlas keeps its adapter for stored Atlas markup in `src/lib/bible/atlas.ts`. Other applications can convert their own data to the shared model.
+The Bible Atlas application keeps its adapter for stored Atlas markup in its own `src/lib/bible/atlas.ts`. Other applications can convert their own data to the shared model.
 
 ### USJ
 
