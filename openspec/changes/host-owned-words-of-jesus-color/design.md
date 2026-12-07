@@ -10,7 +10,9 @@ Both registry styles use the same fallback. See proposal.md.
 
 ## Decisions
 
-Document `--bible-words-of-jesus: inherit` at a common ancestor and test the actual cascade in both registry delivery paths. Keep fallback and selectors unchanged; removing the fallback would change defaults.
+Document `--bible-words-of-jesus: currentColor` at a common ancestor and test the actual cascade in both registry delivery paths. Keep fallback and selectors unchanged; removing the fallback would change defaults.
+
+Custom properties cannot carry CSS-wide keywords through `var()`. Setting the custom property to `inherit` inherits its parent's variable value, rather than forwarding `inherit` to `color`. With no parent value, `var()` uses the red fallback. Use `currentColor` to inherit the surrounding text color.
 
 ## Risks / Trade-offs
 

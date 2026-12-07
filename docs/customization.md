@@ -85,7 +85,7 @@ default red. The host can then enable its own color conditionally:
 
 ```css
 .reader {
-  --bible-words-of-jesus: inherit;
+  --bible-words-of-jesus: currentColor;
 }
 
 .reader.red-letters .wj {

@@ -30,11 +30,11 @@ Styling hooks, shared props and accessibility notes for both frameworks are in [
 
 The [SSR tests](./src/lib/registry/bible-text/bible-text.test.ts) check selection text and offsets across poetry, bridges, tables, paragraph continuations, overlaps and notes.
 
-To inherit surrounding text color instead of the default red, set `--bible-words-of-jesus: inherit` on a common ancestor. A host can conditionally color the existing `.wj` hook:
+To inherit surrounding text color instead of the default red, set `--bible-words-of-jesus: currentColor` on a common ancestor. A host can conditionally color the existing `.wj` hook:
 
 ```css
 .reader {
-  --bible-words-of-jesus: inherit;
+  --bible-words-of-jesus: currentColor;
 }
 .reader.red-letters .wj {
   color: #b91c1c;

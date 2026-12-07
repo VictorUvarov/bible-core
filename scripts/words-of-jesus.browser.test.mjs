@@ -127,6 +127,8 @@ test(
       .split("### Host-controlled words-of-Jesus color")[1]
       .match(/```css\n([\s\S]*?)```/)[1];
 
+    assert.match(hostCss, /--bible-words-of-jesus:\s*currentColor\s*;/);
+
     for (const framework of ["ui-react", "ui-svelte"]) {
       const readme = await readFile(
         new URL(`../packages/${framework}/README.md`, import.meta.url),
@@ -226,9 +228,9 @@ test(
                 modes.push({ mode, color: getComputedStyle(wj).color, ...snapshot() });
 
               record("default");
-              // Regression evidence: inherit resets the custom property, so var() uses red.
+              // Pitfall: inherit takes the parent's unset variable, so var() uses red.
               article.style.setProperty("--bible-words-of-jesus", "inherit");
-              record("custom-property-inherit");
+              record("pitfall: bare inherit uses the default red");
               article.style.removeProperty("--bible-words-of-jesus");
               const style = document.createElement("style");
               style.textContent = hostCss;
