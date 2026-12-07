@@ -71,8 +71,7 @@ pnpm run test:git
 pnpm run registry:validate
 ```
 
-`pnpm run test:registry-install` is separate from `pnpm test`. It needs network access to fetch upstream shadcn-svelte registry metadata and install consumer dependencies, so its duration depends on the network and package cache. It uses the workspace's pinned CLI 1.8.2 and exact direct dependency versions in a temporary consumer outside the workspace. The fixture's own `pnpm-lock.yaml` locks its dependencies. A frozen install is followed by an offline install of the freshly packed Core archive. No dev or preview app server is started. A temporary HTTP transport serves only the two built registry JSON items and is closed after the check. See [Svelte existing-app installation](../packages/ui-svelte/README.md#alias-configuration-for-lib-projects) for the fixture, alias setup and overwrite behavior.
-Run it after changing Svelte registry items, their dependencies, or the existing-app install docs.
+`pnpm run test:registry-install` checks that the Svelte registry installs into an existing app while preserving customized primitives. Run it after changing registry items, their dependencies or install docs. It is separate from `pnpm test` because it needs network access. See [verified consumer installation](../packages/ui-svelte/README.md#verified-consumer-installation) for details.
 
 Fallow (`pnpm run fallow`) is separate. At the time of writing it exits non-zero with health findings in `packages/bible-core/src/adapters/usj.ts` and others, so it is advisory and not part of this sequence.
 

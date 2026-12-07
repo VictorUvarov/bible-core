@@ -144,7 +144,12 @@ export { cn } from "cn";
 
 Keep any other utility exports required by your primitives. Installed `BibleText` imports `cn` from `#lib/utils.js`; customized primitives may continue importing directly from `cn`.
 
-The registry build emits `$UI$` and `$UTILS$` placeholders. These are rewritten by the installer. Relative imports between item files are preserved. If Popover or Skeleton has been customized, decline the global overwrite prompt, then decline each primitive's overwrite prompt. In CLI 1.8.2, `--yes` skips the initial install confirmation but still asks about overwrites. The individual overwrite prompts default to Yes; explicitly answer No. The existing primitives must support the props and exports used by the installed components.
+The registry build emits `$UI$` and `$UTILS$` placeholders. The installer rewrites them and preserves relative imports between item files. The existing primitives must support the props and exports used by the installed components.
+
+If Popover or Skeleton has been customized:
+
+1. Decline the global overwrite prompt.
+2. Answer No to each primitive prompt; they default to Yes. `--yes` does not skip these prompts in CLI 1.8.2.
 
 ### Verified consumer installation
 
@@ -160,8 +165,8 @@ This verifies local built items and a packed Core archive. Hosted registry URLs 
 
 Hash highlight effects and selection-to-offset controllers are owned by the host. The registry provides verse links and CSS hooks; it does not listen for hash changes, manage target classes or map browser selections into annotations. Keep that application logic in the host when replacing a renderer.
 
-A separator is emitted only between adjacent segments in a paragraph, poetry block or table cell. There is no separator after its final segment. A renderer that appended a space after every segment will therefore produce different HTML snapshots: the trailing separator text node disappears. Update snapshots to match the registry markup. Preserve spaces that belong to the segment content itself; they contribute to verse offsets.
+A renderer that appended a space after every segment loses the trailing separator text node (see [DOM and offset contract](#dom-and-offset-contract)). Update HTML snapshots to match the registry markup.
 
 For continuation segments, collect every `span[data-verse]` for the verse in document order, including spans without an ID or verse-number link. Read each span's `data-offset`; it is the segment's start in the complete verse text. Use `data-verses` to find bridge coverage, then address the bridge text by its starting `data-verse` value. Do not select only `#vN`, which identifies the starting segment alone.
 
-When measuring a segment's text, walk its text nodes and skip descendants of `[data-verse-number]` and `[data-footnote]`. The default note trigger carries `data-footnote`; custom note snippets must provide an equivalent exclusion hook. Ignore comment nodes, breaks and separator spaces outside the verse spans. Add the segment's `data-offset` to the local UTF-16 text position to obtain a verse-relative offset. See the [DOM and offset contract](#dom-and-offset-contract).
+Custom note snippets must provide the `data-footnote` exclusion hook. See the [DOM and offset contract](#dom-and-offset-contract) for text measurement and offsets.
