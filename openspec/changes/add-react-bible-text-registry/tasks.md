@@ -1,6 +1,6 @@
 ## 1. Package scaffold
 
-- [ ] 1.1 Create `packages/ui-react` as a Vite + React 19 + TypeScript app named `@bible-atlas/ui-react`.
+- [x] 1.1 Create `packages/ui-react` as a Vite + React 19 + TypeScript app named `@bible-atlas/ui-react`.
   - `private: true`, `type: module`, `engines` matching the root.
   - `@bible-atlas/bible-core` as `workspace:*`; `vite` as `catalog:`.
   - Scripts: `dev`, `build`, `preview`, `typecheck` (`tsc -p tsconfig.json --noEmit`) and `test` (`vp test --run`).
@@ -8,16 +8,16 @@
 
   Verify that `pnpm install` succeeds and `pnpm --filter @bible-atlas/ui-react run build` produces `dist/`.
 
-- [ ] 1.2 Set up shadcn:
+- [x] 1.2 Set up shadcn:
   - Run `shadcn init` (pinned version). Use base colour `stone`, icon library `lucide`, and the nearest supported style to ui-svelte's `nova`. Record the style in the README.
   - Add `@/*` paths to tsconfig and `src/lib/utils.ts` with `cn`.
   - Add the upstream `popover` and `skeleton` into `src/components/ui/`.
 
   Verify that `pnpm --filter @bible-atlas/ui-react run typecheck` reports 0 errors.
 
-- [ ] 1.3 Pin every dependency to an exact version. Verify that `grep -E '"[\^~]' packages/ui-react/package.json` matches only `engines.node`.
-- [ ] 1.4 Remove leftover template files (template app code, unused assets, the default `public/vite.svg`). Add `dist` to the package `.gitignore`. Verify that `git status` shows only intended files under `packages/ui-react`.
-- [ ] 1.5 Make the root lint and format settings cover the package:
+- [x] 1.3 Pin every dependency to an exact version. Verify that `grep -E '"[\^~]' packages/ui-react/package.json` matches only `engines.node`.
+- [x] 1.4 Remove leftover template files (template app code, unused assets, the default `public/vite.svg`). Add `dist` to the package `.gitignore`. Verify that `git status` shows only intended files under `packages/ui-react`.
+- [x] 1.5 Make the root lint and format settings cover the package:
   - Fix `@stylistic` findings in the upstream primitives by adding blank lines, with no ignores.
   - Enable the Oxlint `react` plugin only if it passes without ignores.
 
