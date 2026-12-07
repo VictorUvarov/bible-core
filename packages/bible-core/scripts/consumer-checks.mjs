@@ -37,6 +37,10 @@ function verifyRuntime(consumer, imports) {
     if (entry2.formatUsfmRef(entry2.parseUsfmRef("JHN.3.16")) !== "JHN.3.16") throw new Error("Reference failed");
     if (entry3.inlineText([{kind:"text", text:"test"}]) !== "test") throw new Error("Passage failed");
     if (typeof entry4.fromUsj !== "function") throw new Error("USJ adapter missing");
+    if (entry0.resolveVerse !== entry3.resolveVerse || entry0.selectVerses !== entry3.selectVerses) throw new Error("Coverage root exports differ");
+    const bridge = { verse: 11, start: true, identity: { start: { number: 11 }, end: { number: 12 } }, content: [{ kind: "text", text: "bridge" }] };
+    const coverage = { book: "TEST", chapter: 1, blocks: [{ kind: "para", verses: [bridge] }] };
+    if (entry0.resolveVerse(coverage, 12) !== bridge || entry3.selectVerses(coverage, [11, 12]).length !== 1) throw new Error("Coverage helpers failed");
     const input = JSON.parse(readFileSync("chapter.json", "utf8"));
     const passage = entry5.fromFreeUseBible(input);
     if (passage.book !== "PSA" || passage.chapter !== 1) throw new Error("Passage reference differs");
@@ -65,7 +69,7 @@ function verifyRuntime(consumer, imports) {
 function verifyTypes(consumer, imports, entries) {
   writeFileSync(
     join(consumer, "consumer.ts"),
-    `${imports}\n${entries.map((_, i) => `void entry${i};`).join("\n")}\nvoid entry0.fromFreeUseBible;\nvoid entry0.parseUsfmRef;\n`,
+    `${imports}\n${entries.map((_, i) => `void entry${i};`).join("\n")}\nvoid entry0.fromFreeUseBible;\nvoid entry0.parseUsfmRef;\nconst owner: entry0.VerseSegment | undefined = entry0.resolveVerse({ book: "TEST", chapter: 1, blocks: [] }, 12);\nconst groups: entry3.VerseSegment[][] = entry3.selectVerses({ book: "TEST", chapter: 1, blocks: [] }, [11, 12]);\nvoid owner;\nvoid groups;\n`,
   );
 
   writeFileSync(

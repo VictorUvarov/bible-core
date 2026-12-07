@@ -3,9 +3,12 @@ import {
   decorate,
   decoratePassage,
   inlineText,
+  resolveVerse,
+  selectVerses,
   verseText,
   type Inline,
   type Passage,
+  type VerseSegment,
 } from "./passage.ts";
 
 const text = (text: string): Inline => ({ kind: "text", text });
@@ -238,5 +241,177 @@ describe("verse-level text and decoration", () => {
     expect(run.annotations[1]).toBe(overlap);
     expect(first.verses[1].content).toEqual([{ kind: "text", text: "XY", annotations: [] }]);
     expect(passage).toEqual(before);
+  });
+});
+
+describe("verse coverage and selection", () => {
+  const zero: VerseSegment = { verse: 0, start: true, content: [text("title")] };
+  const ordinary: VerseSegment = { verse: 13, start: true, content: [text("ordinary")] };
+
+  const bridge: VerseSegment = {
+    verse: 11,
+    start: true,
+    identity: { start: { number: 11, suffix: "a" }, end: { number: 12, suffix: "b" } },
+    content: [text("A😀"), note, { kind: "break" }],
+  };
+
+  const bridgeSegments: VerseSegment[] = [
+    bridge,
+    { verse: 11, start: false, content: [text("bc")] },
+    { verse: 11, start: false, content: [text("de")] },
+    { verse: 11, start: false, content: [text("f")] },
+    { verse: 11, start: false, content: [text("g")] },
+  ];
+
+  const suffix: VerseSegment = {
+    verse: 5,
+    start: true,
+    identity: { start: { number: 5, suffix: "a" } },
+    content: [text("part a")],
+  };
+
+  const suffixContinuation: VerseSegment = {
+    verse: 5,
+    start: false,
+    identity: { start: { number: 5, suffix: "b" } },
+    content: [text(" and b")],
+  };
+
+  const passage: Passage = {
+    book: "TEST",
+    chapter: 1,
+    blocks: [
+      { kind: "heading", level: 1, text: "ignored" },
+      { kind: "para", verses: [ordinary, zero, bridge] },
+      { kind: "lineBreak" },
+      { kind: "para", verses: [bridgeSegments[1]] },
+      { kind: "poetry", indent: 1, verses: [bridgeSegments[2]] },
+      {
+        kind: "table",
+        rows: [
+          {
+            cells: [
+              { marker: "tc1", verses: [bridgeSegments[3]] },
+              { marker: "tc2", verses: [bridgeSegments[4], suffix] },
+            ],
+          },
+          { cells: [{ marker: "tc1", verses: [suffixContinuation] }] },
+        ],
+      },
+    ],
+  };
+
+  it("resolves bridge coverage to the original start segment", () => {
+    expect(resolveVerse(passage, 11)).toBe(bridge);
+    expect(resolveVerse(passage, 12)).toBe(bridge);
+    expect(resolveVerse(passage, 13)).toBe(ordinary);
+    expect(resolveVerse(passage, 0)).toBe(zero);
+    expect(resolveVerse(passage, 5)).toBe(suffix);
+    expect(resolveVerse(passage, 6)).toBeUndefined();
+    expect(resolveVerse(passage, 99)).toBeUndefined();
+  });
+
+  it("matches nothing for invalid or empty input", () => {
+    expect(resolveVerse(passage, 11.5)).toBeUndefined();
+    expect(resolveVerse(passage, Infinity)).toBeUndefined();
+    expect(resolveVerse(passage, NaN)).toBeUndefined();
+    expect(resolveVerse(passage, -1)).toBeUndefined();
+    expect(selectVerses(passage, [11.5, Infinity, NaN, -1])).toEqual([]);
+    expect(selectVerses(passage, [])).toEqual([]);
+    expect(resolveVerse({ ...passage, blocks: [] }, 11)).toBeUndefined();
+    expect(selectVerses({ ...passage, blocks: [] }, [11])).toEqual([]);
+  });
+
+  it.each([[11], [12], [11, 12], [12, 11, 12]])(
+    "selects the complete bridge once for %j",
+    (...verses) => {
+      expect(selectVerses(passage, verses)).toEqual([bridgeSegments]);
+    },
+  );
+
+  it("returns visible text for the bridge start key only", () => {
+    expect(verseText(passage, 11)).toBe("A😀bcdefg");
+    expect(verseText(passage, 12)).toBe("");
+  });
+
+  it("keeps passage order, verse zero, suffixes and all table continuations", () => {
+    const before = structuredClone(passage);
+    const groups = selectVerses(passage, [5, 12, 99, 0, 13, 11, 6]);
+
+    expect(groups).toEqual([[ordinary], [zero], bridgeSegments, [suffix, suffixContinuation]]);
+
+    expect(
+      groups.map((group) => group.map((segment) => inlineText(segment.content)).join("")),
+    ).toEqual(["ordinary", "title", "A😀bcdefg", "part a and b"]);
+
+    expect(groups[2][0]).toBe(bridge);
+    expect(selectVerses(passage, [99, 6])).toEqual([]);
+    expect(passage).toEqual(before);
+  });
+
+  it("resolves overlapping identities to the first group in document order", () => {
+    const later: VerseSegment = {
+      verse: 12,
+      start: true,
+      identity: { start: { number: 12 }, end: { number: 14 } },
+      content: [text("later")],
+    };
+
+    const overlap: Passage = {
+      ...passage,
+      blocks: [...passage.blocks, { kind: "para", verses: [later] }],
+    };
+
+    expect(resolveVerse(overlap, 12)).toBe(bridge);
+    expect(resolveVerse(overlap, 13)).toBe(ordinary);
+    expect(resolveVerse(overlap, 14)).toBe(later);
+    expect(selectVerses(overlap, [12])).toEqual([bridgeSegments]);
+    expect(selectVerses(overlap, [14, 12, 11, 13])).toEqual([[ordinary], bridgeSegments, [later]]);
+
+    const reversed: Passage = {
+      ...passage,
+      blocks: [{ kind: "para", verses: [later] }, ...passage.blocks],
+    };
+
+    expect(resolveVerse(reversed, 12)).toBe(later);
+    expect(selectVerses(reversed, [12])).toEqual([[later]]);
+  });
+
+  it("decorates combined bridge text under the start key with UTF-16 offsets", () => {
+    const start = resolveVerse(passage, 12);
+
+    if (!start) throw new Error("missing bridge");
+    const range = { start: 1, end: 8, id: "bridge" };
+    const decorated = decoratePassage(passage, new Map([[start.verse, [range]]]));
+
+    const selected = decorated.blocks
+      .flatMap((block) => {
+        if (block.kind === "para" || block.kind === "poetry") return block.verses;
+        if (block.kind === "table")
+          return block.rows.flatMap((row) => row.cells.flatMap((cell) => cell.verses));
+
+        return [];
+      })
+      .filter((segment) => segment.verse === 11);
+
+    expect(verseText(passage, start.verse)).toBe("A😀bcdefg");
+    expect(selected.map((segment) => segment.offset)).toEqual([0, 3, 5, 7, 8]);
+
+    expect(selected.map((segment) => segment.content)).toEqual([
+      [
+        { kind: "text", text: "A", annotations: [] },
+        { kind: "text", text: "😀", annotations: [range] },
+        note,
+        { kind: "break" },
+      ],
+      [{ kind: "text", text: "bc", annotations: [range] }],
+      [{ kind: "text", text: "de", annotations: [range] }],
+      [{ kind: "text", text: "f", annotations: [range] }],
+      [{ kind: "text", text: "g", annotations: [] }],
+    ]);
+
+    expect(decoratePassage(passage, new Map([[12, [range]]]))).toEqual(
+      decoratePassage(passage, new Map()),
+    );
   });
 });

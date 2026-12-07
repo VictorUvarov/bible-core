@@ -214,10 +214,58 @@ function segments(block: Block): readonly VerseSegment[] {
   return [];
 }
 
+function passageSegments(passage: Passage): readonly VerseSegment[] {
+  return passage.blocks.flatMap(segments);
+}
+
+function coverageEnd(segment: VerseSegment): number {
+  return segment.identity?.end?.number ?? segment.verse;
+}
+
+function findVerseStart(ordered: readonly VerseSegment[], verse: number): VerseSegment | undefined {
+  if (!Number.isSafeInteger(verse)) return undefined;
+
+  return ordered.find(
+    (segment) => segment.start && verse >= segment.verse && verse <= coverageEnd(segment),
+  );
+}
+
+/** Resolve a covered verse number to its first owning start segment in document order. Non-integers match nothing. */
+export function resolveVerse(passage: Passage, verse: number): VerseSegment | undefined {
+  return findVerseStart(passageSegments(passage), verse);
+}
+
+/**
+ * Select unique verse groups in document order, including every continuation segment.
+ * Coverage includes bridge ends, ignores suffixes, and uses the first owning start on overlap.
+ * Missing verses are omitted. Returned segments are the original passage objects.
+ */
+export function selectVerses(passage: Passage, verses: readonly number[]): VerseSegment[][] {
+  const ordered = passageSegments(passage);
+  const startKeys = new Set<number>();
+
+  for (const verse of verses) {
+    const start = findVerseStart(ordered, verse);
+
+    if (start) startKeys.add(start.verse);
+  }
+
+  const groups = new Map<number, VerseSegment[]>();
+
+  for (const segment of ordered) {
+    if (!startKeys.has(segment.verse)) continue;
+    const group = groups.get(segment.verse);
+
+    if (group) group.push(segment);
+    else groups.set(segment.verse, [segment]);
+  }
+
+  return [...groups.values()];
+}
+
 /** Concatenate a verse's visible text in document order without separators. */
 export function verseText(passage: Passage, verse: number): string {
-  return passage.blocks
-    .flatMap(segments)
+  return passageSegments(passage)
     .filter((segment) => segment.verse === verse)
     .map((segment) => inlineText(segment.content))
     .join("");

@@ -48,6 +48,8 @@ A verse's visible text is joined across its segments by `verseText(passage, vers
 
 Highlight and search ranges are measured in UTF-16 code units of that text. Ranges are half-open: `[start, end)`. Ranges are applied by `decoratePassage`. Each segment's `offset` within the verse is recorded. The same offsets are kept in the [component DOM](./customization.md#dom-and-offset-contract). Browser selections can be mapped back to ranges.
 
+Bridge text and highlights are keyed by the start verse. For an 11–12 bridge, use key 11 and offsets over its combined text, including continuations. Use `resolveVerse(passage, 12)` to find that start segment. `selectVerses(passage, [11, 12])` returns the complete group once. See the [coverage and highlighting example](../packages/bible-core/docs/API.md#text-and-annotations).
+
 ## How source structures are represented
 
 | Source structure        | Representation                                                                       | USJ                       | Free Use Bible                       |
