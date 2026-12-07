@@ -101,18 +101,18 @@
 
 ## 4. Demo
 
-- [ ] 4.1 Add `src/demo/passage.ts` (copied invented-text USJ passage and highlights from ui-svelte) and the demo `App.tsx`. It shows highlighted text, links off, a `pv` parallel column, single-verse `BibleInlines` and the skeleton. Add the `:where()` global styles in `src/index.css`. Verify that `pnpm --filter @bible-atlas/ui-react run build` succeeds and the dev server renders the page with a working footnote popover.
+- [x] 4.1 Add `src/demo/passage.ts` (copied invented-text USJ passage and highlights from ui-svelte) and the demo `App.tsx`. It shows highlighted text, links off, a `pv` parallel column, single-verse `BibleInlines` and the skeleton. Add the `:where()` global styles in `src/index.css`. Verify that `pnpm --filter @bible-atlas/ui-react run build` succeeds and the dev server renders the page with a working footnote popover.
 
 ## 5. Registry (GitHub source)
 
-- [ ] 5.1 Write the root `registry.json`. Use the shadcn schema, name `bible-atlas`, and the homepage as in ui-svelte. Item file `path`s are relative to the repository root.
+- [x] 5.1 Write the root `registry.json`. Use the shadcn schema, name `bible-atlas`, and the homepage as in ui-svelte. Item file `path`s are relative to the repository root.
   - A `bible-text` item: the four `packages/ui-react/src/registry/bible-text/` files, `dependencies: ["lucide-react"]`, `registryDependencies: ["popover"]`, a `css` field with the ordered `:where()` rules, and `docs` covering the Bible Core Git install, pinning a tag or SHA, and the offset contract.
   - A `bible-text-skeleton` item: `registryDependencies: ["skeleton"]`.
 
   Add a root script `registry:validate` that runs the pinned `shadcn registry validate` against the local root, if the CLI accepts a local path. If it only accepts `owner/repo`, use a script that checks every item `path` exists and parses `registry.json` against the schema. Verify that it passes and fails when a path is broken.
 
-- [ ] 5.2 Run `shadcn build` from the root into a scratch directory outside the repository. Inspect the output: the `@/components/ui/...` and `@/lib/utils` imports are left for alias rewriting, relative imports between item files are intact, and the `css` field is present. Don't commit the output.
-- [ ] 5.3 Run a local trial install into a fresh Vite React app outside the workspace:
+- [x] 5.2 Run `shadcn build` from the root into a scratch directory outside the repository. Inspect the output: the `@/components/ui/...` and `@/lib/utils` imports are left for alias rewriting, relative imports between item files are intact, and the `css` field is present. Don't commit the output.
+- [x] 5.3 Run a local trial install into a fresh Vite React app outside the workspace:
   - Run `shadcn init`.
   - Preinstall Bible Core from a locally packed archive.
   - Serve the scratch build on localhost.
@@ -124,7 +124,7 @@
 
 ## 6. Documentation and verification
 
-- [ ] 6.1 Write `packages/ui-react/README.md` covering:
+- [x] 6.1 Write `packages/ui-react/README.md` covering:
   - purpose
   - a components and props table, with the snippet → render-prop mapping and the footnote API difference from Svelte
   - the DOM and offset contract, with a link to ui-svelte for the shared rules
