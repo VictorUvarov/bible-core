@@ -1,0 +1,43 @@
+{
+  "name": "@bible-atlas/bible-core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bible book metadata, references, passage models, and source adapters",
+  "license": "MIT",
+  "files": [
+    "dist",
+    "docs",
+    "LICENSE",
+    "README.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./books": {
+      "types": "./dist/books.d.ts",
+      "default": "./dist/books.js"
+    },
+    "./refs": {
+      "types": "./dist/refs.d.ts",
+      "default": "./dist/refs.js"
+    },
+    "./passage": {
+      "types": "./dist/passage.d.ts",
+      "default": "./dist/passage.js"
+    },
+    "./adapters/usj": {
+      "types": "./dist/adapters/usj.d.ts",
+      "default": "./dist/adapters/usj.js"
+    },
+    "./adapters/free-use-bible": {
+      "types": "./dist/adapters/freeUseBible.d.ts",
+      "default": "./dist/adapters/freeUseBible.js"
+    }
+  },
+  "engines": {
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+  }
+}
