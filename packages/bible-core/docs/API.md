@@ -358,7 +358,12 @@ const passage = fromUsj(document); // PSA, chapter 23, with a poetry block
 ### Free Use Bible
 
 ```ts
-fromFreeUseBible(input: unknown, wordData?: unknown): Passage
+fromFreeUseBible(input: unknown, wordData?: unknown, options?: FreeUseBibleOptions): Passage
+
+type FreeUseBibleOptions = {
+  separatorProjection?: "none" | "simple";
+  noteSpacing?: "restore" | "literal";
+};
 ```
 
 A standard-format chapter response is accepted. Input must include `translation`, `book.id` and `chapter`. A positive integer `number`, a `footnotes` array and a `content` array are required in `chapter`.
@@ -368,6 +373,10 @@ Translation details are copied from `id`, `name`, `language` and `textDirection`
 Headings, Hebrew subtitles, verses, line breaks, poetry and notes are converted. Words of Jesus and descriptive titles are also supported. A title inside a verse (`descriptive: true`, from USFM `\d`) is kept as verse text. It is wrapped in a `char` node with marker `d`.
 
 The space replaced by a footnote marker is omitted from standard-format text. Without restoration, `"only"`, a marker and `"Son"` would be joined as "onlySon". That space is restored with the API's simple-format rule. Text must touch both sides of the marker, and the next part must not be a poetry line. Stored highlight offsets after a restored space are shifted by one UTF-16 code unit. Adjust offsets saved against the old adapter text before reusing them.
+
+Both options are independent. `separatorProjection` defaults to `"none"`. With `"simple"`, a space is written at each poetry or line/paragraph boundary inside a verse. `noteSpacing` defaults to `"restore"`. With `"literal"`, inferred note-marker spaces are not added. Offsets, `wj` spans and examples are described in [Free Use Bible text policies](https://github.com/VictorUvarov/bible-core/blob/main/docs/passage-model.md#free-use-bible-text-policies).
+
+`options` must be an object. Unknown option values throw `SourceError` at `$.options.separatorProjection` or `$.options.noteSpacing`. `FreeUseBibleOptions` is exported from the package root and from this adapter's entry point.
 
 Malformed data, unsupported fields, unknown notes and word annotations are rejected with `SourceError`. Any defined `wordData` argument is rejected. Embedded `words`, `wordData` or `wordAnnotations` fields are also rejected in the response or chapter.
 

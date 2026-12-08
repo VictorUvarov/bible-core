@@ -1,0 +1,266 @@
+{
+  "translation": {
+    "id": "ukr_pan",
+    "name": "Біблія в пер. П.Куліша та І.Пулюя, 1905",
+    "website": "https://ebible.org/Scriptures/details.php?id=ukr1871",
+    "licenseUrl": "https://ebible.org/Scriptures/details.php?id=ukr1871",
+    "license": {
+      "attribution": "not-required",
+      "commercialUse": "allowed",
+      "derivatives": "allowed",
+      "copyleft": false,
+      "publicDomain": true
+    },
+    "shortName": "PAN",
+    "englishName": "Ukrainian Bible by P. Kulish",
+    "language": "ukr",
+    "textDirection": "ltr",
+    "sha256": "39197bd223e7372f9bf5cb5c46fbb9fafe1f6dccaa06955d0cf00b8f6b3b0a6a",
+    "availableFormats": ["json"],
+    "listOfBooksApiLink": "/api/ukr_pan/books.json",
+    "completeTranslationApiLink": "/api/ukr_pan/complete.json",
+    "simpleCompleteTranslationApiLink": "/api/ukr_pan/complete.simple.json",
+    "numberOfBooks": 66,
+    "totalNumberOfChapters": 1189,
+    "totalNumberOfVerses": 31082,
+    "languageName": "українська",
+    "languageEnglishName": "Ukrainian"
+  },
+  "book": {
+    "id": "GEN",
+    "translationId": "ukr_pan",
+    "name": "ПЕРВА КНИГА МОЙСЕЯ",
+    "commonName": "ПЕРВА КНИГА МОЙСЕЯ",
+    "title": "ПЕРВА КНИГА МОЙСЕЯ.",
+    "order": 1,
+    "numberOfChapters": 50,
+    "sha256": "50dcf21bd9a82bbd61f60feb44007876ff479b3e1a2d30e3530b4307575a49b3",
+    "firstChapterNumber": 1,
+    "firstChapterApiLink": "/api/ukr_pan/GEN/1.json",
+    "firstChapterReference": { "translationId": "ukr_pan", "book": "GEN", "chapter": 1 },
+    "lastChapterNumber": 50,
+    "lastChapterApiLink": "/api/ukr_pan/GEN/50.json",
+    "lastChapterReference": { "translationId": "ukr_pan", "book": "GEN", "chapter": 50 },
+    "totalNumberOfVerses": 1530
+  },
+  "thisChapterLink": "/api/ukr_pan/GEN/25.simple.json",
+  "thisChapterReference": { "translationId": "ukr_pan", "book": "GEN", "chapter": 25 },
+  "thisChapterAudioLinks": {},
+  "nextChapterApiLink": "/api/ukr_pan/GEN/26.simple.json",
+  "nextChapterReference": { "translationId": "ukr_pan", "book": "GEN", "chapter": 26 },
+  "nextChapterAudioLinks": {},
+  "previousChapterApiLink": "/api/ukr_pan/GEN/24.simple.json",
+  "previousChapterReference": { "translationId": "ukr_pan", "book": "GEN", "chapter": 24 },
+  "previousChapterAudioLinks": {},
+  "thisChapterAudioTimings": {},
+  "nextChapterAudioTimings": {},
+  "previousChapterAudioTimings": {},
+  "numberOfVerses": 34,
+  "chapter": {
+    "number": 25,
+    "content": [
+      { "type": "line_break", "paragraph": "p" },
+      {
+        "type": "verse",
+        "number": 1,
+        "text": "Узяв же Авраам ізнов жену, на імя Хеттура.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 2,
+        "text": "Вродила ж вона йому Зимрана, Йоксана, та Медана, та Мадияна, та Ішбака, та Шуаха.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 3,
+        "text": "Йоксан же появив Себу та Дедана. Сини ж Деданові були Ассурим, та Летусим, та Леюмим.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 4,
+        "text": "Сини ж Мадиянові були: Єфа, та Єфер, та Ганох, та Абида, та Єльдага. Всї цї були сини Хеттурині.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 5,
+        "text": "Оддав же Авраам усе, що мав Ізаакові.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 6,
+        "text": "Синам же наложниць своїх, що були в Авраама, дав Авраам подарунки, і відпустив їх од Ізаака, сина свого, ще за живота свого, на схід соньця, у землю восточню.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 7,
+        "text": "Се ж лїта віку Авраамового, що прожив: сто і сїмдесять і пять років.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 8,
+        "text": "І ослабши вмер Авраам у старощах добрих, старим, повним лїт, і прилучився до людей своїх.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 9,
+        "text": "І поховали його Ізаак та Ізмаїль, два сини його, в печері Макпеловій, на полї Єфрона Зогаренка, Хетиянина, що проти Мамре,",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 10,
+        "text": "На полї тому, що купив Авраам у синів Хетових. Там поховали Авраама й Сарру, жену його.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 11,
+        "text": "Сталося ж по смертї Авраамовій, благословив Бог Ізаака, і вселивсь Ізаак при колодязї Бейер-Лахай-Рої.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 12,
+        "text": "Се ж постань Ізмаїля, сина Авраамового, що вродила Агара Египтянка, рабиня Саррина, Авраамові.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 13,
+        "text": "І се ймення синів Ізмаїлевих по родоводам їх: первенець Ізмаїлів Набайот та Кедар, та Адбеєль, та Мивсам.",
+        "footnotes": []
+      },
+      { "type": "verse", "number": 14, "text": "Та Мисма, та Дума, та Масса,", "footnotes": [] },
+      {
+        "type": "verse",
+        "number": 15,
+        "text": "Та Хадад, та Тема, та Єтур, та Нафис, та Кедма.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 16,
+        "text": "Се сини Ізмаїлеві, а се ймення їх по шатрах їх, і селах їх: дванайцять князїв по колїнах їх.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 17,
+        "text": "А се лїта живота Ізмаїлевого: сто і трийцять і сїм лїт. І ослабши вмер, і прилучивсь до роду свого.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 18,
+        "text": "Вселився ж від Гавили до Сура, що проти Египту, як ідеш до Ассуру. Перед лицем усїх братїв своїх вселився.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 19,
+        "text": "А се постань Ізаака, сина Авраамового. Авраам появив Ізаака.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 20,
+        "text": "Було ж Ізаакові сорок лїт, як узяв Ребеку, дочку Бетуїла, Арамянина з Мезопотамиї, сестру Лабана, Арамянина, собі за жінку.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 21,
+        "text": "Молився Ізаак Господеві про жену свою, бо неплідна була. Послухав же його Бог, і завагонїла Ребека, жінка його.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 22,
+        "text": "Борикалися ж младенцї в їй, і каже: Коли так менї має бути, про що менї се? І пїйшла поспитати Господа,",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 23,
+        "text": "І рече їй Господь: Два народи в тебе в чреві; два народи будуть, як породиш, воюватись. Візьме гору старший, та підстаршому він буде послугом служити.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 24,
+        "text": "І сповнилися днї родити їй, аж се були близнята в утробї її.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 25,
+        "text": "Вийшов же син первенець червоний, увесь наче кожа косматий; і дала імя йому Езав.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 26,
+        "text": "А потім вийшов брат його; рука ж його держалась за пяту Езавову, і дала імя йому Яков. Ізаакові ж було шістьдесять лїт, як родила їх Ребека.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 27,
+        "text": "Повиростали ж молодоки, і був Езав чоловік умілий ловити, степовий. Яков же був чоловік тихий, що седїв у домівцї.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 28,
+        "text": "І влюбив Ізаак Езава; бо ловитва його була по смаку йому. Ребека ж любила Якова.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 29,
+        "text": "Зварив же Яков кулешику, і прийшов Езав з поля знеможений.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 30,
+        "text": "І каже Езав Якову: Нагодуй мене вареним сочивом сим червоним; бо я знемігся. Тим і дано прізвище йому Єдом .",
+        "footnotes": [{ "noteId": 0, "offset": 106, "text": "Червоний.", "caller": "+" }]
+      },
+      {
+        "type": "verse",
+        "number": 31,
+        "text": "І каже Яков Езавові: Продай менї зараз первеньство своє.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 32,
+        "text": "Каже ж Езав: Ох! мушу вмерти; про що ж менї се первеньство?",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 33,
+        "text": "І каже Яков йому: Кляннись менї зараз і клявсь йому. І продав Езав Якову первеньство своє.",
+        "footnotes": []
+      },
+      {
+        "type": "verse",
+        "number": 34,
+        "text": "Яков же дав Езавові хлїба й вариво сочевицї. Попоїв же й напивсь, і вставши пійшов геть. І зневажив Езав первеньство своє.",
+        "footnotes": []
+      }
+    ],
+    "footnotes": []
+  },
+  "fullChapterApiLink": "/api/ukr_pan/GEN/25.json"
+}

@@ -108,7 +108,7 @@ Structural `validatePassage` checks run for every fixture in a separate test. Ne
 
 Use real provider data whenever its license allows redistribution. Record its source and license in the [data provenance notice](../packages/bible-core/docs/NOTICE.md). Fixtures are not included in the package archive.
 
-The Free Use Bible fixtures are real API responses for translations the API reports as public domain:
+The Free Use Bible fixtures include API responses with public-domain and separately licensed text. Their terms are recorded in the [data provenance notice](../packages/bible-core/docs/NOTICE.md).
 
 | Fixture               | Covers                                                    |
 | --------------------- | --------------------------------------------------------- |
@@ -116,8 +116,10 @@ The Free Use Bible fixtures are real API responses for translations the API repo
 | `bsb-psa-23.json`     | Poetry, a descriptive title inside verse 1, a footnote    |
 | `bsb-luk-2.json`      | Poetry embedded in prose                                  |
 | `arb-vdv-psa-23.json` | Right-to-left text and a Hebrew subtitle                  |
+| `tam-irv-gen-1.json`  | Tamil text under CC BY-SA 4.0                             |
+| `ukr-pan-gen-25.json` | Ukrainian text in the public domain                       |
 
-Each fixture is paired with the same chapter in the API's plain-text format (`.simple.json`). Text preservation is checked against that provider-produced oracle.
+Each fixture is paired with the same chapter in the API's plain-text format (`.simple.json`). Default text preservation is checked against that provider-produced oracle with provider newlines removed. Actual passage text is compared unchanged. Exact option tests compare unchanged actual text against the simple oracle with newlines changed to spaces. Literal-mode tests use explicit expected text. The options are described in [Free Use Bible text policies](./passage-model.md#free-use-bible-text-policies).
 
 When an adapter fails on real data, add the smallest real chapter that reproduces it.
 

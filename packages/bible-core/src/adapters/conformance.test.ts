@@ -22,6 +22,10 @@ import bsbJohn3Simple from "./__fixtures__/free-use-bible/bsb-jhn-3.simple.json"
 import bsbPsalm23Simple from "./__fixtures__/free-use-bible/bsb-psa-23.simple.json";
 import bsbLuke2Simple from "./__fixtures__/free-use-bible/bsb-luk-2.simple.json";
 import vdvPsalm23Simple from "./__fixtures__/free-use-bible/arb-vdv-psa-23.simple.json";
+import tamilGenesis1 from "./__fixtures__/free-use-bible/tam-irv-gen-1.json";
+import tamilGenesis1Simple from "./__fixtures__/free-use-bible/tam-irv-gen-1.simple.json";
+import ukrainianGenesis25 from "./__fixtures__/free-use-bible/ukr-pan-gen-25.json";
+import ukrainianGenesis25Simple from "./__fixtures__/free-use-bible/ukr-pan-gen-25.simple.json";
 import usjPsalm23 from "./__fixtures__/psalm23.json";
 import usjLuke2 from "./__fixtures__/luke2.json";
 import usjJohn14 from "./__fixtures__/john14.json";
@@ -51,6 +55,7 @@ type Fixture = {
 
 type Adapter = {
   name: string;
+  textNormalization: string;
   convert: (input: unknown) => Passage;
   /** Visible text of each verse, read independently of the adapter. */
   sourceVerses: (fixture: Fixture) => Map<number, string>;
@@ -135,6 +140,7 @@ const customCanonFixture: Fixture = {
 const ADAPTERS: Adapter[] = [
   {
     name: "Free Use Bible",
+    textNormalization: "provider oracle newlines removed; actual text unchanged",
     convert: (input) => fromFreeUseBible(input),
     // The API's own simple format is the oracle. Its newlines mark line and paragraph breaks,
     // which a passage expresses as blocks instead of text.
@@ -151,6 +157,24 @@ const ADAPTERS: Adapter[] = [
         .flatMap((item) => item.content ?? [])
         .filter((part) => typeof part === "object" && "noteId" in part).length,
     fixtures: [
+      {
+        name: "Tamil IRV Genesis 1 (multilingual note boundary)",
+        input: tamilGenesis1,
+        oracle: tamilGenesis1Simple,
+        book: "GEN",
+        chapter: 1,
+        kinds: ["para", "note"],
+        direction: "ltr",
+      },
+      {
+        name: "Ukrainian Kulish Genesis 25 (note before punctuation)",
+        input: ukrainianGenesis25,
+        oracle: ukrainianGenesis25Simple,
+        book: "GEN",
+        chapter: 25,
+        kinds: ["para", "note"],
+        direction: "ltr",
+      },
       sourceNumberingFixture,
       customCanonFixture,
       {
@@ -218,6 +242,7 @@ const ADAPTERS: Adapter[] = [
   },
   {
     name: "USJ",
+    textNormalization: "none",
     convert: fromUsj,
     sourceVerses({ input }) {
       const verses = new Map<number, string>();
@@ -375,7 +400,7 @@ describe.each(ADAPTERS)("$name adapter conformance", (adapter) => {
       expect(numberingProblems(convert(), fixture.numbering)).toEqual([]);
     });
 
-    it("preserves the visible text of every verse", () => {
+    it(`matches every verse against its oracle (normalization: ${adapter.textNormalization})`, () => {
       const passage = convert();
       const source = adapter.sourceVerses(fixture);
       expect(source.size).toBeGreaterThan(0);

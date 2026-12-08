@@ -7,6 +7,14 @@ import {
   type VerseSegment,
 } from "../passage.ts";
 
+/** Text policies for the Free Use Bible adapter. Omitted values keep the adapter's earlier output. */
+export type FreeUseBibleOptions = {
+  /** Add explicit spaces at simple-format poetry and line/paragraph boundaries. Default: "none". */
+  separatorProjection?: "none" | "simple";
+  /** Restore inferred spaces after note markers, or concatenate source text literally. Default: "restore". */
+  noteSpacing?: "restore" | "literal";
+};
+
 type RecordValue = Record<string, unknown>;
 
 function object(value: unknown, path: string): RecordValue {
@@ -40,6 +48,18 @@ function nonNegativeInteger(value: unknown, path: string, label: string): number
     throw new SourceError(`Expected a nonnegative ${label}`, path);
 
   return value;
+}
+
+function oneOf<const T extends string>(
+  value: unknown,
+  choices: readonly T[],
+  path: string,
+): T | undefined {
+  if (value === undefined) return undefined;
+  if (!choices.includes(value as T))
+    throw new SourceError(`Expected ${choices.map((choice) => `"${choice}"`).join(" or ")}`, path);
+
+  return value as T;
 }
 
 function passageTranslation(translation: RecordValue): Passage["translation"] | undefined {
@@ -152,12 +172,26 @@ function formattedInline(
  * translation record is also copied to `passage.metadata.translation`.
  * @param input - Chapter response including translation, book and chapter data.
  * @param wordData - Reserved; any defined value is currently unsupported.
+ * @param options - Independent separator projection and note-spacing policies.
  * @returns The chapter as a passage.
- * @throws {SourceError} If input is malformed, contains unsupported content, or supplies word data.
+ * @throws {SourceError} If input or options are malformed, contain unsupported content, or supply word data.
  */
-export function fromFreeUseBible(input: unknown, wordData?: unknown): Passage {
+export function fromFreeUseBible(
+  input: unknown,
+  wordData?: unknown,
+  options: FreeUseBibleOptions = {},
+): Passage {
   if (wordData !== undefined)
     throw new SourceError("Word annotations are not supported", "$.wordData");
+
+  const policies = object(options, "$.options");
+
+  const projectSeparators =
+    oneOf(policies.separatorProjection, ["none", "simple"], "$.options.separatorProjection") ===
+    "simple";
+
+  const restoreNoteSpaces =
+    oneOf(policies.noteSpacing, ["restore", "literal"], "$.options.noteSpacing") !== "literal";
 
   const root = object(input, "$"),
     chapter = object(root.chapter, "$.chapter");
@@ -200,6 +234,7 @@ export function fromFreeUseBible(input: unknown, wordData?: unknown): Passage {
   let segment: VerseSegment | undefined;
   let started = false;
   let pendingMarker: string | undefined;
+  let verseTextSoFar = ""; // Whole-verse text, so separators see text from earlier segments.
 
   function paragraph(marker?: string): void {
     block = { kind: "para", verses: [], ...(marker === undefined ? {} : { marker }) };
@@ -222,6 +257,15 @@ export function fromFreeUseBible(input: unknown, wordData?: unknown): Passage {
 
   function append(node: Inline): void {
     ensureSegment().content.push(node);
+    verseTextSoFar += inlineText([node]);
+  }
+
+  // Insert into the current verse segment, outside any character/words-of-Jesus span.
+  // Looking past structural items avoids duplicate spaces for a break followed by poetry.
+  function projectSeparator(following: readonly unknown[]): void {
+    if (!projectSeparators) return;
+    const nextText = following.map(leadingText).find((text) => text !== "") ?? "";
+    if (touches(verseTextSoFar, nextText)) append({ kind: "text", text: " " });
   }
 
   function closeBlock(): void {
@@ -278,7 +322,7 @@ export function fromFreeUseBible(input: unknown, wordData?: unknown): Passage {
         const node = formattedInline(value, `${path}.content[${index}]`, notes);
         children.push(node);
 
-        if (spaceAfterNote(node, children, parts[index + 1]))
+        if (restoreNoteSpaces && spaceAfterNote(node, children, parts[index + 1]))
           children.push({ kind: "text", text: " " });
       }
 
@@ -304,6 +348,7 @@ export function fromFreeUseBible(input: unknown, wordData?: unknown): Passage {
       );
     verse = nonNegativeInteger(item.number, `${path}.number`, "verse number");
     started = false;
+    verseTextSoFar = "";
     segment = undefined;
     const items = array(item.content, `${path}.content`);
     if (items.length === 0) ensureSegment();
@@ -336,6 +381,8 @@ export function fromFreeUseBible(input: unknown, wordData?: unknown): Passage {
           )
             throw new SourceError("Invalid inline line break", itemPath);
 
+          projectSeparator(items.slice(j + 1));
+
           if (piece.paragraph === undefined) append({ kind: "break" });
           else {
             openVerse();
@@ -349,6 +396,8 @@ export function fromFreeUseBible(input: unknown, wordData?: unknown): Passage {
         if ("poem" in piece) {
           const level = positiveInteger(piece.poem, `${itemPath}.poem`);
           if (level > 4) throw new SourceError("Unsupported poetry indent", `${itemPath}.poem`);
+          // The poem item itself carries the text that follows the boundary.
+          projectSeparator(items.slice(j));
           closeBlock();
           block = { kind: "poetry", indent: level as 1 | 2 | 3 | 4, verses: [] };
           passage.blocks.push(block);
@@ -362,7 +411,7 @@ export function fromFreeUseBible(input: unknown, wordData?: unknown): Passage {
       const node = formattedInline(part, itemPath, notes, true);
       append(node);
 
-      if (spaceAfterNote(node, ensureSegment().content, items[j + 1]))
+      if (restoreNoteSpaces && spaceAfterNote(node, ensureSegment().content, items[j + 1]))
         append({ kind: "text", text: " " });
     }
   }
@@ -376,12 +425,20 @@ export function fromFreeUseBible(input: unknown, wordData?: unknown): Passage {
  * text on both sides of the marker, with no whitespace at the boundary, and no new poetry line.
  */
 function separates(before: string, next: unknown): boolean {
-  if (!before || /\s$/.test(before)) return false;
+  const poemLine = !!next && typeof next === "object" && "poem" in next;
 
-  let text = "";
-  if (typeof next === "string") text = next;
-  else if (next && typeof next === "object" && "text" in next && !("poem" in next))
-    text = String(next.text);
+  return !poemLine && touches(before, leadingText(next));
+}
 
-  return text.length > 0 && !/^\s/.test(text);
+/** The text a raw content item begins with, or "" for notes, breaks and other structural items. */
+function leadingText(part: unknown): string {
+  if (typeof part === "string") return part;
+  if (part && typeof part === "object" && "text" in part) return String(part.text);
+
+  return "";
+}
+
+/** Whether `before` and `after` are both non-empty and meet with no whitespace between them. */
+function touches(before: string, after: string): boolean {
+  return before !== "" && after !== "" && !/\s$/.test(before) && !/^\s/.test(after);
 }

@@ -75,6 +75,24 @@ Source details without a typed field are kept in `marker` and `attributes`. Cons
 
 ## Real-data validation
 
-The Free Use Bible adapter has been run over every chapter of three complete translations from the public API: BSB, KJV (`eng_kjv`) and ARBNAV (right-to-left). All 3,567 chapters convert and pass `validatePassage`. The text of all 93,291 verses was matched against the API's plain-text ("simple") format. A small set of these chapters is kept as conformance fixtures. See [Adapter development](./adapters.md#conformance-tests).
+The Free Use Bible adapter has been run over every chapter of three complete translations from the public API: BSB, KJV (`eng_kjv`) and ARBNAV (right-to-left). All 3,567 chapters convert and pass `validatePassage`. The text of all 93,291 verses was matched against the API's plain-text ("simple") format after provider newlines were removed. Actual passage text was compared unchanged. A small set of these chapters is kept as conformance fixtures. See [Adapter development](./adapters.md#conformance-tests).
 
-The space replaced by a footnote marker is omitted from the Free Use Bible format. It is restored with the API's simple-format rule. This is the only text added by an adapter.
+## Free Use Bible text policies
+
+Structural separators are represented as layout by default. They are excluded from `verseText`, so text on either side of a poetry or paragraph boundary is concatenated.
+
+Two independent policies are accepted in the third argument of `fromFreeUseBible`. The second argument is reserved for word data. Import `FreeUseBibleOptions` from the package root or the Free Use Bible adapter entry point.
+
+```ts
+const passage = fromFreeUseBible(chapter, undefined, {
+  separatorProjection: "simple",
+  noteSpacing: "literal",
+});
+```
+
+- `separatorProjection: "none"` is the default. With `"simple"`, a single space is written as explicit text at a source poetry or line/paragraph boundary within a verse. Layout blocks and inline breaks are retained. Spaces are not duplicated when a break is followed by a poetry block or when boundary whitespace is already present. The added space is kept outside `wj` spans. Chapter-level breaks between verses add no verse text.
+- `noteSpacing: "restore"` is the default. A space is inferred after a note between non-whitespace characters when the next item is text rather than a poem line. With `"literal"`, only these inferred marker spaces are suppressed, including in subtitles. Explicit source whitespace is kept. Notes remain zero-width in both modes.
+
+Omitted options preserve existing adapter results. Simple separator projection matches the provider's layout separators. It does not recover original spacing or trim source text. Exact-text tests are described in [Adapter development](./adapters.md#conformance-tests).
+
+Every inserted space counts as one UTF-16 code unit. For example, BSB Psalm 23:2 has `He leads` at offset 39 by default and at offset 40 with simple separator projection. Suppressing inferred marker spaces shifts subsequent offsets back by one per suppressed space. Compute highlights, searches, note positions and selections from the passage produced with the same options. Words-of-Jesus spans remain attached to their original source text.
