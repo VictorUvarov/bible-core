@@ -347,6 +347,24 @@ const ADAPTERS: Adapter[] = [
         },
       ],
       [
+        "overlapping verse coverage",
+        {
+          type: "USJ",
+          content: [
+            { type: "book", code: "JHN" },
+            { type: "chapter", number: "1" },
+            {
+              type: "para",
+              marker: "p",
+              content: [
+                { type: "verse", number: "1-2" },
+                { type: "verse", number: "2" },
+              ],
+            },
+          ],
+        },
+      ],
+      [
         "verse marker children",
         {
           type: "USJ",

@@ -186,7 +186,8 @@ export function fromUsjChapters(input: unknown): Passage[] {
   let container: { verses: VerseSegment[] } | undefined;
   let segment: VerseSegment | undefined;
   const verseLabels = new Set<string>();
-  const startedVerses = new Set<number>();
+  // Verse ranges covered in this chapter, keyed by the numeric verse that owns them.
+  const coverage: { owner: number; first: number; last: number }[] = [];
 
   function append(nodes: Inline[], path: string): void {
     if (!container || !identity) throw new SourceError("Inline content outside a verse", path);
@@ -234,7 +235,7 @@ export function fromUsjChapters(input: unknown): Passage[] {
         passages.push(passage);
         identity = undefined;
         verseLabels.clear();
-        startedVerses.clear();
+        coverage.length = 0;
         closeBlock();
         continue;
       }
@@ -253,14 +254,24 @@ export function fromUsjChapters(input: unknown): Passage[] {
           throw new SourceError("Duplicate verse label", `${at}.number`, String(node.number));
         verseLabels.add(label);
 
+        const owner = identity.start.number;
+        const last = identity.end?.number ?? owner;
+
+        if (
+          coverage.some(
+            (range) => range.owner !== owner && range.first <= last && owner <= range.last,
+          )
+        )
+          throw new SourceError("Overlapping verse coverage", `${at}.number`, String(node.number));
+
         segment = {
-          verse: identity.start.number,
+          verse: owner,
           identity,
-          start: !startedVerses.has(identity.start.number),
+          start: !coverage.some((range) => range.owner === owner),
           content: [],
         };
 
-        startedVerses.add(identity.start.number);
+        coverage.push({ owner, first: owner, last });
         container.verses.push(segment);
         continue;
       }

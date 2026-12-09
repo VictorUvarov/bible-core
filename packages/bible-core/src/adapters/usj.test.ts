@@ -330,6 +330,30 @@ describe("USJ verse starts and marker content", () => {
     );
   });
 
+  it.each([
+    [["3-4", 4], "4"],
+    [[3, "2-3"], "2-3"],
+    [["3a-4", "3b", "4b"], "4b"],
+  ])("rejects overlapping verse coverage %j at the later marker", (labels, marker) => {
+    const at = `$.content[2].content[${(labels.length - 1) * 2}].number`;
+
+    expect(() => fromUsj(verses(...labels))).toThrowError(
+      new SourceError("Overlapping verse coverage", at, marker),
+    );
+  });
+
+  it("keeps a suffix continuation inside its own bridge", () => {
+    const [block] = fromUsj(verses("3a-4", "3b", 5)).blocks;
+
+    expect(block).toMatchObject({
+      verses: [
+        { verse: 3, start: true },
+        { verse: 3, start: false },
+        { verse: 5, start: true },
+      ],
+    });
+  });
+
   it("resets label tracking for each chapter", () => {
     const doc: UsjNode = {
       type: "USJ",

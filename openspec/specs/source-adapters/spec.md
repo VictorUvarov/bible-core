@@ -113,7 +113,7 @@ Conformance checks and passage documentation SHALL identify newline removal in t
 
 ### Requirement: Single verse starts
 
-Each adapter SHALL reject a repeated verse start within a chapter with a source error at the repeated item's `number` path. The USJ adapter SHALL treat distinct suffix labels such as `1a` and `1b` as one numeric verse: both segments keep their identities and text, and only the first has `start: true`. Suffixes SHALL compare case-insensitively. USJ label tracking SHALL reset at each chapter.
+Each adapter SHALL reject a repeated verse start within a chapter with a source error at the repeated item's `number` path. The USJ adapter SHALL treat distinct suffix labels such as `1a` and `1b` as one numeric verse: both segments keep their identities and text, and only the first has `start: true`. Suffixes SHALL compare case-insensitively. A USJ verse label SHALL also be rejected when its range overlaps a range covered by a different numeric verse, such as `4` after the bridge `3-4`. USJ label and coverage tracking SHALL reset at each chapter.
 
 #### Scenario: Repeated USJ label
 
@@ -129,6 +129,11 @@ Each adapter SHALL reject a repeated verse start within a chapter with a source 
 
 - **WHEN** a Free Use Bible chapter contains verse number 1 twice
 - **THEN** conversion throws a source error at the second item's `.number` path
+
+#### Scenario: Overlapping bridge
+
+- **WHEN** a USJ chapter contains verse label `3-4` followed by `4`
+- **THEN** conversion throws a source error whose path ends in the second marker's `.number`
 
 #### Scenario: Chapter reset
 
