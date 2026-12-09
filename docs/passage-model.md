@@ -22,17 +22,18 @@ Passage { book, chapter, blocks[], translation?, metadata? }
 
 Consumers can rely on these rules for any passage produced by a Bible Core adapter. Every violation is reported with its path by `validatePassage(passage)`. Run it in the tests of any adapter you write.
 
-| Rule                                                                                       | Why it matters                                     |
-| ------------------------------------------------------------------------------------------ | -------------------------------------------------- |
-| `book` is a non-empty string and `chapter` is a positive integer.                          | The passage can always be identified.              |
-| Each verse number has exactly one segment with `start: true`.                              | One verse number and one anchor ID are rendered.   |
-| A verse's `start` segment comes before its continuation segments.                          | Document order matches reading order.              |
-| `identity.start.number` equals `verse`, and `identity.end` is not before it.               | Bridges such as `11-12` are keyed by their start.  |
-| `poetry.indent` is 1, 2, 3 or 4.                                                           | Renderers can map indent levels to fixed styles.   |
-| A heading with `content` has `text` equal to the visible text of that content.             | Plain-text consumers can ignore `content` safely.  |
-| `char` nodes have a non-empty `marker`; `link` nodes have a string `href`.                 | Renderers can switch on markers without checks.    |
-| `translation.direction`, when present, is `ltr` or `rtl`.                                  | Components can set `dir` without parsing metadata. |
-| Unrepresentable content is rejected with `SourceError`. Content is never dropped silently. | Missing text is a loud failure, not a quiet bug.   |
+| Rule                                                                                        | Why it matters                                     |
+| ------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `book` is a non-empty string and `chapter` is a positive integer.                           | The passage can always be identified.              |
+| Each verse number has exactly one segment with `start: true`.                               | One verse number and one anchor ID are rendered.   |
+| A verse's `start` segment comes before its continuation segments.                           | Document order matches reading order.              |
+| `identity.start.number` equals `verse`, and `identity.end` is not before it.                | Bridges such as `11-12` are keyed by their start.  |
+| A verse number is covered by at most one verse, counting bridge ends. Suffixes are ignored. | Each covered verse resolves to one owning group.   |
+| `poetry.indent` is 1, 2, 3 or 4.                                                            | Renderers can map indent levels to fixed styles.   |
+| A heading with `content` has `text` equal to the visible text of that content.              | Plain-text consumers can ignore `content` safely.  |
+| `char` nodes have a non-empty `marker`; `link` nodes have a string `href`.                  | Renderers can switch on markers without checks.    |
+| `translation.direction`, when present, is `ltr` or `rtl`.                                   | Components can set `dir` without parsing metadata. |
+| Unrepresentable content is rejected with `SourceError`. Content is never dropped silently.  | Missing text is a loud failure, not a quiet bug.   |
 
 These rules are not guaranteed:
 

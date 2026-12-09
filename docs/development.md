@@ -50,6 +50,7 @@ Packages are checked across the workspace by root scripts.
 | `pnpm run typecheck`             | Runs `typecheck` in every package                                                                                                       |
 | `pnpm test`                      | Runs `test` in every package, then the release generator tests (`pnpm run test:release`) and the browser test (`pnpm run test:browser`) |
 | `pnpm run test:registry-install` | Installs both Svelte registry items into an existing-app fixture, preserves customized primitives and type-checks the consumer          |
+| `pnpm run test:oracle`           | Runs the opt-in adapter oracle. See [Adapter oracle](#adapter-oracle)                                                                   |
 | `pnpm run test:browser`          | Checks words-of-Jesus colors and footnote popover keyboard, pointer and focus behaviour in real Chromium                                |
 | `pnpm run test:pack`             | Builds and packs Bible Core only, then checks imports and declarations in a temporary consumer                                          |
 | `pnpm run test:git`              | Generates a release tree, commits it to a temporary Git repository, and installs it pinned by SHA in a temporary consumer               |
@@ -159,7 +160,7 @@ pnpm exec oracle-gaps --package . \
   --config vitest.oracle.config.ts --seed 20261209 --contexts 2
 ```
 
-The baseline test result is printed before the mutation results. The report is written to the OS temporary directory. Check both the baseline result and the gap count; a completed command does not mean the tests passed.
+The baseline test result is printed before the mutation results. The report is written to the OS temporary directory. Check both the baseline result and the gap count. A completed command does not mean the tests passed.
 
 The grammar covers prose verses, suffix labels, marker children, empty identifiers and chapter boundaries. Poetry, tables, headings, notes, spacing policies and general malformed input are not covered. Many mutations still survive, so the oracle is not a full adapter specification.
 

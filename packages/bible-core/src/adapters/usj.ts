@@ -6,6 +6,7 @@ import {
   type Passage,
   type TableCell,
   type VerseIdentity,
+  type VerseLabel,
   type VerseSegment,
 } from "../passage.ts";
 
@@ -20,7 +21,7 @@ export type UsjNode = {
   [key: string]: unknown;
 };
 
-// Milestones carry no text. Book content is the `\id` description, which the passage model omits.
+// Milestones carry no text, so their children cannot be represented.
 const MILESTONE_TYPES = new Set(["chapter", "verse"]);
 
 function readNode(value: unknown, path: string): UsjNode {
@@ -76,6 +77,11 @@ function flattenNoteText(nodes: readonly Inline[]): string {
     .join("");
 }
 
+/** Suffixes compare case-insensitively; the source case is kept in the identity. */
+function suffixKey(label: VerseLabel): string {
+  return label.suffix?.toLowerCase() ?? "";
+}
+
 function verseIdentity(number: string | number, path: string): VerseIdentity {
   const match = /^([1-9]\d*)([a-z]?)(?:-([1-9]\d*)([a-z]?))?$/i.exec(String(number));
   if (!match) throw new SourceError("Invalid verse label", path, String(number));
@@ -90,7 +96,7 @@ function verseIdentity(number: string | number, path: string): VerseIdentity {
     (end &&
       (!Number.isSafeInteger(end.number) ||
         end.number < start.number ||
-        (end.number === start.number && (end.suffix ?? "") < (start.suffix ?? ""))))
+        (end.number === start.number && suffixKey(end) < suffixKey(start))))
   )
     throw new SourceError("Invalid verse range", path, String(number));
 
@@ -185,9 +191,9 @@ export function fromUsjChapters(input: unknown): Passage[] {
   let identity: VerseIdentity | undefined;
   let container: { verses: VerseSegment[] } | undefined;
   let segment: VerseSegment | undefined;
-  const verseLabels = new Set<string>();
-  // Verse ranges covered in this chapter, keyed by the numeric verse that owns them.
-  const coverage: { owner: number; first: number; last: number }[] = [];
+  const startLabels = new Set<string>();
+  // Last verse covered in this chapter by each owning numeric verse.
+  const coverageEnd = new Map<number, number>();
 
   function append(nodes: Inline[], path: string): void {
     if (!container || !identity) throw new SourceError("Inline content outside a verse", path);
@@ -222,6 +228,7 @@ export function fromUsjChapters(input: unknown): Passage[] {
         if (typeof node.code !== "string" || !node.code)
           throw new SourceError("Missing book code", at);
         book = node.code;
+        // Book content is the `\id` description, which the passage model omits.
         continue;
       }
 
@@ -234,8 +241,8 @@ export function fromUsjChapters(input: unknown): Passage[] {
         passage = { book, chapter, blocks: [] };
         passages.push(passage);
         identity = undefined;
-        verseLabels.clear();
-        coverage.length = 0;
+        startLabels.clear();
+        coverageEnd.clear();
         closeBlock();
         continue;
       }
@@ -248,30 +255,26 @@ export function fromUsjChapters(input: unknown): Passage[] {
         if (node.number === undefined) throw new SourceError("Missing verse label", at);
         if (!container) throw new SourceError("Verse outside a paragraph or cell", at);
         identity = verseIdentity(node.number, at);
-        const label = `${identity.start.number}${identity.start.suffix?.toLowerCase() ?? ""}`;
+        const label = `${identity.start.number}${suffixKey(identity.start)}`;
 
-        if (verseLabels.has(label))
+        if (startLabels.has(label))
           throw new SourceError("Duplicate verse label", `${at}.number`, String(node.number));
-        verseLabels.add(label);
+        startLabels.add(label);
 
+        // Coverage ignores suffixes: 4b after 3-4a is rejected because verse 4 would have two owners.
         const owner = identity.start.number;
         const last = identity.end?.number ?? owner;
 
-        if (
-          coverage.some(
-            (range) => range.owner !== owner && range.first <= last && owner <= range.last,
-          )
-        )
-          throw new SourceError("Overlapping verse coverage", `${at}.number`, String(node.number));
+        for (const [other, end] of coverageEnd)
+          if (other !== owner && other <= last && owner <= end)
+            throw new SourceError(
+              "Overlapping verse coverage",
+              `${at}.number`,
+              String(node.number),
+            );
 
-        segment = {
-          verse: owner,
-          identity,
-          start: !coverage.some((range) => range.owner === owner),
-          content: [],
-        };
-
-        coverage.push({ owner, first: owner, last });
+        segment = { verse: owner, identity, start: !coverageEnd.has(owner), content: [] };
+        coverageEnd.set(owner, Math.max(coverageEnd.get(owner) ?? owner, last));
         container.verses.push(segment);
         continue;
       }

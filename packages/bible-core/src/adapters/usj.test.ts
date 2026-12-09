@@ -331,12 +331,11 @@ describe("USJ verse starts and marker content", () => {
   });
 
   it.each([
-    [["3-4", 4], "4"],
-    [[3, "2-3"], "2-3"],
-    [["3a-4", "3b", "4b"], "4b"],
-  ])("rejects overlapping verse coverage %j at the later marker", (labels, marker) => {
-    const at = `$.content[2].content[${(labels.length - 1) * 2}].number`;
-
+    [["3-4", 4], "4", "$.content[2].content[2].number"],
+    [[3, "2-3"], "2-3", "$.content[2].content[2].number"],
+    [["3a-4", "3b", "4b"], "4b", "$.content[2].content[4].number"],
+    [["3-4a", "4b"], "4b", "$.content[2].content[2].number"],
+  ])("rejects overlapping verse coverage %j at the later marker", (labels, marker, at) => {
     expect(() => fromUsj(verses(...labels))).toThrowError(
       new SourceError("Overlapping verse coverage", at, marker),
     );
@@ -352,6 +351,20 @@ describe("USJ verse starts and marker content", () => {
         { verse: 5, start: true },
       ],
     });
+  });
+
+  it("compares bridge suffixes case-insensitively", () => {
+    const [block] = fromUsj(verses("3a-3B")).blocks;
+
+    expect(block).toMatchObject({
+      verses: [
+        { identity: { start: { number: 3, suffix: "a" }, end: { number: 3, suffix: "B" } } },
+      ],
+    });
+
+    expect(() => fromUsj(verses("3B-3a"))).toThrowError(
+      new SourceError("Invalid verse range", "$.content[2].content[0]", "3B-3a"),
+    );
   });
 
   it("resets label tracking for each chapter", () => {

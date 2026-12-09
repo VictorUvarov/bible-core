@@ -29,6 +29,7 @@ The checker SHALL report:
 - a missing or empty book code, or a chapter that is not a positive integer;
 - translation details without an ID, or with a direction other than `ltr` or `rtl`;
 - a verse that starts more than once, or continues before its start segment;
+- a verse whose coverage, including any bridge end, overlaps verses covered by a different verse;
 - a verse identity whose start differs from the segment's verse, or whose end precedes it;
 - a poetry indent outside 1–4;
 - a heading whose text differs from the visible text of its content;

@@ -48,7 +48,7 @@ Provider errors, such as a 404, are handled before the adapter is called. An err
 
 1. Accept `unknown` and validate at runtime. Provider responses are untrusted input.
 2. Build blocks in document order. Start a new block for each paragraph, poetry line or heading.
-3. Give the first segment of each verse `start: true`. Give later segments of the same verse `start: false`.
+3. Give the first segment of each verse `start: true`. Give later segments of the same verse `start: false`. Reject a repeated verse start, or a verse already covered by another verse's bridge, with a `SourceError` at the source's verse number.
 4. Map known character styles to `wj`, `em` or `char`. Keep the source marker in `marker`.
 5. Represent footnotes as `note` inlines at their position in the text. Notes have zero width.
 6. Throw `SourceError(message, path, marker?)` for anything else. Do not drop content silently.
