@@ -12,17 +12,17 @@
  *
  * A suffix changes a source label, not the numeric verse used by anchors. Thus
  * 1a and 1b retain distinct identities but share one start. Repeated identical
- * start labels are malformed. Markers may have absent or empty child arrays;
- * nonempty arrays must not vanish silently.
+ * start labels are malformed. Chapter and verse markers may have absent or
+ * empty child arrays; nonempty arrays must not vanish silently. Book content is
+ * the USJ `\id` description and is accepted without changing the passage.
  *
- * For every supported marker position, nonempty unrepresentable children are
+ * For every chapter and verse marker, nonempty unrepresentable children are
  * rejected with SourceError at that content path. For every generated verse
  * pair, valid distinct labels preserve text and identity with one start per
  * numeric verse, and repeated labels are rejected. For every generated Free Use
  * Bible identifier pair, empty identifiers are rejected and nonempty ones retained.
  * Authority: docs/adapters.md, Write an adapter; docs/passage-model.md, Guarantees;
- * packages/bible-core/docs/API.md, Source adapters. Decision by Victor (GitHub
- * VictorUvarov), 2026-12-09: the three adapter findings are bugs requiring fixes.
+ * packages/bible-core/docs/API.md, Source adapters.
  *
  * The model builds the complete expected passage directly from verse labels
  * and text, without calling any production helper. Each history is one public
@@ -67,7 +67,7 @@ const limits =
   "Two prose verses per chapter, optional continuations and a second USJ chapter; marker child payloads and empty identifiers. Other structures and malformed inputs are not established.";
 
 const authority =
-  "docs/adapters.md#write-an-adapter; docs/passage-model.md#guarantees; packages/bible-core/docs/API.md#source-adapters. Victor (GitHub VictorUvarov), 2026-12-09: fix all three adapter findings.";
+  "docs/adapters.md#write-an-adapter; docs/passage-model.md#guarantees; packages/bible-core/docs/API.md#source-adapters.";
 
 // Strings vary Unicode and empty text; verse numbers vary identity independently
 // of the chosen defect. Kinds select source shapes, never expected observations.
@@ -143,7 +143,6 @@ function resolve(history: History): Plan {
 // numeric grouping rule differs from production's old 'every marker starts' rule.
 function model({ history: h }: Plan): Result {
   const markerPaths: Record<string, string> = {
-    book: "$.content[0].content",
     chapter: "$.content[1].content",
     verse: "$.content[2].content[0].content",
     emptyBook: "$.book.id",
@@ -330,7 +329,7 @@ function register(
 
 register(
   "usj-marker-content",
-  "For every generated USJ marker position, nonempty unrepresentable children produce a located SourceError; absent or empty children preserve the complete valid passage.",
+  "For every generated USJ chapter or verse marker, nonempty unrepresentable children produce a located SourceError; absent or empty children, and book descriptions, preserve the complete valid passage.",
   ["usj", "chapters"],
   ["valid", "emptyChildren", "book", "chapter", "verse"],
 );

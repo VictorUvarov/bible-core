@@ -20,6 +20,9 @@ export type UsjNode = {
   [key: string]: unknown;
 };
 
+// Milestones carry no text. Book content is the `\id` description, which the passage model omits.
+const MILESTONE_TYPES = new Set(["chapter", "verse"]);
+
 function readNode(value: unknown, path: string): UsjNode {
   if (!value || typeof value !== "object" || Array.isArray(value))
     throw new SourceError("Expected a USJ node", path);
@@ -37,11 +40,11 @@ function readNode(value: unknown, path: string): UsjNode {
     throw new SourceError("Expected a string or number", `${path}.number`, node.marker);
   if (node.content !== undefined && !Array.isArray(node.content))
     throw new SourceError("Expected an array", `${path}.content`, node.marker);
-  if (node.content?.length && ["book", "chapter", "verse"].includes(node.type))
+  if (node.content?.length && MILESTONE_TYPES.has(node.type))
     throw new SourceError(
       "Content on this marker is not representable",
       `${path}.content`,
-      node.type,
+      node.marker ?? node.type,
     );
 
   return node;
@@ -180,7 +183,6 @@ export function fromUsjChapters(input: unknown): Passage[] {
   let book = "";
   let passage: Passage | undefined;
   let identity: VerseIdentity | undefined;
-  let pendingStart = false;
   let container: { verses: VerseSegment[] } | undefined;
   let segment: VerseSegment | undefined;
   const verseLabels = new Set<string>();
@@ -191,8 +193,7 @@ export function fromUsjChapters(input: unknown): Passage[] {
     if (!nodes.length) return;
 
     if (!segment) {
-      segment = { verse: identity.start.number, identity, start: pendingStart, content: [] };
-      pendingStart = false;
+      segment = { verse: identity.start.number, identity, start: false, content: [] };
       container.verses.push(segment);
     }
 
@@ -246,12 +247,11 @@ export function fromUsjChapters(input: unknown): Passage[] {
         if (node.number === undefined) throw new SourceError("Missing verse label", at);
         if (!container) throw new SourceError("Verse outside a paragraph or cell", at);
         identity = verseIdentity(node.number, at);
-        const label = `${identity.start.number}${identity.start.suffix ?? ""}`;
+        const label = `${identity.start.number}${identity.start.suffix?.toLowerCase() ?? ""}`;
 
         if (verseLabels.has(label))
           throw new SourceError("Duplicate verse label", `${at}.number`, String(node.number));
         verseLabels.add(label);
-        pendingStart = false;
 
         segment = {
           verse: identity.start.number,

@@ -299,3 +299,93 @@ it.each([
     expect(error).toMatchObject({ path });
   }
 });
+
+describe("USJ verse starts and marker content", () => {
+  const verses = (...labels: (string | number)[]): UsjNode =>
+    chapter([
+      {
+        type: "para",
+        marker: "p",
+        content: labels.flatMap((number) => [{ type: "verse", number }, `v${number}`]),
+      },
+    ]);
+
+  it("groups distinct suffix labels under one numeric start", () => {
+    const [block] = fromUsj(verses("1a", "1b")).blocks;
+
+    expect(block).toMatchObject({
+      verses: [
+        { verse: 1, start: true, identity: { start: { number: 1, suffix: "a" } } },
+        { verse: 1, start: false, identity: { start: { number: 1, suffix: "b" } } },
+      ],
+    });
+  });
+
+  it.each([
+    [[1, 1], "1"],
+    [["2a", "2A"], "2A"],
+  ])("rejects repeated start labels %j at the repeated marker", (labels, marker) => {
+    expect(() => fromUsj(verses(...labels))).toThrowError(
+      new SourceError("Duplicate verse label", "$.content[2].content[2].number", marker),
+    );
+  });
+
+  it("resets label tracking for each chapter", () => {
+    const doc: UsjNode = {
+      type: "USJ",
+      content: [
+        { type: "book", code: "TST" },
+        ...[1, 2].flatMap((number) => [
+          { type: "chapter", number },
+          { type: "para", marker: "p", content: [{ type: "verse", number: 1 }, "text"] },
+        ]),
+      ],
+    };
+
+    expect(fromUsjChapters(doc).map((p) => p.blocks[0])).toMatchObject([
+      { verses: [{ verse: 1, start: true }] },
+      { verses: [{ verse: 1, start: true }] },
+    ]);
+  });
+
+  it.each([
+    ["chapter", { content: ["x"] }, {}, "$.content[1].content", "c"],
+    ["verse", {}, { content: ["x"] }, "$.content[2].content[0].content", "v"],
+  ])(
+    "rejects nonempty %s children at their content path",
+    (_, chapterExtra, verseExtra, at, marker) => {
+      const doc: UsjNode = {
+        type: "USJ",
+        content: [
+          { type: "book", code: "TST" },
+          { type: "chapter", number: 1, marker: "c", ...chapterExtra },
+          {
+            type: "para",
+            marker: "p",
+            content: [{ type: "verse", number: 1, marker: "v", ...verseExtra }, "text"],
+          },
+        ],
+      };
+
+      expect(() => fromUsj(doc)).toThrowError(
+        new SourceError("Content on this marker is not representable", at, marker),
+      );
+    },
+  );
+
+  it("accepts empty marker children and a book description", () => {
+    const doc: UsjNode = {
+      type: "USJ",
+      content: [
+        { type: "book", marker: "id", code: "TST", content: ["Test book description"] },
+        { type: "chapter", number: 1, content: [] },
+        { type: "para", marker: "p", content: [{ type: "verse", number: 1, content: [] }, "text"] },
+      ],
+    };
+
+    expect(fromUsj(doc)).toMatchObject({
+      book: "TST",
+      blocks: [{ verses: [{ verse: 1, start: true, content: [{ kind: "text", text: "text" }] }] }],
+    });
+  });
+});

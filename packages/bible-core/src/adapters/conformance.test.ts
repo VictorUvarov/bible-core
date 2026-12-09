@@ -238,6 +238,22 @@ const ADAPTERS: Adapter[] = [
           },
         },
       ],
+      [
+        "a repeated verse number",
+        {
+          translation: {},
+          book: { id: "JHN" },
+          chapter: {
+            number: 1,
+            footnotes: [],
+            content: [
+              { type: "verse", number: 1, content: [] },
+              { type: "verse", number: 1, content: [] },
+            ],
+          },
+        },
+      ],
+      ["an empty book id", { translation: {}, book: { id: "" }, chapter: { number: 1 } }],
     ],
   },
   {
@@ -309,6 +325,39 @@ const ADAPTERS: Adapter[] = [
             { type: "book", code: "JHN" },
             { type: "chapter", number: "1" },
             { type: "para", marker: "p", content: [{ type: "verse", number: "x" }] },
+          ],
+        },
+      ],
+      [
+        "a repeated verse label",
+        {
+          type: "USJ",
+          content: [
+            { type: "book", code: "JHN" },
+            { type: "chapter", number: "1" },
+            {
+              type: "para",
+              marker: "p",
+              content: [
+                { type: "verse", number: "1" },
+                { type: "verse", number: "1" },
+              ],
+            },
+          ],
+        },
+      ],
+      [
+        "verse marker children",
+        {
+          type: "USJ",
+          content: [
+            { type: "book", code: "JHN" },
+            { type: "chapter", number: "1" },
+            {
+              type: "para",
+              marker: "p",
+              content: [{ type: "verse", number: "1", content: ["x"] }],
+            },
           ],
         },
       ],

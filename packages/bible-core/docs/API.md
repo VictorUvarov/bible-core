@@ -339,9 +339,9 @@ fromUsjChapters(input: unknown): Passage[]
 
 Both expect a `type: "USJ"` document with a `content` array, book and chapter nodes, and supported content in document order. `fromUsj` requires exactly one chapter; `fromUsjChapters` requires at least one and returns all chapters in order. Both throw `SourceError` on malformed input or unsupported structures.
 
-Book, chapter and verse markers may omit `content` or supply an empty array. Nonempty marker children are rejected with `SourceError` at the marker's `.content` path rather than discarded.
+Chapter and verse markers may omit `content` or supply an empty array. Nonempty children on these markers are rejected with `SourceError` at the marker's `.content` path. They are not discarded. Book marker content holds the `\id` description. It is accepted and omitted from the passage.
 
-Within each chapter, repeated start labels are rejected at the repeated marker's `.number` path. Distinct suffix labels such as `1a` and `1b` retain their identities and text under numeric verse 1; only the first segment has `start: true`. Label tracking resets for each chapter.
+Within each chapter, a repeated start label is rejected at the repeated marker's `.number` path. Suffixes are compared case-insensitively. Distinct suffix labels such as `1a` and `1b` keep their identities and text under numeric verse 1. Only the first segment has `start: true`. Label tracking is reset at each chapter.
 
 Supported paragraph markers are `p`, `m`, `pi` followed by optional digits, poetry markers `q1` through `q4`, and headings `s` or `s1` through `s4`, `ms` followed by optional digits, and `d`. Tables accept `table:row`/`row` and `table:cell`/`cell` nodes. Character nodes preserve generic markers; `wj` becomes words of Jesus and `add`/`it` become emphasis. The adapter keeps notes and extra attributes where the passage model supports them. Verse labels allow a positive number, optional one-letter suffix, and optional inclusive bridge, such as `3a-4b`. Unsupported structural markers cause an error.
 
