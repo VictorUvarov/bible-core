@@ -36,6 +36,13 @@ function string(value: unknown, path: string): string {
   return value;
 }
 
+function nonEmptyString(value: unknown, path: string): string {
+  const text = string(value, path);
+  if (!text) throw new SourceError("Expected a non-empty string", path);
+
+  return text;
+}
+
 function positiveInteger(value: unknown, path: string): number {
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1)
     throw new SourceError("Expected a positive integer", path);
@@ -66,7 +73,7 @@ function passageTranslation(translation: RecordValue): Passage["translation"] | 
   if (typeof translation.id !== "string") return undefined;
 
   return {
-    id: translation.id,
+    id: nonEmptyString(translation.id, "$.translation.id"),
     ...(typeof translation.name === "string" ? { name: translation.name } : {}),
     ...(typeof translation.language === "string" ? { language: translation.language } : {}),
     ...(translation.textDirection === "ltr" || translation.textDirection === "rtl"
@@ -221,7 +228,7 @@ export function fromFreeUseBible(
   const passageTranslationValue = passageTranslation(translation);
 
   const passage: Passage = {
-    book: string(book.id, "$.book.id"),
+    book: nonEmptyString(book.id, "$.book.id"),
     chapter: positiveInteger(chapter.number, "$.chapter.number"),
     blocks: [],
     ...(passageTranslationValue && { translation: passageTranslationValue }),
@@ -235,6 +242,7 @@ export function fromFreeUseBible(
   let started = false;
   let pendingMarker: string | undefined;
   let verseTextSoFar = ""; // Whole-verse text, so separators see text from earlier segments.
+  const seenVerses = new Set<number>();
 
   function paragraph(marker?: string): void {
     block = { kind: "para", verses: [], ...(marker === undefined ? {} : { marker }) };
@@ -347,6 +355,8 @@ export function fromFreeUseBible(
         typeof item.type === "string" ? item.type : undefined,
       );
     verse = nonNegativeInteger(item.number, `${path}.number`, "verse number");
+    if (seenVerses.has(verse)) throw new SourceError("Duplicate verse number", `${path}.number`);
+    seenVerses.add(verse);
     started = false;
     verseTextSoFar = "";
     segment = undefined;

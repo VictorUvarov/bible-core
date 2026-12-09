@@ -37,6 +37,12 @@ function readNode(value: unknown, path: string): UsjNode {
     throw new SourceError("Expected a string or number", `${path}.number`, node.marker);
   if (node.content !== undefined && !Array.isArray(node.content))
     throw new SourceError("Expected an array", `${path}.content`, node.marker);
+  if (node.content?.length && ["book", "chapter", "verse"].includes(node.type))
+    throw new SourceError(
+      "Content on this marker is not representable",
+      `${path}.content`,
+      node.type,
+    );
 
   return node;
 }
@@ -177,6 +183,8 @@ export function fromUsjChapters(input: unknown): Passage[] {
   let pendingStart = false;
   let container: { verses: VerseSegment[] } | undefined;
   let segment: VerseSegment | undefined;
+  const verseLabels = new Set<string>();
+  const startedVerses = new Set<number>();
 
   function append(nodes: Inline[], path: string): void {
     if (!container || !identity) throw new SourceError("Inline content outside a verse", path);
@@ -224,6 +232,8 @@ export function fromUsjChapters(input: unknown): Passage[] {
         passage = { book, chapter, blocks: [] };
         passages.push(passage);
         identity = undefined;
+        verseLabels.clear();
+        startedVerses.clear();
         closeBlock();
         continue;
       }
@@ -236,8 +246,21 @@ export function fromUsjChapters(input: unknown): Passage[] {
         if (node.number === undefined) throw new SourceError("Missing verse label", at);
         if (!container) throw new SourceError("Verse outside a paragraph or cell", at);
         identity = verseIdentity(node.number, at);
+        const label = `${identity.start.number}${identity.start.suffix ?? ""}`;
+
+        if (verseLabels.has(label))
+          throw new SourceError("Duplicate verse label", `${at}.number`, String(node.number));
+        verseLabels.add(label);
         pendingStart = false;
-        segment = { verse: identity.start.number, identity, start: true, content: [] };
+
+        segment = {
+          verse: identity.start.number,
+          identity,
+          start: !startedVerses.has(identity.start.number),
+          content: [],
+        };
+
+        startedVerses.add(identity.start.number);
         container.verses.push(segment);
         continue;
       }

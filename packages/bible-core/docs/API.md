@@ -339,6 +339,10 @@ fromUsjChapters(input: unknown): Passage[]
 
 Both expect a `type: "USJ"` document with a `content` array, book and chapter nodes, and supported content in document order. `fromUsj` requires exactly one chapter; `fromUsjChapters` requires at least one and returns all chapters in order. Both throw `SourceError` on malformed input or unsupported structures.
 
+Book, chapter and verse markers may omit `content` or supply an empty array. Nonempty marker children are rejected with `SourceError` at the marker's `.content` path rather than discarded.
+
+Within each chapter, repeated start labels are rejected at the repeated marker's `.number` path. Distinct suffix labels such as `1a` and `1b` retain their identities and text under numeric verse 1; only the first segment has `start: true`. Label tracking resets for each chapter.
+
 Supported paragraph markers are `p`, `m`, `pi` followed by optional digits, poetry markers `q1` through `q4`, and headings `s` or `s1` through `s4`, `ms` followed by optional digits, and `d`. Tables accept `table:row`/`row` and `table:cell`/`cell` nodes. Character nodes preserve generic markers; `wj` becomes words of Jesus and `add`/`it` become emphasis. The adapter keeps notes and extra attributes where the passage model supports them. Verse labels allow a positive number, optional one-letter suffix, and optional inclusive bridge, such as `3a-4b`. Unsupported structural markers cause an error.
 
 ```ts
@@ -379,6 +383,8 @@ Both options are independent. `separatorProjection` defaults to `"none"`. With `
 `options` must be an object. Unknown option values throw `SourceError` at `$.options.separatorProjection` or `$.options.noteSpacing`. `FreeUseBibleOptions` is exported from the package root and from this adapter's entry point.
 
 Malformed data, unsupported fields, unknown notes and word annotations are rejected with `SourceError`. Any defined `wordData` argument is rejected. Embedded `words`, `wordData` or `wordAnnotations` fields are also rejected in the response or chapter.
+
+An empty `book.id` or string `translation.id` is rejected at its source field. Repeated verse numbers in a chapter are rejected at the repeated item's `.number` path. These checks prevent successful conversion from returning passages with empty identifiers or duplicate verse starts.
 
 ```ts
 import { fromFreeUseBible } from "@bible-atlas/bible-core/adapters/free-use-bible";

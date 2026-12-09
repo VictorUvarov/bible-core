@@ -138,6 +138,27 @@ Tests are colocated with the code as `*.test.ts` files and run with Vite+ in a N
 
 ## Type checking, linting, and formatting
 
+### Adapter oracle exploration
+
+The adapter exploration adds generated tests in `packages/bible-core/oracles/adapters.oracle.test.ts`. They use `@tanstack/oracles` and `fast-check` as pinned development dependencies. Oracles shares Vitest 5.1.0 with Vite+; `pnpm-workspace.yaml` exposes that bundled runner and pins its version. No standalone Vitest dependency is declared.
+
+Run the oracle through its gap check:
+
+```sh
+pnpm exec oracle-gaps --package . \
+  --source packages/bible-core/src/adapters/usj.ts,packages/bible-core/src/adapters/freeUseBible.ts \
+  --config vitest.oracle.config.ts --seed 20261209 --contexts 2
+pnpm exec tsc --noEmit -p tsconfig.oracles.json
+```
+
+The oracle has a separate configuration and is not selected by the existing `pnpm test` suite. The gap check prints the baseline test result before mutation results and writes its report to the OS temporary directory. A completed command alone does not establish passing tests or closed gaps: inspect both the baseline and the gap count.
+
+This is an unfinished exploration, not complete repository adoption of Oracles. With the source and oracle in this change, 63 baseline tests pass. The original oracle had 20 failures out of 51 tests before the production fixes; the additional histories cover chapter resets and continuations. The full seeded mutation run rejected 278 of 800 mutations and left 522 gaps: 94 surviving changes and 428 changes on paths the oracle did not reach. Its grammar covers prose, suffix labels, marker children, empty identifiers and chapter boundaries; tables, headings, footnotes, spacing policies and general malformed inputs still need broader coverage. The oracle lint preset, automatic CI execution and remaining coverage work are pending. The existing Vite+ lint and a separate strict oracle typecheck are used for this draft.
+
+The API changes are documented under [Source adapters](../packages/bible-core/docs/API.md#source-adapters). The evidence above belongs to the adapter fixes and oracle committed with this document; it does not claim a completed oracle review or full adapter coverage.
+
+### Existing workspace checks
+
 - Type checking uses `tsc` with `strict`, `noUncheckedSideEffectImports`, and `types: []` (no ambient Node types). Test files are excluded from type checking.
 - Linting uses `vp lint` and fails on warnings.
 - Formatting uses `vp fmt` for TS/JS/JSON/CSS/Markdown and `.svelte` files. The `fmt` setting in `vite.config.ts` sets the 100-column width, kept equal to `.editorconfig` `max_line_length`. Run `pnpm run format` before committing, and `pnpm run format:check` to verify.
