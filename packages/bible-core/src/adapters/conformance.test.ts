@@ -238,6 +238,26 @@ const ADAPTERS: Adapter[] = [
           },
         },
       ],
+      [
+        "a repeated verse number",
+        {
+          translation: {},
+          book: { id: "JHN" },
+          chapter: {
+            number: 1,
+            footnotes: [],
+            content: [
+              { type: "verse", number: 1, content: [] },
+              { type: "verse", number: 1, content: [] },
+            ],
+          },
+        },
+      ],
+      ["an empty book id", { translation: {}, book: { id: "" }, chapter: { number: 1 } }],
+      [
+        "an empty translation id",
+        { translation: { id: "" }, book: { id: "JHN" }, chapter: { number: 1 } },
+      ],
     ],
   },
   {
@@ -309,6 +329,86 @@ const ADAPTERS: Adapter[] = [
             { type: "book", code: "JHN" },
             { type: "chapter", number: "1" },
             { type: "para", marker: "p", content: [{ type: "verse", number: "x" }] },
+          ],
+        },
+      ],
+      [
+        "a repeated verse label",
+        {
+          type: "USJ",
+          content: [
+            { type: "book", code: "JHN" },
+            { type: "chapter", number: "1" },
+            {
+              type: "para",
+              marker: "p",
+              content: [
+                { type: "verse", number: "1" },
+                { type: "verse", number: "1" },
+              ],
+            },
+          ],
+        },
+      ],
+      [
+        "overlapping verse coverage",
+        {
+          type: "USJ",
+          content: [
+            { type: "book", code: "JHN" },
+            { type: "chapter", number: "1" },
+            {
+              type: "para",
+              marker: "p",
+              content: [
+                { type: "verse", number: "1-2" },
+                { type: "verse", number: "2" },
+              ],
+            },
+          ],
+        },
+      ],
+      [
+        "a repeated verse label in another case",
+        {
+          type: "USJ",
+          content: [
+            { type: "book", code: "JHN" },
+            { type: "chapter", number: "1" },
+            {
+              type: "para",
+              marker: "p",
+              content: [
+                { type: "verse", number: "2a" },
+                { type: "verse", number: "2A" },
+              ],
+            },
+          ],
+        },
+      ],
+      [
+        "chapter marker children",
+        {
+          type: "USJ",
+          content: [
+            { type: "book", code: "JHN" },
+            { type: "chapter", number: "1", content: ["x"] },
+            { type: "para", marker: "p", content: [{ type: "verse", number: "1" }, "text"] },
+          ],
+        },
+      ],
+      [
+        "verse marker children",
+        {
+          type: "USJ",
+          content: [
+            { type: "book", code: "JHN" },
+            { type: "chapter", number: "1" },
+            {
+              type: "para",
+              marker: "p",
+              content: [{ type: "verse", number: "1", content: ["x"] }],
+            },
           ],
         },
       ],
@@ -609,6 +709,49 @@ describe("validatePassage", () => {
     ).toEqual([
       { path: "$.blocks[0].verses[1].start", message: "Verse 3 continues before it starts" },
     ]);
+  });
+
+  it.each([
+    [
+      "a later start inside a bridge",
+      [{ ...verse(3), identity: { start: { number: 3 }, end: { number: 4 } } }, verse(4)],
+      1,
+      4,
+      3,
+    ],
+    [
+      "a bridge over an earlier start",
+      [verse(3), { ...verse(2), identity: { start: { number: 2 }, end: { number: 3 } } }],
+      1,
+      2,
+      3,
+    ],
+  ])("reports overlapping coverage: %s", (_, verses, index, verse, owner) => {
+    expect(
+      validatePassage({ book: "JHN", chapter: 1, blocks: [{ kind: "para", verses }] }),
+    ).toEqual([
+      {
+        path: `$.blocks[0].verses[${index}]`,
+        message: `Verse ${verse} overlaps verses covered by verse ${owner}`,
+      },
+    ]);
+  });
+
+  it("accepts a suffix continuation inside its own bridge", () => {
+    const bridge = {
+      ...verse(3),
+      identity: { start: { number: 3, suffix: "a" }, end: { number: 4 } },
+    };
+
+    const continuation = { ...verse(3, false), identity: { start: { number: 3, suffix: "b" } } };
+
+    expect(
+      validatePassage({
+        book: "JHN",
+        chapter: 1,
+        blocks: [{ kind: "para", verses: [bridge, continuation, verse(5)] }],
+      }),
+    ).toEqual([]);
   });
 
   it("reports translation, identity, inline and table issues in document order", () => {

@@ -1,6 +1,10 @@
 packages:
   - packages/*
 
+# Oracles imports Vitest by name; expose the runner already bundled with Vite Plus.
+publicHoistPattern:
+  - vitest
+
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@1.6.0
 
@@ -54,3 +58,4 @@ minimumReleaseAgeExclude:
 
 overrides:
   vite: "catalog:"
+  vitest: "5.1.0"

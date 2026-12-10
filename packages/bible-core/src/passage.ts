@@ -237,7 +237,8 @@ export function resolveVerse(passage: Passage, verse: number): VerseSegment | un
 
 /**
  * Select unique verse groups in document order, including every continuation segment.
- * Coverage includes bridge ends, ignores suffixes, and uses the first owning start on overlap.
+ * Coverage includes bridge ends and ignores suffixes. `validatePassage` reports overlapping
+ * coverage; if a passage overlaps anyway, the first owning start is used.
  * Missing verses are omitted. Returned segments are the original passage objects.
  */
 export function selectVerses(passage: Passage, verses: readonly number[]): VerseSegment[][] {
@@ -287,6 +288,8 @@ type Check = {
   visiting: WeakSet<unknown[]>;
   /** Verse numbers whose start segment has been seen. */
   started: Set<number>;
+  /** Last verse covered by each owning verse number. */
+  covered: Map<number, number>;
 };
 
 /** Run `visit` for each item of an array, or report that the value is not an array. */
@@ -365,12 +368,25 @@ function checkIdentity(verse: number, identity: unknown, at: string, check: Chec
     check.report(`${at}.end`, "Expected a verse number at or after the start");
 }
 
+function checkCoverage(segment: VerseSegment, at: string, check: Check): void {
+  const bridgeEnd = coverageEnd(segment);
+  // Malformed ends are reported by checkIdentity; treat them as covering only the start verse.
+  const end = isCount(bridgeEnd, 0) && bridgeEnd > segment.verse ? bridgeEnd : segment.verse;
+
+  for (const [owner, last] of check.covered)
+    if (owner !== segment.verse && owner <= end && segment.verse <= last)
+      check.report(at, `Verse ${segment.verse} overlaps verses covered by verse ${owner}`);
+
+  check.covered.set(segment.verse, Math.max(check.covered.get(segment.verse) ?? end, end));
+}
+
 function checkSegment(segment: unknown, at: string, check: Check): void {
   if (!isObject(segment)) return check.report(at, "Expected a verse segment");
   const verse = segment.verse;
   if (!isCount(verse, 0)) return check.report(`${at}.verse`, "Expected a verse number");
   checkStart(verse, segment.start, `${at}.start`, check);
   checkIdentity(verse, segment.identity, `${at}.identity`, check);
+  checkCoverage(segment as VerseSegment, at, check);
   checkInlines(segment.content, `${at}.content`, check);
 }
 
@@ -459,6 +475,7 @@ export function validatePassage(passage: unknown): PassageIssue[] {
     report: (at, message) => void issues.push({ path: at, message }),
     visiting: new WeakSet(),
     started: new Set(),
+    covered: new Map(),
   };
 
   try {

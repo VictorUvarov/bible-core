@@ -349,3 +349,32 @@ it.each([
   source.chapter.content = [{ type: "verse", number: 1, content }] as never;
   expect(verseText(fromFreeUseBible(source), 1)).toBe(text);
 });
+
+it.each([
+  ["book", "$.book.id"],
+  ["translation", "$.translation.id"],
+] as const)("rejects an empty %s id at its source field", (field, path) => {
+  const source = fixture();
+
+  source[field].id = "";
+
+  expect(() => fromFreeUseBible(source)).toThrowError(
+    new SourceError("Expected a non-empty string", path),
+  );
+});
+
+it("rejects a repeated verse number at the repeated item", () => {
+  const source = fixture();
+
+  const chapter = {
+    ...source.chapter,
+    content: [
+      { type: "verse", number: 1, content: ["first"] },
+      { type: "verse", number: 1, content: ["again"] },
+    ],
+  };
+
+  expect(() => fromFreeUseBible({ ...source, chapter })).toThrowError(
+    new SourceError("Duplicate verse number", "$.chapter.content[1].number"),
+  );
+});

@@ -110,3 +110,77 @@ Conformance checks and passage documentation SHALL identify newline removal in t
 
 - **WHEN** the new projection and spacing policies are tested
 - **THEN** tests compare complete expected verse text and UTF-16 offsets without silently normalizing the actual text
+
+### Requirement: Single verse starts
+
+Each adapter SHALL reject a repeated verse start within a chapter with a source error at the repeated item's `number` path. The USJ adapter SHALL treat distinct suffix labels such as `1a` and `1b` as one numeric verse. Both segments SHALL keep their identities and text. Only the first SHALL have `start: true`. Suffixes SHALL compare case-insensitively, in duplicate checks and in bridge order.
+
+A USJ verse label SHALL also be rejected when its range overlaps a range covered by a different numeric verse. Coverage ignores suffixes, so `4b` after the bridge `3-4a` is rejected. A suffix continuation within the same numeric verse, such as `3b` after `3a-4`, SHALL be accepted. A plain label followed by a suffixed label of the same number, such as `3` then `3a`, SHALL be accepted as one start and a continuation. USJ label and coverage tracking SHALL reset at each chapter.
+
+#### Scenario: Repeated USJ label
+
+- **WHEN** a USJ chapter contains verse label `1` twice
+- **THEN** conversion throws a source error whose path ends in the second marker's `.number`
+
+#### Scenario: Suffix labels
+
+- **WHEN** a USJ chapter contains verse labels `1a` and `1b`
+- **THEN** both segments have verse 1, the `1a` segment starts the verse, and the `1b` segment continues it
+
+#### Scenario: Repeated Free Use Bible verse
+
+- **WHEN** a Free Use Bible chapter contains verse number 1 twice
+- **THEN** conversion throws a source error at the second item's `.number` path
+
+#### Scenario: Overlapping bridge
+
+- **WHEN** a USJ chapter contains verse label `3-4` followed by `4`
+- **THEN** conversion throws a source error whose path ends in the second marker's `.number`
+
+#### Scenario: Bridge ending mid-verse
+
+- **WHEN** a USJ chapter contains verse label `3-4a` followed by `4b`
+- **THEN** conversion throws a source error whose path ends in the second marker's `.number`
+
+#### Scenario: Suffix continuation in a bridge
+
+- **WHEN** a USJ chapter contains verse labels `3a-4`, `3b` and `5`
+- **THEN** conversion succeeds, verse 3 starts once, and verse 5 starts
+
+#### Scenario: Suffix case
+
+- **WHEN** a USJ chapter contains verse label `2a` followed by `2A`
+- **THEN** conversion throws a source error whose path ends in the second marker's `.number`
+
+#### Scenario: Chapter reset
+
+- **WHEN** a USJ document has verse 1 in chapter 1 and in chapter 2
+- **THEN** conversion succeeds and each chapter's verse 1 starts
+
+### Requirement: USJ marker children
+
+The USJ adapter SHALL reject nonempty `content` on chapter and verse markers with a source error at the marker's `.content` path. Absent or empty `content` SHALL be accepted. Book marker content is the `\id` description; it SHALL be accepted and omitted from the passage.
+
+#### Scenario: Verse children
+
+- **WHEN** a verse marker has `content: ["x"]`
+- **THEN** conversion throws a source error whose path ends in that marker's `.content`
+
+#### Scenario: Book description
+
+- **WHEN** the book marker has `content: ["Test book description"]`
+- **THEN** conversion succeeds and the passage is unchanged
+
+### Requirement: Free Use Bible identifiers
+
+The Free Use Bible adapter SHALL reject an empty `book.id`, or an empty string `translation.id`, with a source error at that field.
+
+#### Scenario: Empty book id
+
+- **WHEN** a response has `book.id` set to `""`
+- **THEN** conversion throws a source error at `$.book.id`
+
+#### Scenario: Empty translation id
+
+- **WHEN** a response has `translation.id` set to `""`
+- **THEN** conversion throws a source error at `$.translation.id`

@@ -29,14 +29,16 @@ Use `pnpm install --frozen-lockfile` to install exactly what `pnpm-lock.yaml` re
 
 `pnpm-workspace.yaml` includes every directory under `packages/`. Shared configuration lives at the root:
 
-| File                  | Purpose                                                                        |
-| --------------------- | ------------------------------------------------------------------------------ |
-| `package.json`        | Root scripts and shared dev dependencies (`typescript`, `vite-plus`, `fallow`) |
-| `pnpm-workspace.yaml` | Workspace members and the `vite` catalog entry and override                    |
-| `tsconfig.json`       | Strict compiler options, type checking `packages/*/src` excluding tests        |
-| `vite.config.ts`      | Test configuration: `**/src/**/*.test.ts`, Node environment                    |
-| `.editorconfig`       | UTF-8, LF line endings, two-space indentation, final newline                   |
-| `.fallowrc.jsonc`     | Fallow configuration, with `packages/*/scripts/**` as entry points             |
+| File                      | Purpose                                                                                                                |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `package.json`            | Root scripts and shared dev dependencies (`typescript`, `vite-plus`, `fallow`)                                         |
+| `pnpm-workspace.yaml`     | Workspace members, the `vite` catalog entry and override, and the Vitest hoist and override used by the adapter oracle |
+| `tsconfig.json`           | Strict compiler options, type checking `packages/*/src` excluding tests                                                |
+| `vite.config.ts`          | Test configuration: `**/src/**/*.test.ts`, Node environment                                                            |
+| `vitest.oracle.config.ts` | Adapter oracle test configuration, run by `test:oracle`                                                                |
+| `tsconfig.oracles.json`   | Strict type checking for the adapter oracle                                                                            |
+| `.editorconfig`           | UTF-8, LF line endings, two-space indentation, final newline                                                           |
+| `.fallowrc.jsonc`         | Fallow configuration, with `packages/*/scripts/**` as entry points                                                     |
 
 ## Commands from the root
 
@@ -48,6 +50,7 @@ Packages are checked across the workspace by root scripts.
 | `pnpm run typecheck`             | Runs `typecheck` in every package                                                                                                       |
 | `pnpm test`                      | Runs `test` in every package, then the release generator tests (`pnpm run test:release`) and the browser test (`pnpm run test:browser`) |
 | `pnpm run test:registry-install` | Installs both Svelte registry items into an existing-app fixture, preserves customized primitives and type-checks the consumer          |
+| `pnpm run test:oracle`           | Runs the opt-in adapter oracle. See [Adapter oracle](#adapter-oracle)                                                                   |
 | `pnpm run test:browser`          | Checks words-of-Jesus colors and footnote popover keyboard, pointer and focus behaviour in real Chromium                                |
 | `pnpm run test:pack`             | Builds and packs Bible Core only, then checks imports and declarations in a temporary consumer                                          |
 | `pnpm run test:git`              | Generates a release tree, commits it to a temporary Git repository, and installs it pinned by SHA in a temporary consumer               |
@@ -135,6 +138,31 @@ React `dev`, `build` and `preview` use Vite+ with the React and Tailwind plugins
 ## Tests
 
 Tests are colocated with the code as `*.test.ts` files and run with Vite+ in a Node environment. Adapter fixtures are in `packages/bible-core/src/adapters/__fixtures__`. Every adapter also runs the shared conformance suite in `src/adapters/conformance.test.ts`. See [Adapter development](./adapters.md#conformance-tests). `pnpm test` includes `pnpm run test:browser` and runs `scripts/release-tree.test.mjs` with `node --test`.
+
+### Adapter oracle
+
+Generated adapter tests are kept in `packages/bible-core/oracles/adapters.oracle.test.ts`. They use `@tanstack/oracles` and `fast-check`. The oracle has its own Vitest config and is not run by `pnpm test` or CI. Regressions it found are covered by the colocated adapter tests.
+
+Oracles imports Vitest by name. `pnpm-workspace.yaml` hoists the Vitest bundled with Vite+ and pins it to the same version. No standalone Vitest dependency is declared.
+
+Run the oracle and its strict typecheck:
+
+```sh
+pnpm run test:oracle
+pnpm exec tsc --noEmit -p tsconfig.oracles.json
+```
+
+Run the mutation gap check:
+
+```sh
+pnpm exec oracle-gaps --package . \
+  --source packages/bible-core/src/adapters/usj.ts,packages/bible-core/src/adapters/freeUseBible.ts \
+  --config vitest.oracle.config.ts --seed 20261209 --contexts 2
+```
+
+The baseline test result is printed before the mutation results. The report is written to the OS temporary directory. Check both the baseline result and the gap count. A completed command does not mean the tests passed.
+
+The grammar covers prose verses, suffix labels, marker children, empty identifiers and chapter boundaries. Poetry, tables, headings, notes, spacing policies and general malformed input are not covered. Many mutations still survive, so the oracle is not a full adapter specification.
 
 ## Type checking, linting, and formatting
 
