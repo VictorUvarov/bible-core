@@ -175,7 +175,8 @@ export declare function inlineText(content: readonly Inline[]): string;
 export declare function resolveVerse(passage: Passage, verse: number): VerseSegment | undefined;
 /**
  * Select unique verse groups in document order, including every continuation segment.
- * Coverage includes bridge ends, ignores suffixes, and uses the first owning start on overlap.
+ * Coverage includes bridge ends and ignores suffixes. `validatePassage` reports overlapping
+ * coverage; if a passage overlaps anyway, the first owning start is used.
  * Missing verses are omitted. Returned segments are the original passage objects.
  */
 export declare function selectVerses(passage: Passage, verses: readonly number[]): VerseSegment[][];

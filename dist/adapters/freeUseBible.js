@@ -14,6 +14,12 @@ function string(value, path) {
         throw new SourceError("Expected a string", path);
     return value;
 }
+function nonEmptyString(value, path) {
+    const text = string(value, path);
+    if (!text)
+        throw new SourceError("Expected a non-empty string", path);
+    return text;
+}
 function positiveInteger(value, path) {
     if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1)
         throw new SourceError("Expected a positive integer", path);
@@ -35,7 +41,7 @@ function passageTranslation(translation) {
     if (typeof translation.id !== "string")
         return undefined;
     return {
-        id: translation.id,
+        id: nonEmptyString(translation.id, "$.translation.id"),
         ...(typeof translation.name === "string" ? { name: translation.name } : {}),
         ...(typeof translation.language === "string" ? { language: translation.language } : {}),
         ...(translation.textDirection === "ltr" || translation.textDirection === "rtl"
@@ -148,7 +154,7 @@ export function fromFreeUseBible(input, wordData, options = {}) {
         throw new SourceError("Expected ltr or rtl", "$.translation.textDirection");
     const passageTranslationValue = passageTranslation(translation);
     const passage = {
-        book: string(book.id, "$.book.id"),
+        book: nonEmptyString(book.id, "$.book.id"),
         chapter: positiveInteger(chapter.number, "$.chapter.number"),
         blocks: [],
         ...(passageTranslationValue && { translation: passageTranslationValue }),
@@ -161,6 +167,7 @@ export function fromFreeUseBible(input, wordData, options = {}) {
     let started = false;
     let pendingMarker;
     let verseTextSoFar = ""; // Whole-verse text, so separators see text from earlier segments.
+    const seenVerses = new Set();
     function paragraph(marker) {
         block = { kind: "para", verses: [], ...(marker === undefined ? {} : { marker }) };
         passage.blocks.push(block);
@@ -245,6 +252,9 @@ export function fromFreeUseBible(input, wordData, options = {}) {
         if (item.type !== "verse")
             throw new SourceError("Unsupported chapter content", path, typeof item.type === "string" ? item.type : undefined);
         verse = nonNegativeInteger(item.number, `${path}.number`, "verse number");
+        if (seenVerses.has(verse))
+            throw new SourceError("Duplicate verse number", `${path}.number`);
+        seenVerses.add(verse);
         started = false;
         verseTextSoFar = "";
         segment = undefined;

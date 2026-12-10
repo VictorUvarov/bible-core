@@ -87,7 +87,8 @@ export function resolveVerse(passage, verse) {
 }
 /**
  * Select unique verse groups in document order, including every continuation segment.
- * Coverage includes bridge ends, ignores suffixes, and uses the first owning start on overlap.
+ * Coverage includes bridge ends and ignores suffixes. `validatePassage` reports overlapping
+ * coverage; if a passage overlaps anyway, the first owning start is used.
  * Missing verses are omitted. Returned segments are the original passage objects.
  */
 export function selectVerses(passage, verses) {
@@ -185,6 +186,15 @@ function checkIdentity(verse, identity, at, check) {
     if (end !== undefined && (!isCount(end, 0) || end < verse))
         check.report(`${at}.end`, "Expected a verse number at or after the start");
 }
+function checkCoverage(segment, at, check) {
+    const bridgeEnd = coverageEnd(segment);
+    // Malformed ends are reported by checkIdentity; treat them as covering only the start verse.
+    const end = isCount(bridgeEnd, 0) && bridgeEnd > segment.verse ? bridgeEnd : segment.verse;
+    for (const [owner, last] of check.covered)
+        if (owner !== segment.verse && owner <= end && segment.verse <= last)
+            check.report(at, `Verse ${segment.verse} overlaps verses covered by verse ${owner}`);
+    check.covered.set(segment.verse, Math.max(check.covered.get(segment.verse) ?? end, end));
+}
 function checkSegment(segment, at, check) {
     if (!isObject(segment))
         return check.report(at, "Expected a verse segment");
@@ -193,6 +203,7 @@ function checkSegment(segment, at, check) {
         return check.report(`${at}.verse`, "Expected a verse number");
     checkStart(verse, segment.start, `${at}.start`, check);
     checkIdentity(verse, segment.identity, `${at}.identity`, check);
+    checkCoverage(segment, at, check);
     checkInlines(segment.content, `${at}.content`, check);
 }
 function checkVerses(segments, path, check) {
@@ -274,6 +285,7 @@ export function validatePassage(passage) {
         report: (at, message) => void issues.push({ path: at, message }),
         visiting: new WeakSet(),
         started: new Set(),
+        covered: new Map(),
     };
     try {
         path = "$.book";
