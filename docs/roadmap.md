@@ -4,7 +4,7 @@ The project's status, known limitations and planned work are recorded here. Item
 
 ## Status
 
-Bible Core is pre-release (version 0.1.0). It is licensed under MIT and is not yet published to npm.
+Bible Core is pre-release (version 0.1.1). It is licensed under MIT and is not yet published to npm.
 
 | Area                        | Status                                                                                |
 | --------------------------- | ------------------------------------------------------------------------------------- |
