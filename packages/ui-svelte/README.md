@@ -21,12 +21,11 @@ Styling hooks, shared props and accessibility notes for both frameworks are in [
 
 ## DOM and offset contract
 
-- A passage renders one `article` with ordered headings, paragraphs, poetry, tables and line breaks. Poetry uses logical indentation. Pass `lang` and `dir` on the article; headings and paragraphs inherit the configured values explicitly.
-- Each segment is `span[data-verse][data-verses][data-offset]`. `data-verses` lists bridge numbers with spaces. Only a verse's starting segment has an ID (`vN` by default) and an `a[data-verse-number]`. A parallel column can use `idPrefix="pv"` while its number links still target `#vN`.
-- `data-offset` and highlight ranges use verse-relative UTF-16 code units against Bible Core's `verseText(passage, verse)`. Ranges are half-open `[start, end)`; choose boundaries that preserve surrogate pairs and grapheme clusters. Bridge text is addressed by its starting verse.
-- Walk segment text nodes in document order, skipping number links and footnote markers: their concatenation equals `verseText`. Notes are portaled and breaks add no text. One separator space is emitted before each segment after the first in a paragraph, poetry block or table cell. It is outside the spans. No separator is emitted after the final segment. Do not insert whitespace inside spans or inline wrappers: it shifts stored offsets.
-- Default highlights use `mark[data-hl-id][data-hl-ids]`, optional `data-hl-color`, accessible labels, and, for annotations with notes, `tabindex="0"` and `aria-details="hl-note-ID"`. Note-bearing highlights emit `aria-details="hl-note-<id>"`; the host must render an element with that id, and the id must be unique on the page, so highlight ids must be unique. The host also supplies highlight colours.
-- Entity links use `a[data-entity-link]`; `links={false}` preserves their text in spans. Words of Jesus use `.wj` and `--bible-words-of-jesus`. Zero-specificity global styles support `.verses-dimmed`, `.verse-target` and `.verse-target-single`, allowing app styles to override them.
+The [Bible Text DOM and offset contract](../bible-text/README.md#dom-and-offset-contract) is authoritative for segment attributes, text measurement and UTF-16 offsets.
+
+Svelte uses `a[data-verse-number]` for verse numbers and `[data-footnote]` for note markers. Skip these elements and `[data-bible-space]` when collecting offset text. Default notes are portaled. Custom note snippets must provide the `data-footnote` exclusion hook.
+
+A parallel column can use `idPrefix="pv"` while its number links still target `#vN`. Words of Jesus use `.wj` and `--bible-words-of-jesus`. Zero-specificity global styles support `.verses-dimmed`, `.verse-target` and `.verse-target-single`.
 
 The [SSR tests](./src/lib/registry/bible-text/bible-text.test.ts) check selection text and offsets across poetry, bridges, tables, paragraph continuations, overlaps and notes.
 

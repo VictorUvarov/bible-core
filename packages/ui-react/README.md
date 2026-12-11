@@ -30,7 +30,7 @@ See the [Bible Text DOM and offset contract](../bible-text/README.md#dom-and-off
 
 Highlights expose `data-hl-id`, `data-hl-ids` and optional `data-hl-color`. Hosts supply highlight colours and an element with the unique `hl-note-<id>` referenced by note-bearing highlights' `aria-details`. Highlight IDs must be unique on the page. Entity links use `data-entity-link`; disabling links preserves their text. Words of Jesus use `.wj`, coloured with `--bible-words-of-jesus` and a fallback. The registry installs zero-specificity `:where()` styles for `.wj`, `.verses-dimmed`, `.verse-target` and `.verse-target-single`, with the target opacity after dimming. App CSS can override them.
 
-The [SSR contract tests](./src/registry/bible-text/bible-text.test.tsx) and [client tests](./src/registry/bible-text/bible-text.client.test.tsx) cover offsets, highlights, notes and hydration.
+The renderer contract is tested in [Bible Text](../bible-text/src/passage.test.tsx) and its [client tests](../bible-text/src/passage.client.test.tsx). The registry [SSR tests](./src/registry/bible-text/bible-text.test.tsx) and [client tests](./src/registry/bible-text/bible-text.client.test.tsx) cover wrapper classes, Popover notes, link toggles, skeleton hydration and an offset smoke test.
 
 To inherit surrounding text color instead of the default red, set `--bible-words-of-jesus: currentColor` on a common ancestor. A host can conditionally color the existing `.wj` hook:
 
