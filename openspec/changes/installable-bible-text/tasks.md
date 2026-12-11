@@ -7,11 +7,11 @@
 
 ## 2. Installable package
 
-- [ ] 2.1 Create `packages/bible-text` (`@bible-atlas/bible-text`, MIT, exact pins): a `tsc` ESM and `.d.ts` build with `jsx: "react-jsx"`, `exports` for `"."` and `"./styles.css"`, and peers `react >=18` and `@bible-atlas/bible-core`. Verify that `pnpm --filter @bible-atlas/bible-text build` emits `dist/index.js`, `dist/index.d.ts` and `styles.css`.
-- [ ] 2.2 Move `bible-text.tsx`, `bible-inlines.tsx` and `types.ts` from `ui-react` into `src/passage.tsx`, `src/inlines.tsx` and `src/types.ts`. Replace `cn` and Tailwind with plain `bible-*` classes, render `space` as `span[data-bible-space]`, wrap every note in `span[data-bible-note]`, and add the default `popovertarget` footnote with deterministic IDs (D6). Move the existing SSR and client tests with the files. Verify they pass in the new package, and that `grep` finds no `@/`, `radix`, `lucide` or `cn` imports in `src/`.
-- [ ] 2.3 Add `segmentProps` (with protected contract attributes and merged class and style), `renderVerseNumber` (wrapped in `[data-verse-number]`) and a delegated `onVerseClick` that skips notes, links and verse numbers. Verify with tests for the "Host attempts to override", "Host verse state" and "Click on a footnote" scenarios.
-- [ ] 2.4 Render `space` inlines as `span[data-bible-space]` in the Svelte `bible-inlines.svelte`. Verify with a Svelte test that the collected text equals `verseText` for a verse containing a space.
-- [ ] 2.5 Write `styles.css` with `:where()` rules and custom properties for words of Jesus, the verse number and poetry indent. Verify with a test that a single-class host rule overrides the verse-number color.
+- [x] 2.1 Create `packages/bible-text` (`@bible-atlas/bible-text`, MIT, exact pins): a `tsc` ESM and `.d.ts` build with `jsx: "react-jsx"`, `exports` for `"."` and `"./styles.css"`, and peers `react >=18` and `@bible-atlas/bible-core`. Verify that `pnpm --filter @bible-atlas/bible-text build` emits `dist/index.js`, `dist/index.d.ts` and `styles.css`.
+- [x] 2.2 Move `bible-text.tsx`, `bible-inlines.tsx` and `types.ts` from `ui-react` into `src/passage.tsx`, `src/inlines.tsx` and `src/types.ts`. Replace `cn` and Tailwind with plain `bible-*` classes, render `space` as `span[data-bible-space]`, wrap every note in `span[data-bible-note]`, and add the default `popovertarget` footnote with deterministic IDs (D6). Move the existing SSR and client tests with the files. Verify they pass in the new package, and that `grep` finds no `@/`, `radix`, `lucide` or `cn` imports in `src/`.
+- [x] 2.3 Add `segmentProps` (with protected contract attributes and merged class and style), `renderVerseNumber` (wrapped in `[data-verse-number]`) and a delegated `onVerseClick` that skips notes, links and verse numbers. Verify with tests for the "Host attempts to override", "Host verse state" and "Click on a footnote" scenarios.
+- [x] 2.4 Render `space` inlines as `span[data-bible-space]` in the Svelte `bible-inlines.svelte`. Verify with a Svelte test that the collected text equals `verseText` for a verse containing a space.
+- [x] 2.5 Write `styles.css` with `:where()` rules and custom properties for words of Jesus, the verse number and poetry indent. Verify with a test that a single-class host rule overrides the verse-number color.
 
 ## 3. Contract and Preact verification
 
