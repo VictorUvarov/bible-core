@@ -4,11 +4,16 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
+    "jsx": "react-jsx",
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "types": [],
     "noUncheckedSideEffectImports": true
   },
-  "include": ["packages/*/src/**/*.ts"],
-  "exclude": ["packages/*/src/**/*.test.ts", "packages/*/src/**/*.spec.ts"]
+  "include": ["packages/*/src/**/*.ts", "packages/*/src/**/*.tsx"],
+  "exclude": [
+    "packages/*/src/**/*.test.ts",
+    "packages/*/src/**/*.spec.ts",
+    "packages/*/src/**/*.test.tsx"
+  ]
 }
