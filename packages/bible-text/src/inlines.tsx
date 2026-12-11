@@ -158,7 +158,7 @@ export function BibleInlines<T extends BibleHighlight = BibleHighlight>({
   renderMark,
   renderNote,
   renderLink,
-  noteId,
+  noteId = (index) => `v0-n${index}`,
 }: BibleInlinesProps<T>) {
   let noteIndex = 0;
 
@@ -171,7 +171,7 @@ export function BibleInlines<T extends BibleHighlight = BibleHighlight>({
     renderMark,
     renderNote,
     renderLink,
-    noteId: () => (noteId ? noteId(++noteIndex) : `v0-n${++noteIndex}`),
+    noteId: () => noteId(++noteIndex),
   };
 
   return renderInlines(content, options, red);

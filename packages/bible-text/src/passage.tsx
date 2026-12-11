@@ -17,11 +17,15 @@ function isBridge(segment: BibleSegment): boolean {
   return lastVerse(segment) > segment.verse;
 }
 
-function coveredVerses(segment: BibleSegment): string {
+function coveredVerses(segment: BibleSegment): number[] {
   return Array.from(
     { length: lastVerse(segment) - segment.verse + 1 },
     (_, verseIndex) => segment.verse + verseIndex,
-  ).join(" ");
+  );
+}
+
+function segmentKey(verse: number | string | null, offset: number | string | null): string {
+  return `${verse}:${offset}`;
 }
 
 export function BibleText<T extends BibleHighlight = BibleHighlight>({
@@ -91,42 +95,38 @@ export function BibleText<T extends BibleHighlight = BibleHighlight>({
     onClick?.(event);
     if (!onVerseClick || event.defaultPrevented) return;
     const target = event.target as Element;
-    const element = target.nodeType === 1 ? target : target.parentElement;
+    const element = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
     if (!element || element.closest("[data-bible-note], a, [data-verse-number]")) return;
     const span = element.closest("[data-verse]");
     if (!span || span.closest("article") !== event.currentTarget) return;
 
     const segment = segmentTargets.get(
-      `${span.getAttribute("data-verse")}:${span.getAttribute("data-offset")}`,
+      segmentKey(span.getAttribute("data-verse"), span.getAttribute("data-offset")),
     );
 
     if (!segment) return;
 
-    const verses = Array.from(
-      { length: lastVerse(segment) - segment.verse + 1 },
-      (_, index) => segment.verse + index,
-    );
-
-    onVerseClick({ verse: segment.verse, verses, segment }, event);
+    onVerseClick({ verse: segment.verse, verses: coveredVerses(segment), segment }, event);
   }
 
   function verses(segments: readonly BibleSegment<T>[]) {
     return segments.map((segment, index) => {
       const label = verseLabel(segment);
       const extra = segmentProps?.(segment);
-      segmentTargets.set(`${segment.verse}:${segment.offset}`, segment);
+      const key = segmentKey(segment.verse, segment.offset);
+      segmentTargets.set(key, segment);
 
       return (
-        <Fragment key={`${segment.verse}:${segment.offset}`}>
+        <Fragment key={key}>
           {index > 0 ? " " : null}
           <span
             {...extra}
             id={segment.start ? `${idPrefix}${segment.verse}` : undefined}
             data-verse={segment.verse}
-            data-verses={coveredVerses(segment)}
+            data-verses={coveredVerses(segment).join(" ")}
             data-offset={segment.offset}
             className={["bible-segment", extra?.className].filter(Boolean).join(" ")}
-            style={{ scrollMarginTop: "6rem", ...extra?.style }}
+            style={extra?.style}
           >
             {segment.start ? (
               renderVerseNumber ? (

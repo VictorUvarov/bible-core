@@ -6,6 +6,10 @@
   margin-block-start: 1em;
 }
 
+:where(.bible-segment) {
+  scroll-margin-top: var(--bible-scroll-margin, 6rem);
+}
+
 :where(.bible-wj) {
   color: var(--bible-words-of-jesus, #b42318);
 }
