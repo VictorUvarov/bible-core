@@ -37,6 +37,7 @@ export type InlineTree<Leaf> =
       children: InlineTree<Leaf>[];
     }
   | { kind: "break" }
+  | { kind: "space" }
   | InlineNote;
 
 interface InlineNote {
@@ -48,7 +49,7 @@ interface InlineNote {
   attributes?: Record<string, unknown>;
 }
 
-/** Inline scripture content, including zero-width notes and source character markers. */
+/** Inline scripture content, including zero-width notes, presentation spaces and source character markers. */
 export type Inline = InlineTree<{ kind: "text"; text: string }>;
 
 /** Verse content within one block; only its first block segment has start=true. */
@@ -144,7 +145,7 @@ export type DecoratedPassage<T> = Omit<Passage, "blocks"> & { blocks: DecoratedB
 
 /**
  * Split visible text at half-open UTF-16 range boundaries and retain every active annotation.
- * Notes and breaks have zero width and wrappers remain intact. Ranges are not validated.
+ * Notes, breaks and presentation spaces have zero width and wrappers remain intact. Ranges are not validated.
  * @param content - Inline tree whose visible text is measured across all nodes.
  * @param ranges - Ranges and application metadata; choose boundaries that do not split graphemes.
  * @returns A new inline tree with text runs annotated by overlapping original range objects, ordered by start.
@@ -166,7 +167,7 @@ function decorateAt<T extends { start: number; end: number }>(
 
   function visit(nodes: readonly Inline[]): DecoratedInline<T>[] {
     return nodes.flatMap((node): DecoratedInline<T>[] => {
-      if (node.kind === "note" || node.kind === "break") return [node];
+      if (node.kind === "note" || node.kind === "break" || node.kind === "space") return [node];
       if (node.kind !== "text") return [{ ...node, children: visit(node.children) }];
       const start = offset;
       const end = (offset += node.text.length);
@@ -191,14 +192,14 @@ function decorateAt<T extends { start: number; end: number }>(
 }
 
 /**
- * Concatenate text recursively, excluding notes and line breaks.
+ * Concatenate text recursively, excluding notes, line breaks and presentation spaces.
  * @param content - Inline nodes to traverse.
  * @returns The visible text without added separators.
  */
 export function inlineText(content: readonly Inline[]): string {
   return content
     .map((node) => {
-      if (node.kind === "note" || node.kind === "break") return "";
+      if (node.kind === "note" || node.kind === "break" || node.kind === "space") return "";
       if (node.kind === "text") return node.text;
 
       return inlineText(node.children);
@@ -330,6 +331,7 @@ const INLINE_FIELDS: Record<
   em: () => undefined,
   wj: () => undefined,
   break: () => undefined,
+  space: () => undefined,
 };
 
 function checkInline(node: unknown, at: string, check: Check): void {
@@ -342,7 +344,7 @@ function checkInline(node: unknown, at: string, check: Check): void {
 
   if (node.kind === "note") {
     if (node.content !== undefined) checkInlines(node.content, `${at}.content`, check);
-  } else if (node.kind !== "text" && node.kind !== "break") {
+  } else if (node.kind !== "text" && node.kind !== "break" && node.kind !== "space") {
     checkInlines(node.children, `${at}.children`, check);
   }
 }

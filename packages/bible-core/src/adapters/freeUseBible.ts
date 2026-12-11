@@ -11,8 +11,8 @@ import {
 export type FreeUseBibleOptions = {
   /** Add explicit spaces at simple-format poetry and line/paragraph boundaries. Default: "none". */
   separatorProjection?: "none" | "simple";
-  /** Restore inferred spaces after note markers, or concatenate source text literally. Default: "restore". */
-  noteSpacing?: "restore" | "literal";
+  /** Restore note spaces as text, preserve literal text, or emit zero-width presentation spaces. Default: "restore". */
+  noteSpacing?: "restore" | "literal" | "presentation";
 };
 
 type RecordValue = Record<string, unknown>;
@@ -197,8 +197,17 @@ export function fromFreeUseBible(
     oneOf(policies.separatorProjection, ["none", "simple"], "$.options.separatorProjection") ===
     "simple";
 
-  const restoreNoteSpaces =
-    oneOf(policies.noteSpacing, ["restore", "literal"], "$.options.noteSpacing") !== "literal";
+  const noteSpacing = oneOf(
+    policies.noteSpacing,
+    ["restore", "literal", "presentation"],
+    "$.options.noteSpacing",
+  );
+
+  const restoreNoteSpaces = noteSpacing !== "literal";
+  const presentation = noteSpacing === "presentation";
+
+  const inferredSpace = (): Inline =>
+    presentation ? { kind: "space" } : { kind: "text", text: " " };
 
   const root = object(input, "$"),
     chapter = object(root.chapter, "$.chapter");
@@ -242,6 +251,7 @@ export function fromFreeUseBible(
   let started = false;
   let pendingMarker: string | undefined;
   let verseTextSoFar = ""; // Whole-verse text, so separators see text from earlier segments.
+  let presentationGap = false;
   const seenVerses = new Set<number>();
 
   function paragraph(marker?: string): void {
@@ -266,6 +276,7 @@ export function fromFreeUseBible(
   function append(node: Inline): void {
     ensureSegment().content.push(node);
     verseTextSoFar += inlineText([node]);
+    presentationGap = node.kind === "space";
   }
 
   // Insert into the current verse segment, outside any character/words-of-Jesus span.
@@ -328,10 +339,17 @@ export function fromFreeUseBible(
 
       for (const [index, value] of parts.entries()) {
         const node = formattedInline(value, `${path}.content[${index}]`, notes);
+        if (
+          presentation &&
+          typeof value !== "string" &&
+          children.at(-1)?.kind !== "space" &&
+          separates(inlineText(children), value)
+        )
+          children.push(inferredSpace());
         children.push(node);
 
         if (restoreNoteSpaces && spaceAfterNote(node, children, parts[index + 1]))
-          children.push({ kind: "text", text: " " });
+          children.push(inferredSpace());
       }
 
       const text = inlineText(children);
@@ -359,6 +377,7 @@ export function fromFreeUseBible(
     seenVerses.add(verse);
     started = false;
     verseTextSoFar = "";
+    presentationGap = false;
     segment = undefined;
     const items = array(item.content, `${path}.content`);
     if (items.length === 0) ensureSegment();
@@ -419,10 +438,18 @@ export function fromFreeUseBible(
       }
 
       const node = formattedInline(part, itemPath, notes, true);
+
+      if (
+        presentation &&
+        typeof part !== "string" &&
+        !presentationGap &&
+        separates(verseTextSoFar, part)
+      )
+        append(inferredSpace());
       append(node);
 
       if (restoreNoteSpaces && spaceAfterNote(node, ensureSegment().content, items[j + 1]))
-        append({ kind: "text", text: " " });
+        append(inferredSpace());
     }
   }
 

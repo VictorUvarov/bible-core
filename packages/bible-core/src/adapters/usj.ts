@@ -69,7 +69,7 @@ function flattenNoteText(nodes: readonly Inline[]): string {
   return nodes
     .map((node) => {
       if (node.kind === "text") return node.text;
-      if (node.kind === "break") return "";
+      if (node.kind === "break" || node.kind === "space") return "";
       if (node.kind === "note") return node.text;
 
       return flattenNoteText(node.children);

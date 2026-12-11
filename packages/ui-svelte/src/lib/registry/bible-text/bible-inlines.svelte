@@ -95,7 +95,7 @@
       <br />
     {:else if node.kind === "note"}
       {@render noteNode(node)}
-    {:else}
+    {:else if node.kind === "link"}
       {#snippet children()}
         {@render inlines(node.children, red)}
       {/snippet}
