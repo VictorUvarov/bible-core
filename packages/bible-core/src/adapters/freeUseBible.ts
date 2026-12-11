@@ -86,6 +86,15 @@ function spaceAfterNote(node: Inline, before: readonly Inline[], next: unknown):
   return node.kind === "note" && separates(inlineText(before), next);
 }
 
+/** D2 rule 2: a formatted object part that touches earlier text gets a presentation space. */
+function spaceBeforeFormatted(
+  previousText: string,
+  previousIsSpace: boolean,
+  next: unknown,
+): boolean {
+  return typeof next !== "string" && !previousIsSpace && separates(previousText, next);
+}
+
 function readFootnotes(chapter: RecordValue): Map<number, RecordValue> {
   const notes = new Map<number, RecordValue>();
 
@@ -341,9 +350,7 @@ export function fromFreeUseBible(
         const node = formattedInline(value, `${path}.content[${index}]`, notes);
         if (
           presentation &&
-          typeof value !== "string" &&
-          children.at(-1)?.kind !== "space" &&
-          separates(inlineText(children), value)
+          spaceBeforeFormatted(inlineText(children), children.at(-1)?.kind === "space", value)
         )
           children.push(inferredSpace());
         children.push(node);
@@ -439,12 +446,7 @@ export function fromFreeUseBible(
 
       const node = formattedInline(part, itemPath, notes, true);
 
-      if (
-        presentation &&
-        typeof part !== "string" &&
-        !presentationGap &&
-        separates(verseTextSoFar, part)
-      )
+      if (presentation && spaceBeforeFormatted(verseTextSoFar, presentationGap, part))
         append(inferredSpace());
       append(node);
 

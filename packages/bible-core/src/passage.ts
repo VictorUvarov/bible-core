@@ -124,6 +124,12 @@ export type Passage = {
 /** Inline tree with text runs split and annotated by character ranges. */
 export type DecoratedInline<T> = InlineTree<{ kind: "text"; text: string; annotations: T[] }>;
 
+function isZeroWidth(
+  node: Inline | DecoratedInline<unknown>,
+): node is Extract<Inline, { kind: "note" | "break" | "space" }> {
+  return node.kind === "note" || node.kind === "break" || node.kind === "space";
+}
+
 /** A verse segment decorated with its UTF-16 offset within the verse text. */
 export type DecoratedVerseSegment<T> = Omit<VerseSegment, "content"> & {
   content: DecoratedInline<T>[];
@@ -167,7 +173,7 @@ function decorateAt<T extends { start: number; end: number }>(
 
   function visit(nodes: readonly Inline[]): DecoratedInline<T>[] {
     return nodes.flatMap((node): DecoratedInline<T>[] => {
-      if (node.kind === "note" || node.kind === "break" || node.kind === "space") return [node];
+      if (isZeroWidth(node)) return [node];
       if (node.kind !== "text") return [{ ...node, children: visit(node.children) }];
       const start = offset;
       const end = (offset += node.text.length);
@@ -199,7 +205,7 @@ function decorateAt<T extends { start: number; end: number }>(
 export function inlineText(content: readonly Inline[]): string {
   return content
     .map((node) => {
-      if (node.kind === "note" || node.kind === "break" || node.kind === "space") return "";
+      if (isZeroWidth(node)) return "";
       if (node.kind === "text") return node.text;
 
       return inlineText(node.children);
