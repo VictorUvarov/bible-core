@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { fromFreeUseBible } from "./freeUseBible.ts";
-import { SourceError, selectVerses, validatePassage, verseText } from "../passage.ts";
+import { SourceError, selectVerses, validatePassage, verseText, type Passage } from "../passage.ts";
 import chapterFixture from "./__fixtures__/free-use-bible.json";
 import john from "./__fixtures__/free-use-bible/bsb-jhn-3.json";
 import psalm from "./__fixtures__/free-use-bible/bsb-psa-23.json";
@@ -382,11 +382,14 @@ it("rejects a repeated verse number at the repeated item", () => {
 });
 
 describe("presentation spacing", () => {
+  const verseContent = (passage: Passage, verse: number) =>
+    selectVerses(passage, [verse])[0].flatMap((segment) => segment.content);
+
   const options = { noteSpacing: "presentation" } as const;
 
   it("emits one space after the note before Son in John 3:16", () => {
     const passage = fromFreeUseBible(john, undefined, options);
-    const content = selectVerses(passage, [16])[0].flatMap((segment) => segment.content);
+    const content = verseContent(passage, 16);
     const noteIndex = content.findIndex((node) => node.kind === "note");
 
     expect(content[noteIndex + 1]).toEqual({ kind: "space" });
@@ -402,7 +405,7 @@ describe("presentation spacing", () => {
 
   it("emits a space before the words of Jesus in John 3:3", () => {
     const passage = fromFreeUseBible(john, undefined, options);
-    const content = selectVerses(passage, [3])[0].flatMap((segment) => segment.content);
+    const content = verseContent(passage, 3);
 
     expect(content.slice(0, 3)).toEqual([
       { kind: "text", text: "Jesus replied," },
@@ -415,7 +418,7 @@ describe("presentation spacing", () => {
 
   it("adds no presentation space before either poem line in Psalm 23:1", () => {
     const passage = fromFreeUseBible(psalm, undefined, options);
-    const content = selectVerses(passage, [1])[0].flatMap((segment) => segment.content);
+    const content = verseContent(passage, 1);
 
     expect(content.some((node) => node.kind === "space")).toBe(false);
     expect(selectVerses(passage, [1])[0]).toHaveLength(3);
