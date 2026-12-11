@@ -201,9 +201,10 @@ Translation details are copied when supplied by the source. `language` uses the 
 | `wj`    | `children`, optional `marker` and `attributes` (words of Jesus)                            |
 | `char`  | `marker`, `children`, optional `attributes`                                                |
 | `break` | No additional fields                                                                       |
+| `space` | No additional fields; displayed as one space, excluded from offset text                    |
 | `note`  | `text`, optional `caller: string \| null`, `marker`, `content: Inline[]`, and `attributes` |
 
-Container `children` recursively use the same `InlineTree<Leaf>`. Note content remains `Inline[]`, even in a decorated tree. Renderers should walk the discriminated union and decide how to present markers, notes, links, and metadata. The package does not render or sanitize HTML.
+Container `children` recursively use the same `InlineTree<Leaf>`. Note content remains `Inline[]`, even in a decorated tree. Renderers should walk the discriminated union and decide how to present markers, notes, links, and metadata. The package does not render or sanitize HTML. Presentation spaces have zero width in `inlineText`, `verseText`, `decorate` and `decoratePassage`. They are preserved without annotations and accepted by `validatePassage`. Exhaustive switches over inline kinds must handle `"space"`. See the [worked offset example](https://github.com/VictorUvarov/bible-core/blob/main/docs/passage-model.md#visible-text-and-offsets).
 
 ### Text and annotations
 
@@ -231,7 +232,7 @@ decoratePassage<T extends { start: number; end: number }>(
 ): DecoratedPassage<T>
 ```
 
-`inlineText` concatenates text recursively, excluding notes and breaks. `decorate` measures offsets across the same visible text, in UTF-16 code units, with half-open `[start, end)` ranges. It splits text at boundaries, preserves wrappers and notes, and puts overlapping original range objects in each text leaf's `annotations`, ordered by start offset. Notes and breaks have zero width; note contents are not decorated. Ranges are not validated or clamped: callers should supply meaningful bounds and avoid splitting surrogate pairs or grapheme clusters.
+`inlineText` concatenates text recursively, excluding notes, breaks and presentation spaces. `decorate` measures offsets across the same visible text, in UTF-16 code units, with half-open `[start, end)` ranges. It splits text at boundaries, preserves wrappers and notes, and puts overlapping original range objects in each text leaf's `annotations`, ordered by start offset. Notes, breaks and presentation spaces have zero width; note contents are not decorated. Ranges are not validated or clamped: callers should supply meaningful bounds and avoid splitting surrogate pairs or grapheme clusters.
 
 `verseText` joins the visible text of all segments for a verse without separators, in block order and, for tables, row and cell order. Headings and line breaks contribute nothing. Bridges are keyed by their start verse; an absent verse returns an empty string. `decoratePassage` uses this text as the basis for verse-relative, half-open UTF-16 ranges, keyed by verse number. Each decorated segment's `offset` is its start within that verse. Ranges are not validated or clamped, and annotations retain the original range objects. Renderers mapping DOM selections back to offsets must not insert text nodes between a verse's segments.
 
@@ -366,7 +367,7 @@ fromFreeUseBible(input: unknown, wordData?: unknown, options?: FreeUseBibleOptio
 
 type FreeUseBibleOptions = {
   separatorProjection?: "none" | "simple";
-  noteSpacing?: "restore" | "literal";
+  noteSpacing?: "restore" | "literal" | "presentation";
 };
 ```
 
@@ -378,7 +379,7 @@ Headings, Hebrew subtitles, verses, line breaks, poetry and notes are converted.
 
 The space replaced by a footnote marker is omitted from standard-format text. Without restoration, `"only"`, a marker and `"Son"` would be joined as "onlySon". That space is restored with the API's simple-format rule. Text must touch both sides of the marker, and the next part must not be a poetry line. Stored highlight offsets after a restored space are shifted by one UTF-16 code unit. Adjust offsets saved against the old adapter text before reusing them.
 
-Both options are independent. `separatorProjection` defaults to `"none"`. With `"simple"`, a space is written at each poetry or line/paragraph boundary inside a verse. `noteSpacing` defaults to `"restore"`. With `"literal"`, inferred note-marker spaces are not added. Offsets, `wj` spans and examples are described in [Free Use Bible text policies](https://github.com/VictorUvarov/bible-core/blob/main/docs/passage-model.md#free-use-bible-text-policies).
+Both options are independent. `separatorProjection` defaults to `"none"`. With `"simple"`, a space is written at each poetry or line/paragraph boundary inside a verse. `noteSpacing` defaults to `"restore"`. With `"literal"`, inferred note-marker spaces are not added. With `"presentation"`, inferred note spaces and spaces at touching formatting boundaries are emitted as zero-width `space` inlines. With default separator projection, verse text equals raw source text concatenation. Offsets, `wj` spans and examples are described in [Free Use Bible text policies](https://github.com/VictorUvarov/bible-core/blob/main/docs/passage-model.md#free-use-bible-text-policies).
 
 `options` must be an object. Unknown option values throw `SourceError` at `$.options.separatorProjection` or `$.options.noteSpacing`. `FreeUseBibleOptions` is exported from the package root and from this adapter's entry point.
 

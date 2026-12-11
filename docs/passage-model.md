@@ -10,7 +10,7 @@ This page explains what the model represents and what consumers can rely on. Exa
 Passage { book, chapter, blocks[], translation?, metadata? }
 └── Block   heading | para | poetry | table | lineBreak
     └── VerseSegment { verse, start, identity?, content: Inline[] }
-        └── Inline  text | em | wj | char | link | break | note
+        └── Inline  text | em | wj | char | link | break | note | space
 ```
 
 - Blocks are kept in document order.
@@ -45,9 +45,24 @@ These rules are not guaranteed:
 
 ## Visible text and offsets
 
-A verse's visible text is joined across its segments by `verseText(passage, verse)`. Notes and line breaks are excluded. Headings are not part of any verse.
+A verse's visible text is joined across its segments by `verseText(passage, verse)`. Notes, line breaks and presentation spaces are excluded. Headings are not part of any verse.
 
 Highlight and search ranges are measured in UTF-16 code units of that text. Ranges are half-open: `[start, end)`. Ranges are applied by `decoratePassage`. Each segment's `offset` within the verse is recorded. The same offsets are kept in the [component DOM](./customization.md#dom-and-offset-contract). Browser selections can be mapped back to ranges.
+
+A presentation space is `{ kind: "space" }`. It is displayed as one U+0020 space by renderers and contributes no text to offsets. It is never split or annotated by `decorate` or `decoratePassage`. It is accepted in verses, headings and nested inline containers by `validatePassage`. Passages without this kind keep their text and offsets. Exhaustive inline switches must handle the new kind.
+
+```ts
+import { decorate, inlineText, type Inline } from "@bible-atlas/bible-core/passage";
+
+const content: Inline[] = [
+  { kind: "text", text: "only" },
+  { kind: "note", text: "A note" },
+  { kind: "space" },
+  { kind: "text", text: "Son" },
+];
+const text = inlineText(content); // "onlySon"
+const decorated = decorate(content, [{ start: 4, end: 7 }]); // Only "Son" is annotated.
+```
 
 Bridge text and highlights are keyed by the start verse. For an 11–12 bridge, use key 11 and offsets over its combined text, including continuations. Use `resolveVerse(passage, 12)` to find that start segment. `selectVerses(passage, [11, 12])` returns the complete group once. See the [coverage and highlighting example](../packages/bible-core/docs/API.md#text-and-annotations).
 
@@ -69,6 +84,7 @@ Bridge text and highlights are keyed by the start verse. For an 11–12 bridge, 
 | Cross-references        | `note` with marker `x`                                                               | Yes                       | Not in source                        |
 | Tables                  | `table` blocks with cells of verse segments                                          | Yes                       | Not in source                        |
 | Line breaks             | `break` inline within a verse, or `lineBreak` block between blocks                   | Not in source             | Yes                                  |
+| Presentation spaces     | Zero-width `space` inline displayed as one space                                     | Not emitted               | Opt-in presentation policy           |
 | Word-level data         | Not modeled. USJ `w` markup is kept as `char` with its attributes (such as `strong`) | Kept as `char`            | Rejected with `SourceError`          |
 | Right-to-left text      | `passage.translation.direction`                                                      | Not in source             | Yes                                  |
 
@@ -92,8 +108,12 @@ const passage = fromFreeUseBible(chapter, undefined, {
 ```
 
 - `separatorProjection: "none"` is the default. With `"simple"`, a single space is written as explicit text at a source poetry or line/paragraph boundary within a verse. Layout blocks and inline breaks are retained. Spaces are not duplicated when a break is followed by a poetry block or when boundary whitespace is already present. The added space is kept outside `wj` spans. Chapter-level breaks between verses add no verse text.
-- `noteSpacing: "restore"` is the default. A space is inferred after a note between non-whitespace characters when the next item is text rather than a poem line. With `"literal"`, only these inferred marker spaces are suppressed, including in subtitles. Explicit source whitespace is kept. Notes remain zero-width in both modes.
+- `noteSpacing: "restore"` is the default. A space is inferred after a note between non-whitespace characters when the next item is text rather than a poem line. With `"literal"`, only these inferred marker spaces are suppressed, including in subtitles. Explicit source whitespace is kept. Notes remain zero-width in every mode.
+
+- `noteSpacing: "presentation"` emits `space` inlines wherever `"restore"` infers a note space. It also inserts one before a formatted object text part that touches the preceding verse text without whitespace, unless the part starts a poem line. Plain strings are concatenated without added spaces. Note and formatting rules produce only one space at a shared boundary. The same rules apply to subtitles.
+
+With presentation spacing and the default separator projection, `verseText` equals the raw concatenation of the source's strings and `.text` parts. John 3:16 contains `onlySon` in offset text while its inlines preserve a displayed space after the note. John 3:3 contains `replied,“Truly`, with a presentation space before the words-of-Jesus span. Neither Psalm 23:1 poem line is preceded by an inferred space. Subtitle `heading.text` also excludes presentation spaces; render its `content` when available.
 
 Omitted options preserve existing adapter results. Simple separator projection matches the provider's layout separators. It does not recover original spacing or trim source text. Exact-text tests are described in [Adapter development](./adapters.md#conformance-tests).
 
-Every inserted space counts as one UTF-16 code unit. For example, BSB Psalm 23:2 has `He leads` at offset 39 by default and at offset 40 with simple separator projection. Suppressing inferred marker spaces shifts subsequent offsets back by one per suppressed space. Compute highlights, searches, note positions and selections from the passage produced with the same options. Words-of-Jesus spans remain attached to their original source text.
+Every space inserted as text counts as one UTF-16 code unit. Presentation spaces have zero width. Simple separator projection still adds counted text spaces when combined with presentation spacing. For example, BSB Psalm 23:2 has `He leads` at offset 39 by default and at offset 40 with simple separator projection. Suppressing inferred marker spaces shifts subsequent offsets back by one per suppressed space. Compute highlights, searches, note positions and selections from the passage produced with the same options. Words-of-Jesus spans remain attached to their original source text.
