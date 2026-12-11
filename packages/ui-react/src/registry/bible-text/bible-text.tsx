@@ -8,12 +8,16 @@ import type {
 } from "@/components/types";
 import { BibleFootnote } from "./bible-footnote";
 
+const WORDS_OF_JESUS_CLASS = "wj";
+
 // Note content is rendered on the server. Only children and a label cross
 // the Radix client boundary; host callbacks stay in this module.
 function inlineOptions<T extends BibleHighlight>(options: InlineOptions<T>): InlineOptions<T> {
+  const wordsOfJesusClassName = options.wordsOfJesusClassName ?? WORDS_OF_JESUS_CLASS;
+
   return {
     ...options,
-    wordsOfJesusClassName: "wj",
+    wordsOfJesusClassName,
     renderNote:
       options.renderNote ??
       ((note) => (
@@ -25,7 +29,7 @@ function inlineOptions<T extends BibleHighlight>(options: InlineOptions<T>): Inl
                 linkHref: options.linkHref,
                 renderLink: options.renderLink,
                 footnoteLabel: options.footnoteLabel,
-                wordsOfJesusClassName: "wj",
+                wordsOfJesusClassName,
               })
             : note.text}
         </BibleFootnote>
