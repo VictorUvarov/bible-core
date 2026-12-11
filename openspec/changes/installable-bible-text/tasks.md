@@ -1,9 +1,9 @@
 ## 1. Core: presentation space
 
-- [ ] 1.1 Add `{ kind: "space" }` to `InlineTree` and treat it as zero-width in `inlineText`, `decorate`/`decoratePassage` and `validatePassage`. Verify with `passage.test.ts` cases for the three passage-model scenarios (`onlySon`, offsets 4–7 decorate `Son`, checker accepts, no-space passages unchanged).
-- [ ] 1.2 Add `noteSpacing: "presentation"` to `fromFreeUseBible`: spaces after notes (existing rule) and at formatting boundaries (D2) are emitted as `space` inlines. Verify with `freeUseBible.test.ts` cases for John 3:16, John 3:3, Psalm 23:1 and the unknown-policy error. Existing `restore` and `literal` tests must pass unchanged.
-- [ ] 1.3 Add one test asserting that, for every bundled Free Use Bible fixture under presentation spacing, each verse's text equals the raw concatenation of its string and `.text` parts. Verify it passes and fails if the policy emits text spaces.
-- [ ] 1.4 Document the `space` kind and the presentation policy in `docs/passage-model.md`, `docs/adapters.md` and `docs/API.md`. Verify that the docs examples type-check and `pnpm --filter @bible-atlas/bible-core test:pack` passes.
+- [x] 1.1 Add `{ kind: "space" }` to `InlineTree` and treat it as zero-width in `inlineText`, `decorate`/`decoratePassage` and `validatePassage`. Verify with `passage.test.ts` cases for the three passage-model scenarios (`onlySon`, offsets 4–7 decorate `Son`, checker accepts, no-space passages unchanged).
+- [x] 1.2 Add `noteSpacing: "presentation"` to `fromFreeUseBible`: spaces after notes (existing rule) and at formatting boundaries (D2) are emitted as `space` inlines. Verify with `freeUseBible.test.ts` cases for John 3:16, John 3:3, Psalm 23:1 and the unknown-policy error. Existing `restore` and `literal` tests must pass unchanged.
+- [x] 1.3 Add one test asserting that, for every bundled Free Use Bible fixture under presentation spacing, each verse's text equals the raw concatenation of its string and `.text` parts. Verify it passes and fails if the policy emits text spaces.
+- [x] 1.4 Document the `space` kind and the presentation policy in `docs/passage-model.md`, `docs/adapters.md` and `docs/API.md`. Verify that the docs examples type-check and `pnpm --filter @bible-atlas/bible-core test:pack` passes.
 
 ## 2. Installable package
 

@@ -92,11 +92,11 @@ Offset text is the segment's text nodes **minus** descendants of `[data-verse-nu
 
 ### D8. Keep the host API small
 
-| Prop | Purpose | Seed use |
-|---|---|---|
-| `segmentProps(segment)` | Extra attributes on each segment span. `className` and `style` merge. `id`, `data-verse`, `data-verses` and `data-offset` cannot be overridden. | `sb-verse` classes, selected state, decoration classes and styles, roving `tabIndex`, `role`, `data-highlight-*` |
-| `renderVerseNumber(segment, label)` | Replaces the default number link. | `<sup>` with annotation and flare states |
-| `onVerseClick(target, event)` | A single delegated handler on the article. `target` has `{ verse, verses, segment }`. Not called for clicks inside notes, links or the verse number. | Seed's `onVerseClick` |
+| Prop                                | Purpose                                                                                                                                              | Seed use                                                                                                         |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `segmentProps(segment)`             | Extra attributes on each segment span. `className` and `style` merge. `id`, `data-verse`, `data-verses` and `data-offset` cannot be overridden.      | `sb-verse` classes, selected state, decoration classes and styles, roving `tabIndex`, `role`, `data-highlight-*` |
+| `renderVerseNumber(segment, label)` | Replaces the default number link.                                                                                                                    | `<sup>` with annotation and flare states                                                                         |
+| `onVerseClick(target, event)`       | A single delegated handler on the article. `target` has `{ verse, verses, segment }`. Not called for clicks inside notes, links or the verse number. | Seed's `onVerseClick`                                                                                            |
 
 The existing `renderNote`, `renderMark`, `renderLink`, `renderHeading` and `highlights` props stay unchanged. Toggles such as `showFootnotes` and `showHeadings` are host render props that return `null`; red lettering is CSS.
 

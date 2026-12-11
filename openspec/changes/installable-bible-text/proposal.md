@@ -38,11 +38,11 @@ Out of scope: changes to Seed, a release or publication, keyboard and selection 
 - **Distribution:** `pnpm pack` tarballs for the cross-repository trial. Git-release automation for the new package is deferred.
 - **Seed (not modified here), estimated:**
 
-  | | Lines |
-  |---|---|
-  | Removable renderer code | about 550–600 |
-  | Adapter code (render props, `segmentProps`, ribbon grouping) | about 150–200 |
-  | Net in Seed | about −350 to −450 |
-  | Net across both repositories | about −200 |
+  |                                                              | Lines              |
+  | ------------------------------------------------------------ | ------------------ |
+  | Removable renderer code                                      | about 550–600      |
+  | Adapter code (render props, `segmentProps`, ribbon grouping) | about 150–200      |
+  | Net in Seed                                                  | about −350 to −450 |
+  | Net across both repositories                                 | about −200         |
 
   About 300 lines of Seed-specific logic (flares, highlight resolution, annotations, decoration filtering) move into callbacks rather than being deleted.
