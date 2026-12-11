@@ -15,14 +15,14 @@
 
 ## 3. Contract and Preact verification
 
-- [ ] 3.1 Add one offset-contract helper and test that renders the BSB John 3 and Psalm 23 fixtures (presentation spacing, a highlight starting at `Son`, a host note renderer that returns text). Check every segment's collected text against `inlineText`, every verse against `verseText`, and `data-offset` against Core. Verify under React SSR and a happy-dom mount.
-- [ ] 3.2 Run the same test under Preact (`react` aliased to `preact/compat`, `react/jsx-runtime` to `preact/jsx-runtime`) with `preact-render-to-string` and a mounted click that calls `onVerseClick`. Also assert the `popovertarget` attribute. Verify that the test passes and React and Preact segment attributes are identical.
-- [ ] 3.3 Add `packages/bible-text/examples/preact-chapter.tsx`: a decorated chapter, a footnote and a verse-click callback, type-checked with `paths` mapping `react` to `preact/compat`. Verify through the package `typecheck` script.
+- [x] 3.1 Add one offset-contract helper and test that renders the BSB John 3 and Psalm 23 fixtures (presentation spacing, a highlight starting at `Son`, a host note renderer that returns text). Check every segment's collected text against `inlineText`, every verse against `verseText`, and `data-offset` against Core. Verify under React SSR and a happy-dom mount.
+- [x] 3.2 Run the same test under Preact (`react` aliased to `preact/compat`, `react/jsx-runtime` to `preact/jsx-runtime`) with `preact-render-to-string` and a mounted click that calls `onVerseClick`. Also assert the `popovertarget` attribute. Verify that the test passes and React and Preact segment attributes are identical.
+- [x] 3.3 Add `packages/bible-text/examples/preact-chapter.tsx`: a decorated chapter, a footnote and a verse-click callback, type-checked with `paths` mapping `react` to `preact/compat`. Verify through the package `typecheck` script.
 
 ## 4. Registry wrapper
 
-- [ ] 4.1 Point `registry.json`'s `bible-text` files at `packages/bible-text/src/{passage.tsx,inlines.tsx,types.ts}`, plus `ui-react` `bible-footnote.tsx` (Popover) and a new wrapper `bible-text.tsx` that passes `renderNote` and the Tailwind classes. Update the item docs. Verify with `pnpm registry:validate` and the existing `ui-react` tests (popover footnote, server render, link toggle).
-- [ ] 4.2 Verify that a shadcn install in a scratch app keeps the `@/components/bible-text` import path and type-checks, using the existing local-trial procedure in `packages/ui-react/README.md`.
+- [x] 4.1 Point `registry.json`'s `bible-text` files at `packages/bible-text/src/{passage.tsx,inlines.tsx,types.ts}`, plus `ui-react` `bible-footnote.tsx` (Popover) and a new wrapper `bible-text.tsx` that passes `renderNote` and the Tailwind classes. Update the item docs. Verify with `pnpm registry:validate` and the existing `ui-react` tests (popover footnote, server render, link toggle).
+- [x] 4.2 Verify that a shadcn install in a scratch app keeps the `@/components/bible-text` import path and type-checks, using the existing local-trial procedure in `packages/ui-react/README.md`.
 
 ## 5. Trial artifact and docs
 
