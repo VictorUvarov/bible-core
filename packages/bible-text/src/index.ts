@@ -1,3 +1,3 @@
-export { BibleText } from "./passage.js";
-export { BibleInlines } from "./inlines.js";
-export type * from "./types.js";
+export { BibleText } from "./passage.tsx";
+export { BibleInlines } from "./inlines.tsx";
+export type * from "./types.ts";

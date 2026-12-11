@@ -5,7 +5,7 @@ import { renderToString } from "react-dom/server";
 import type { ReactNode } from "react";
 import type { Passage } from "@bible-atlas/bible-core/passage";
 import { afterEach, expect } from "vite-plus/test";
-import type { BibleHighlight } from "./types";
+import type { BibleHighlight } from "@/components/types";
 
 export const fixtureVerses = [11, 13, 14, 15] as const;
 
@@ -110,7 +110,7 @@ afterEach(async () => {
 });
 
 // Walk text nodes like selection consumers, excluding verse numbers and footnote triggers.
-// Separate assertions require triggers to contain no text at all.
+// Offset text excludes host verse numbers, notes and presentation spaces.
 export function selectionText(element: { ownerDocument: unknown }): string {
   const document = element.ownerDocument as Document;
 
@@ -123,7 +123,11 @@ export function selectionText(element: { ownerDocument: unknown }): string {
   let node = walker.nextNode();
 
   while (node) {
-    if (!node.parentElement?.closest("a[data-verse-number], button[data-slot=popover-trigger]"))
+    if (
+      !node.parentElement?.closest(
+        "[data-verse-number], [data-bible-note], [data-bible-space], button[data-slot=popover-trigger]",
+      )
+    )
       text += node.textContent;
     node = walker.nextNode();
   }

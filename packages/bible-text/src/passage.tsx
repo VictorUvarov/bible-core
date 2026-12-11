@@ -1,13 +1,13 @@
 import { decoratePassage } from "@bible-atlas/bible-core/passage";
 import { Fragment, type CSSProperties, type MouseEvent } from "react";
-import { BibleInlines } from "./inlines.js";
+import { BibleInlines } from "./inlines.tsx";
 import type {
   BibleHighlight,
   BibleInline,
   BibleSegment,
   BibleTextProps,
   InlineOptions,
-} from "./types.js";
+} from "./types.ts";
 
 function lastVerse(segment: BibleSegment): number {
   return Math.max(segment.verse, segment.identity?.end?.number ?? segment.verse);

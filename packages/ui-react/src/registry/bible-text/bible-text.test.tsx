@@ -2,7 +2,7 @@ import { verseText } from "@bible-atlas/bible-core/passage";
 import type { HTMLElement } from "happy-dom";
 import { describe, expect, it } from "vite-plus/test";
 import { BibleFootnote } from "./bible-footnote";
-import { BibleInlines } from "./bible-inlines";
+import { BibleInlines } from "./bible-text";
 import { BibleText } from "./bible-text";
 import {
   expectVerseOffsets,
@@ -11,7 +11,7 @@ import {
   renderDocument,
   selectionText,
 } from "./test-helpers";
-import type { BibleHighlight, BibleTextProps } from "./types";
+import type { BibleHighlight, BibleTextProps } from "@/components/types";
 
 function renderPassage(options: Partial<BibleTextProps<BibleHighlight>> = {}) {
   const data = fixture();
@@ -200,7 +200,7 @@ describe("BibleText", () => {
     expect(poetry).toHaveLength(3);
 
     for (const [index, line] of poetry.entries()) {
-      expect(line.style.getPropertyValue("padding-inline-start")).toBe(`${index + 1}em`);
+      expect(line.style.getPropertyValue("--bible-poetry-level")).toBe(String(index + 1));
     }
 
     for (const element of document.querySelectorAll("*")) {
@@ -394,4 +394,21 @@ describe("styling hooks", () => {
 
     expect(renderPassage().document.querySelector("article")?.hasAttribute("dir")).toBe(false);
   });
+});
+
+it("Presentation space / Server-rendered markup", () => {
+  const { passage, content } = fixture();
+  content.push({ kind: "space" }, { kind: "text", text: "Tail" });
+
+  const document = renderDocument(
+    <BibleText
+      passage={passage}
+      renderNote={() => <b>Host note text</b>}
+      renderVerseNumber={(_, label) => <sup>Verse {label}</sup>}
+    />,
+  );
+
+  expect(document.querySelector("[data-bible-space]")?.textContent).toBe(" ");
+  expect(document.querySelector("[data-bible-note]")?.textContent).toBe("Host note text");
+  expectVerseOffsets(document, passage);
 });

@@ -4,7 +4,12 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",
     "types": ["vite/client", "node"],
-    "paths": { "@/*": ["./src/*"] }
+    "paths": {
+      "@/*": ["./src/*"],
+      "@/components/passage": ["../bible-text/src/passage.tsx"],
+      "@/components/inlines": ["../bible-text/src/inlines.tsx"],
+      "@/components/types": ["../bible-text/src/types.ts"]
+    }
   },
   "include": ["src", "vite.config.ts"],
   "exclude": ["dist", "node_modules"]

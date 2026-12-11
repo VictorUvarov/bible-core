@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import type { BibleHighlight, BibleInline, BibleInlinesProps, InlineOptions } from "./types.js";
+import type { BibleHighlight, BibleInline, BibleInlinesProps, InlineOptions } from "./types.ts";
 
 type ResolvedInlineOptions<T extends BibleHighlight> = Required<
   Pick<InlineOptions<T>, "links" | "linkHref" | "highlightLabel">
@@ -35,7 +35,7 @@ function textNode<T extends BibleHighlight>(
   options: ResolvedInlineOptions<T>,
   isRed: boolean,
 ): ReactNode {
-  const children = isRed ? <span className="bible-wj">{node.text}</span> : node.text;
+  const children = isRed ? <span className="bible-wj wj">{node.text}</span> : node.text;
   const annotations = "annotations" in node ? node.annotations : [];
   if (!annotations.length) return children;
 

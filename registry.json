@@ -8,14 +8,18 @@
       "type": "registry:component",
       "dependencies": ["lucide-react"],
       "registryDependencies": ["popover"],
-      "docs": "First install @bible-atlas/bible-core from a built Git release pinned to a tag or full SHA; it is not on npm and the monorepo source branch is not an installable release. Pin this registry install to a tag or full SHA as well. Primitive and utility imports are rewritten to your components.json aliases. Highlight ranges are half-open verse-relative UTF-16 offsets in verseText; data-offset is the segment start in that same text. Verse text nodes exclude verse numbers, notes and breaks, with no added separators inside segments. Note-bearing highlights reference aria-details=\"hl-note-<id>\"; hosts must render that unique id on the page.",
+      "docs": "First install @bible-atlas/bible-core from a built Git release pinned to a tag or full SHA; it is not on npm and the monorepo source branch is not an installable release. Pin this registry install to a tag or full SHA as well. Primitive and utility imports are rewritten to your components.json aliases. Highlight ranges are half-open verse-relative UTF-16 offsets in verseText; data-offset is the segment start in that same text. Verse text nodes exclude verse numbers, notes and breaks, with no added separators inside segments. Note-bearing highlights reference aria-details=\"hl-note-<id>\"; hosts must render that unique id on the page. The shared passage, inlines and types are copied from packages/bible-text; the styled wrapper and Radix footnote are registry-only. Keep importing BibleText from @/components/bible-text (or your configured components alias). No @bible-atlas/bible-text npm dependency is needed. Exclude descendants of [data-verse-number], [data-bible-note] and [data-bible-space] when collecting offset text.",
       "files": [
         {
-          "path": "packages/ui-react/src/registry/bible-text/bible-text.tsx",
+          "path": "packages/bible-text/src/passage.tsx",
           "type": "registry:component"
         },
         {
-          "path": "packages/ui-react/src/registry/bible-text/bible-inlines.tsx",
+          "path": "packages/bible-text/src/inlines.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "packages/bible-text/src/types.ts",
           "type": "registry:component"
         },
         {
@@ -23,7 +27,7 @@
           "type": "registry:component"
         },
         {
-          "path": "packages/ui-react/src/registry/bible-text/types.ts",
+          "path": "packages/ui-react/src/registry/bible-text/bible-text.tsx",
           "type": "registry:component"
         }
       ],
