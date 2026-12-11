@@ -26,9 +26,7 @@ Styling hooks, shared props and accessibility notes for both frameworks are in [
 
 ## DOM and offset contract
 
-The React and [Svelte components share the DOM and offset rules](../ui-svelte/README.md#dom-and-offset-contract). Each segment is `span[data-verse][data-verses][data-offset]`. Only a starting segment has an ID and an `a[data-verse-number]`. `idPrefix="pv"` supports a parallel column whose verse links still point at `#vN`.
-
-Offsets and highlight ranges are verse-relative, half-open UTF-16 offsets into Bible Core's `verseText(passage, verse)`. Bridge text uses the starting verse. Concatenate segment text nodes in document order, skipping descendants of `[data-verse-number]`, `[data-bible-note]` and `[data-bible-space]`, to recover that text exactly. Popover notes are portaled. Presentation spaces are displayed as one space but contribute no offset characters. Host notes and verse numbers are wrapped in excluded elements. Breaks add no text; separator spaces live outside verse spans. SSR comment nodes do not count as text. Custom renderers must preserve this invariant and avoid adding whitespace inside spans.
+See the [Bible Text DOM and offset contract](../bible-text/README.md#dom-and-offset-contract). React supports `idPrefix` for parallel columns and renders footnotes in a Popover.
 
 Highlights expose `data-hl-id`, `data-hl-ids` and optional `data-hl-color`. Hosts supply highlight colours and an element with the unique `hl-note-<id>` referenced by note-bearing highlights' `aria-details`. Highlight IDs must be unique on the page. Entity links use `data-entity-link`; disabling links preserves their text. Words of Jesus use `.wj`, coloured with `--bible-words-of-jesus` and a fallback. The registry installs zero-specificity `:where()` styles for `.wj`, `.verses-dimmed`, `.verse-target` and `.verse-target-single`, with the target opacity after dimming. App CSS can override them.
 
