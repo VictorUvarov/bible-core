@@ -42,6 +42,17 @@ async function loadChapter(translation: string, book: string, chapter: number): 
 }
 ```
 
+To keep source character offsets while inferring display spaces, pass the presentation policy:
+
+```ts
+import { fromFreeUseBible } from "@bible-atlas/bible-core/adapters/free-use-bible";
+
+declare const chapter: unknown;
+const passage = fromFreeUseBible(chapter, undefined, { noteSpacing: "presentation" });
+```
+
+Inferred spaces are emitted as zero-width `space` inlines. Render them as one space and exclude them from offset text. The default `"restore"` and opt-in `"literal"` policies are unchanged. The rules and separator interaction are described in [Free Use Bible text policies](./passage-model.md#free-use-bible-text-policies).
+
 Provider errors, such as a 404, are handled before the adapter is called. An error body passed to an adapter is rejected with `SourceError`.
 
 ## Write an adapter
@@ -119,7 +130,7 @@ The Free Use Bible fixtures include API responses with public-domain and separat
 | `tam-irv-gen-1.json`  | Tamil text under CC BY-SA 4.0                             |
 | `ukr-pan-gen-25.json` | Ukrainian text in the public domain                       |
 
-Each fixture is paired with the same chapter in the API's plain-text format (`.simple.json`). Default text preservation is checked against that provider-produced oracle with provider newlines removed. Actual passage text is compared unchanged. Exact option tests compare unchanged actual text against the simple oracle with newlines changed to spaces. Literal-mode tests use explicit expected text. The options are described in [Free Use Bible text policies](./passage-model.md#free-use-bible-text-policies).
+Each fixture is paired with the same chapter in the API's plain-text format (`.simple.json`). Default text preservation is checked against that provider-produced oracle with provider newlines removed. Actual passage text is compared unchanged. Exact option tests compare unchanged actual text against the simple oracle with newlines changed to spaces. Literal-mode tests use explicit expected text. Presentation-mode text is compared with raw strings and `.text` parts from every bundled standard-format fixture, without separators. The options are described in [Free Use Bible text policies](./passage-model.md#free-use-bible-text-policies).
 
 When an adapter fails on real data, add the smallest real chapter that reproduces it.
 

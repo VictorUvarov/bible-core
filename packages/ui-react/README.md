@@ -4,14 +4,14 @@ Copy-in React 19 components for Bible Core passages, distributed through a shadc
 
 ## Components and props
 
-| Component           | Props and defaults                                                                                                                                                                                                                                                                            |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BibleText`         | Required `passage`; optional `highlights: ReadonlyMap<number, readonly T[]>`, `idPrefix="v"`, `verseHref` (defaults to `#vN`), `verseLabel` (number or bridge range), `verseAriaLabel` (English verse label), `renderHeading`, and article attributes including `lang`, `dir` and `className` |
-| `BibleInlines`      | Required plain or decorated `content`; `red=false` carries words-of-Jesus styling into a standalone inline tree                                                                                                                                                                               |
-| `BibleFootnote`     | Required rendered `children`; `label="Footnote"`; icon-only trigger and portaled popover                                                                                                                                                                                                      |
-| `BibleTextSkeleton` | `label="Loading chapter"`; optional `srLabel` adds screen-reader text; fixed layout with busy/polite semantics                                                                                                                                                                                |
+| Component           | Props and defaults                                                                                                                                                                                                                                                                                                                                 |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BibleText`         | Required `passage`; optional `segmentProps`, `renderVerseNumber`, `onVerseClick`, `highlights: ReadonlyMap<number, readonly T[]>`, `idPrefix="v"`, `verseHref` (defaults to `#vN`), `verseLabel` (number or bridge range), `verseAriaLabel` (English verse label), `renderHeading`, and article attributes including `lang`, `dir` and `className` |
+| `BibleInlines`      | Required plain or decorated `content`; `red=false` carries words-of-Jesus styling into a standalone inline tree                                                                                                                                                                                                                                    |
+| `BibleFootnote`     | Required rendered `children`; `label="Footnote"`; icon-only trigger and portaled popover                                                                                                                                                                                                                                                           |
+| `BibleTextSkeleton` | `label="Loading chapter"`; optional `srLabel` adds screen-reader text; fixed layout with busy/polite semantics                                                                                                                                                                                                                                     |
 
-`BibleText` and `BibleInlines` share `links=true`, `linkHref` (identity), `highlightLabel` (English default), `footnoteLabel="Footnote"`, `renderMark`, `renderNote` and `renderLink`. `BibleHighlight` has `id`, `start`, `end`, optional `color` and `hasNote`. Host annotation fields are preserved in labels and render props. See [shared types](./src/registry/bible-text/types.ts).
+`BibleText` and `BibleInlines` share `links=true`, `linkHref` (identity), `highlightLabel` (English default), `footnoteLabel="Footnote"`, `renderMark`, `renderNote` and `renderLink`. `BibleHighlight` has `id`, `start`, `end`, optional `color` and `hasNote`. Host annotation fields are preserved in labels and render props. See [shared types](../bible-text/src/types.ts).
 
 | Svelte snippet | React render prop                              |
 | -------------- | ---------------------------------------------- |
@@ -26,13 +26,11 @@ Styling hooks, shared props and accessibility notes for both frameworks are in [
 
 ## DOM and offset contract
 
-The React and [Svelte components share the DOM and offset rules](../ui-svelte/README.md#dom-and-offset-contract). Each segment is `span[data-verse][data-verses][data-offset]`. Only a starting segment has an ID and an `a[data-verse-number]`. `idPrefix="pv"` supports a parallel column whose verse links still point at `#vN`.
-
-Offsets and highlight ranges are verse-relative, half-open UTF-16 offsets into Bible Core's `verseText(passage, verse)`. Bridge text uses the starting verse. Concatenate segment text nodes in document order, skipping verse-number links and footnote triggers, to recover that text exactly. Notes are portaled; breaks add no text; separator spaces live outside verse spans. SSR comment nodes do not count as text. Custom renderers must preserve this invariant and avoid adding whitespace inside spans.
+See the [Bible Text DOM and offset contract](../bible-text/README.md#dom-and-offset-contract). React supports `idPrefix` for parallel columns and renders footnotes in a Popover.
 
 Highlights expose `data-hl-id`, `data-hl-ids` and optional `data-hl-color`. Hosts supply highlight colours and an element with the unique `hl-note-<id>` referenced by note-bearing highlights' `aria-details`. Highlight IDs must be unique on the page. Entity links use `data-entity-link`; disabling links preserves their text. Words of Jesus use `.wj`, coloured with `--bible-words-of-jesus` and a fallback. The registry installs zero-specificity `:where()` styles for `.wj`, `.verses-dimmed`, `.verse-target` and `.verse-target-single`, with the target opacity after dimming. App CSS can override them.
 
-The [SSR contract tests](./src/registry/bible-text/bible-text.test.tsx) and [client tests](./src/registry/bible-text/bible-text.client.test.tsx) cover offsets, highlights, notes and hydration.
+The renderer contract is tested in [Bible Text](../bible-text/src/passage.test.tsx) and its [client tests](../bible-text/src/passage.client.test.tsx). The registry [SSR tests](./src/registry/bible-text/bible-text.test.tsx) and [client tests](./src/registry/bible-text/bible-text.client.test.tsx) cover wrapper classes, Popover notes, link toggles, skeleton hydration and an offset smoke test.
 
 To inherit surrounding text color instead of the default red, set `--bible-words-of-jesus: currentColor` on a common ancestor. A host can conditionally color the existing `.wj` hook:
 
@@ -61,7 +59,7 @@ npx shadcn@4.24.1 add VictorUvarov/bible-core/bible-text-skeleton#<tag-or-full-s
 
 The GitHub source syntax is `owner/repo/item#ref`. Pin a tag or full commit SHA; omitting the ref follows the moving default branch. The repository is public and needs no authentication, registry server or committed generated JSON. Verified local and GitHub-source trials are recorded below.
 
-The text item declares `lucide-react` and upstream `popover`. The standalone skeleton item declares upstream `skeleton` and does not need Bible Core. Primitive and utility imports are rewritten to the consumer's configured aliases. Sibling imports remain relative. The registry copies individual files; the workspace barrel is not installed.
+The text item declares `lucide-react` and upstream `popover`. The standalone skeleton item declares upstream `skeleton` and does not need Bible Core. Primitive and utility imports are rewritten to the consumer's configured aliases. Sibling imports remain relative. The registry copies `passage.tsx`, `inlines.tsx` and `types.ts` from `packages/bible-text/src`. Only the styled `bible-text.tsx` wrapper and Radix `bible-footnote.tsx` come from this app. The duplicate renderer is removed. No npm dependency on `@bible-atlas/bible-text` is needed. The workspace barrel is not installed.
 
 With `components="@/components"`, use:
 
@@ -79,7 +77,7 @@ export function Loading() {
 }
 ```
 
-Use `BibleInlines` with a segment's `content` for a single-verse view; collect every segment when a verse spans blocks. See [the demo](./src/App.tsx) and its [invented passage](./src/demo/passage.ts).
+Import `BibleInlines` from the installed `bible-text` wrapper to keep the registry's Popover defaults. Use it with a segment's `content` for a single-verse view; collect every segment when a verse spans blocks. See [the demo](./src/App.tsx) and its [invented passage](./src/demo/passage.ts).
 
 ## React Server Components
 
@@ -98,11 +96,25 @@ pnpm --filter @bible-atlas/ui-react run test
 pnpm run registry:validate
 ```
 
-The app is built into gitignored `packages/ui-react/dist`. The root [registry.json](../../registry.json) is the React registry source. The Svelte registry is kept separate. Both registry schemas and source paths are checked by `registry:validate` with the pinned CLI. For a temporary local trial build outside the repository, from `packages/ui-react`:
+The app is built into gitignored `packages/ui-react/dist`. The root [registry.json](../../registry.json) is the React registry source. The Svelte registry is kept separate. Both registry schemas and source paths are checked by `registry:validate` with the pinned CLI. For a temporary local trial build, use a gitignored scratch directory. From `packages/ui-react`:
 
 ```sh
-pnpm exec shadcn build --cwd ../.. --output /absolute/scratch/directory/r
+pnpm exec shadcn build --cwd ../.. --output /absolute/path/to/bible-core/.dev/workflow/installable-bible-text/scratch/r
 ```
+
+Create a fresh React TypeScript app in the adjacent `scratch/consumer` directory with its own `pnpm-workspace.yaml`. Initialize shadcn with `shadcn init --template vite --base radix --preset nova --yes --no-monorepo`. Install a locally packed Bible Core archive first. Keep `components="@/components"` in `components.json` to verify the existing import path. From `packages/ui-react`, install the built item directly from the local JSON file:
+
+```sh
+pnpm exec shadcn add --yes --cwd /absolute/path/to/bible-core/.dev/workflow/installable-bible-text/scratch/consumer /absolute/path/to/bible-core/.dev/workflow/installable-bible-text/scratch/r/bible-text.json
+```
+
+Use an absolute JSON path if running the CLI from another directory. A registry server is not needed for this local check. Import `BibleText` from `@/components/bible-text` in the consumer and run its TypeScript check. The installed sibling imports retain their explicit source extensions; enable `allowImportingTsExtensions` in the consumer's no-emit TypeScript config.
+
+### Shared-source consumer verification
+
+Verified on **2026-12-11** with **shadcn 4.24.1**, React 19.3.1 and TypeScript 6.0.3 in `.dev/workflow/installable-bible-text/scratch/consumer`. Initialization used the command above, with a locally packed Core 0.1.1 archive and the default components alias. `shadcn add` installed the built local JSON directly. No server was started.
+
+Installed files were `src/components/{bible-text.tsx,passage.tsx,inlines.tsx,types.ts,bible-footnote.tsx}` and `src/components/ui/popover.tsx`. The consumer imported `BibleText` from `@/components/bible-text`. `pnpm exec tsc --noEmit -p tsconfig.json` passed with no edits to installed components. The wrapper's aliases and shared source's relative imports resolved. This check does not verify a pushed Git ref.
 
 ### Verified consumer installation
 

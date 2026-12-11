@@ -124,10 +124,11 @@ All English text can be replaced through props. Pass translated strings for `ver
 Custom renderers must keep these rules, or highlights and selections will be misplaced:
 
 - Do not add text or whitespace inside a verse span. Separator spaces are placed between spans.
-- Keep verse numbers inside `a[data-verse-number]`, so selection code can skip them.
+- Keep verse numbers inside `[data-verse-number]`, so selection code can skip them.
+- Render a presentation space as `span[data-bible-space]` containing one space. It is excluded from offset text.
 - Keep notes zero-width. The default footnote content is portaled out of the text.
 
-The full contract, with the offset rules, is in the [Svelte README](../packages/ui-svelte/README.md#dom-and-offset-contract). The React components follow the same contract.
+The authoritative contract is in the [Bible Text README](../packages/bible-text/README.md#dom-and-offset-contract). Svelte follows its offset rules with `a[data-verse-number]` and `[data-footnote]` markers. See the [Svelte details](../packages/ui-svelte/README.md#dom-and-offset-contract) for custom note snippets.
 
 ## Accessibility
 

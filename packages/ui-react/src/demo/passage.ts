@@ -1,5 +1,5 @@
 import { fromUsj } from "@bible-atlas/bible-core/adapters/usj";
-import type { BibleHighlight } from "../registry/bible-text/types";
+import type { BibleHighlight } from "@/components/types";
 
 export const passage = fromUsj({
   type: "USJ",

@@ -116,7 +116,7 @@ pnpm --filter @bible-atlas/ui-svelte run typecheck
 pnpm --filter @bible-atlas/ui-svelte run test
 ```
 
-`dev`, `build` and `preview` use Vite+. `registry:build` uses the pinned shadcn-svelte CLI and emits gitignored `static/r/*.json`; run it separately before serving the registry. `typecheck` runs SvelteKit sync and svelte-check with warnings denied. UI tests use SSR plus happy-dom. Root build, typecheck and test scripts include all three packages. Neither UI app defines a `test:pack` script, so root pack verification continues to cover only Bible Core.
+`dev`, `build` and `preview` use Vite+. `registry:build` uses the pinned shadcn-svelte CLI and emits gitignored `static/r/*.json`; run it separately before serving the registry. `typecheck` runs SvelteKit sync and svelte-check with warnings denied. UI tests use SSR plus happy-dom. Root build, typecheck and test scripts include all four packages. Neither UI app defines a `test:pack` script. Root pack verification covers Core and Bible Text.
 
 The private [UI React package](../packages/ui-react/README.md) provides:
 
@@ -130,6 +130,11 @@ pnpm run registry:validate
 ```
 
 React `dev`, `build` and `preview` use Vite+ with the React and Tailwind plugins; builds write gitignored `packages/ui-react/dist`. Type checking uses the package's strict JSX config, and tests include `*.test.tsx` with React SSR and happy-dom client/hydration checks. Both registries are checked by `registry:validate` with shadcn 4.24.1. Each registry root is supplied through `--cwd`. Schemas and referenced source paths are checked. The root `registry.json` is read directly for GitHub source installs. Temporary `shadcn build` output is needed only for a local trial. See the package README for that command and the verified custom-alias install. GitHub-source verification requires a pushed ref and remains a separate check.
+
+## Trial archives
+
+Run `pnpm run pack:trial` to build and pack Core and Bible Text into gitignored `.trial/`.
+See [Bible Text installation](../packages/bible-text/README.md#install-for-a-trial) for archive names and consumer setup. No release is published.
 
 ## Building
 

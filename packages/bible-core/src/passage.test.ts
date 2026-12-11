@@ -6,6 +6,7 @@ import {
   resolveVerse,
   selectVerses,
   verseText,
+  validatePassage,
   type Inline,
   type Passage,
   type VerseSegment,
@@ -412,6 +413,101 @@ describe("verse coverage and selection", () => {
 
     expect(decoratePassage(passage, new Map([[12, [range]]]))).toEqual(
       decoratePassage(passage, new Map()),
+    );
+  });
+});
+
+describe("presentation spaces", () => {
+  const space: Inline = { kind: "space" };
+  const content = [text("only"), note, space, text("Son")];
+
+  const passage: Passage = {
+    book: "TEST",
+    chapter: 1,
+    blocks: [
+      { kind: "heading", level: 1, text: "onlySon", content },
+      { kind: "para", verses: [{ verse: 1, start: true, content: content.slice(0, 3) }] },
+      {
+        kind: "poetry",
+        indent: 1,
+        verses: [{ verse: 1, start: false, content: content.slice(3) }],
+      },
+    ],
+  };
+
+  it("omits spaces from text and decorates Son at offsets 4–7", () => {
+    const range = { start: 4, end: 7 };
+
+    const expected = [
+      { kind: "text", text: "only", annotations: [] },
+      note,
+      space,
+      { kind: "text", text: "Son", annotations: [range] },
+    ];
+
+    expect(inlineText(content)).toBe("onlySon");
+    expect(verseText(passage, 1)).toBe("onlySon");
+    expect(decorate(content, [range])).toEqual(expected);
+    expect(decorate(content, [range])[2]).toBe(space);
+
+    const decorated = decoratePassage(passage, new Map([[1, [range]]]));
+
+    const segments = decorated.blocks.flatMap((block) =>
+      block.kind === "para" || block.kind === "poetry" ? block.verses : [],
+    );
+
+    expect(segments.map((segment) => segment.offset)).toEqual([0, 4]);
+    expect(segments.flatMap((segment) => segment.content)).toEqual(expected);
+  });
+
+  it("accepts spaces in verses, headings and nested containers", () => {
+    expect(validatePassage(passage)).toEqual([]);
+
+    expect(
+      validatePassage({
+        ...passage,
+        blocks: [
+          {
+            kind: "para",
+            verses: [{ verse: 1, start: true, content: [{ kind: "em", children: content }] }],
+          },
+        ],
+      }),
+    ).toEqual([]);
+
+    expect(inlineText([{ kind: "em", children: content }])).toBe("onlySon");
+  });
+
+  it("keeps text, annotations and segment offsets unchanged without presentation spaces", () => {
+    const withoutSpaces: Passage = {
+      ...passage,
+      blocks: passage.blocks.map((block) =>
+        block.kind === "para" || block.kind === "poetry"
+          ? {
+              ...block,
+              verses: block.verses.map((segment) => ({
+                ...segment,
+                content: segment.content.filter((node) => node.kind !== "space"),
+              })),
+            }
+          : block,
+      ),
+    };
+
+    const ranges = new Map([[1, [{ start: 4, end: 7 }]]]);
+
+    const segments = (value: ReturnType<typeof decoratePassage>) =>
+      value.blocks
+        .flatMap((block) => (block.kind === "para" || block.kind === "poetry" ? block.verses : []))
+        .map((segment) => ({
+          ...segment,
+          content: segment.content.filter((node) => node.kind !== "space"),
+        }));
+
+    expect(verseText(withoutSpaces, 1)).toBe("onlySon");
+
+    expect(segments(decoratePassage(passage, ranges))).toEqual(
+      segments(decoratePassage(withoutSpaces, ranges)),
     );
   });
 });

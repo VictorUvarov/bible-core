@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 import { fromFreeUseBible } from "./freeUseBible.ts";
-import { SourceError, verseText } from "../passage.ts";
+import { SourceError, selectVerses, validatePassage, verseText, type Passage } from "../passage.ts";
 import chapterFixture from "./__fixtures__/free-use-bible.json";
+import john from "./__fixtures__/free-use-bible/bsb-jhn-3.json";
+import psalm from "./__fixtures__/free-use-bible/bsb-psa-23.json";
 
 // Synthetic prose follows the published standard chapter schema; it is not translation text.
 function fixture() {
@@ -377,4 +379,178 @@ it("rejects a repeated verse number at the repeated item", () => {
   expect(() => fromFreeUseBible({ ...source, chapter })).toThrowError(
     new SourceError("Duplicate verse number", "$.chapter.content[1].number"),
   );
+});
+
+describe("presentation spacing", () => {
+  const verseContent = (passage: Passage, verse: number) =>
+    selectVerses(passage, [verse])[0].flatMap((segment) => segment.content);
+
+  const options = { noteSpacing: "presentation" } as const;
+
+  it("emits one space after the note before Son in John 3:16", () => {
+    const passage = fromFreeUseBible(john, undefined, options);
+    const content = verseContent(passage, 16);
+    const noteIndex = content.findIndex((node) => node.kind === "note");
+
+    expect(content[noteIndex + 1]).toEqual({ kind: "space" });
+
+    expect(content[noteIndex + 2]).toMatchObject({
+      kind: "wj",
+      children: [{ kind: "text", text: expect.stringMatching(/^Son/) }],
+    });
+
+    expect(verseText(passage, 16)).toContain("onlySon");
+    expect(validatePassage(passage)).toEqual([]);
+  });
+
+  it("emits a space before the words of Jesus in John 3:3", () => {
+    const passage = fromFreeUseBible(john, undefined, options);
+    const content = verseContent(passage, 3);
+
+    expect(content.slice(0, 3)).toEqual([
+      { kind: "text", text: "Jesus replied," },
+      { kind: "space" },
+      { kind: "wj", children: [{ kind: "text", text: expect.stringMatching(/^“Truly/) }] },
+    ]);
+
+    expect(verseText(passage, 3)).toContain("replied,“Truly");
+  });
+
+  it("adds no presentation space before either poem line in Psalm 23:1", () => {
+    const passage = fromFreeUseBible(psalm, undefined, options);
+    const content = verseContent(passage, 1);
+
+    expect(content.some((node) => node.kind === "space")).toBe(false);
+    expect(selectVerses(passage, [1])[0]).toHaveLength(3);
+    expect(validatePassage(passage)).toEqual([]);
+  });
+
+  it.each([
+    [
+      ["one", "two"],
+      ["text", "text"],
+    ],
+    [
+      ["one", { text: "two" }],
+      ["text", "space", "text"],
+    ],
+    [
+      ["one ", { text: "two" }],
+      ["text", "text"],
+    ],
+    [
+      ["one", { text: " two" }],
+      ["text", "text"],
+    ],
+    [
+      ["one", { noteId: 0 }, { text: "two", wordsOfJesus: true }],
+      ["text", "note", "space", "wj"],
+    ],
+    [
+      [{ noteId: 0 }, { text: "two" }],
+      ["note", "text"],
+    ],
+    [
+      ["one", { noteId: 0 }, "two"],
+      ["text", "note", "space", "text"],
+    ],
+  ])("preserves whitespace and avoids duplicate spaces for %j", (content, kinds) => {
+    const source = fixture();
+    source.chapter.content = [{ type: "verse", number: 1, content }] as never;
+    const passage = fromFreeUseBible(source, undefined, options);
+
+    expect(selectVerses(passage, [1])[0][0].content.map((node) => node.kind)).toEqual(kinds);
+  });
+
+  it("keeps subtitle offset text literal and inserts presentation spaces", () => {
+    const source = fixture();
+    const content = ["one", { text: "two" }, { noteId: 0 }, { text: "three", wordsOfJesus: true }];
+
+    source.chapter.content = [{ type: "hebrew_subtitle", content }] as never;
+    const passage = fromFreeUseBible(source, undefined, options);
+
+    expect(passage.blocks[0]).toMatchObject({
+      kind: "heading",
+      text: "onetwothree",
+      content: [
+        { kind: "text", text: "one" },
+        { kind: "space" },
+        { kind: "text", text: "two" },
+        { kind: "note" },
+        { kind: "space" },
+        { kind: "wj" },
+      ],
+    });
+
+    expect(validatePassage(passage)).toEqual([]);
+  });
+
+  it("keeps separator projection independent from presentation spacing", () => {
+    const source = fixture();
+
+    source.chapter.content = [
+      {
+        type: "verse",
+        number: 1,
+        content: ["one", { noteId: 0 }, "two", { text: "three", poem: 1 }],
+      },
+    ] as never;
+
+    expect(verseText(fromFreeUseBible(source, undefined, options), 1)).toBe("onetwothree");
+
+    expect(
+      verseText(
+        fromFreeUseBible(source, undefined, {
+          ...options,
+          separatorProjection: "simple",
+        }),
+        1,
+      ),
+    ).toBe("onetwo three");
+  });
+
+  it("rejects an unknown note-spacing policy at its option path", () => {
+    expect(() =>
+      fromFreeUseBible(fixture(), undefined, { noteSpacing: "spaces" } as never),
+    ).toThrowError(
+      new SourceError('Expected "restore" or "literal" or "presentation"', "$.options.noteSpacing"),
+    );
+  });
+});
+
+it("matches raw source text for every verse of every bundled standard Free Use Bible fixture", () => {
+  type ChapterFixture = {
+    chapter: {
+      content: {
+        type: string;
+        number?: number;
+        content?: (string | { text?: string })[];
+      }[];
+    };
+  };
+
+  const fixtures = import.meta.glob<ChapterFixture>(
+    [
+      "./__fixtures__/free-use-bible.json",
+      "./__fixtures__/free-use-bible/*.json",
+      "!**/*.simple.json",
+    ],
+    { eager: true, import: "default" },
+  );
+
+  expect(Object.keys(fixtures).length).toBeGreaterThan(0);
+
+  for (const [path, source] of Object.entries(fixtures)) {
+    const passage = fromFreeUseBible(source, undefined, { noteSpacing: "presentation" });
+
+    for (const item of source.chapter.content) {
+      if (item.type !== "verse" || item.number === undefined) continue;
+
+      const rawText = (item.content ?? [])
+        .map((part) => (typeof part === "string" ? part : (part.text ?? "")))
+        .join("");
+
+      expect(verseText(passage, item.number), `${path} verse ${item.number}`).toBe(rawText);
+    }
+  }
 });

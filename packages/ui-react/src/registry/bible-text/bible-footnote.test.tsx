@@ -1,10 +1,11 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { BibleFootnote } from "./bible-footnote";
-import { BibleInlines } from "./bible-inlines";
+import { BibleInlines } from "./bible-text";
 import { BibleText } from "./bible-text";
 import { fixture, renderDocument } from "./test-helpers";
-import type { BibleFootnoteProps, BibleNote } from "./types";
+import type { BibleNote } from "@/components/types";
+import type { BibleFootnoteProps } from "./bible-footnote";
 
 // Closed portals omit their content during SSR. Replace only the content shell
 // to exercise the real recursive renderer and inspect transformed note links.

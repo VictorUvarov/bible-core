@@ -6,8 +6,7 @@ import { chromium } from "playwright";
 export const PAGE_TIMEOUT_MS = 15_000;
 export const TEST_TIMEOUT_MS = 120_000;
 export const MOUNTED_SELECTION_EXCLUDED = "[data-verse-number], [data-footnote]";
-// Mirrors selectionText in packages/ui-react/src/registry/bible-text/test-helpers.tsx.
-export const WJ_SELECTION_EXCLUDED = "a[data-verse-number], button[data-slot=popover-trigger]";
+export const WJ_SELECTION_EXCLUDED = "[data-verse-number], [data-bible-note], [data-bible-space]";
 
 // Runs in the page, using only DOM globals and the explicit exclusion selector.
 export function verseSegments(root, excluded) {

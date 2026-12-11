@@ -1,5 +1,5 @@
 {
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
   // Include standalone maintenance scripts alongside the detected package entry.
-  "entry": ["packages/*/scripts/**"],
+  "entry": ["packages/*/scripts/**", "packages/bible-text/src/index.ts"],
 }

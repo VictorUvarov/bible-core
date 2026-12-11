@@ -93,9 +93,11 @@
       <span data-char={node.marker}>{@render inlines(node.children, red)}</span>
     {:else if node.kind === "break"}
       <br />
+    {:else if node.kind === "space"}
+      <span data-bible-space>{" "}</span>
     {:else if node.kind === "note"}
       {@render noteNode(node)}
-    {:else}
+    {:else if node.kind === "link"}
       {#snippet children()}
         {@render inlines(node.children, red)}
       {/snippet}

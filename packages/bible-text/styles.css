@@ -1,0 +1,45 @@
+:where(.bible-text) {
+  line-height: var(--bible-line-height, 1.75);
+}
+
+:where(.bible-text > * + *) {
+  margin-block-start: 1em;
+}
+
+:where(.bible-segment) {
+  scroll-margin-top: var(--bible-scroll-margin, 6rem);
+}
+
+:where(.bible-wj) {
+  color: var(--bible-words-of-jesus, #b42318);
+}
+
+:where(.bible-verse-number) {
+  color: var(--bible-verse-number-color, #666);
+  font-size: var(--bible-verse-number-size, 0.75em);
+  vertical-align: super;
+  margin-inline-end: var(--bible-verse-number-gap, 0.25em);
+  text-decoration: none;
+  user-select: none;
+}
+
+:where(.bible-poetry) {
+  padding-inline-start: calc(var(--bible-poetry-level, 0) * var(--bible-poetry-indent, 1em));
+}
+
+:where(.bible-heading) {
+  font-weight: 600;
+}
+
+:where(.bible-link) {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+:where(.bible-footnote) {
+  color: inherit;
+  font: inherit;
+  vertical-align: super;
+  font-size: 0.75em;
+  cursor: pointer;
+}

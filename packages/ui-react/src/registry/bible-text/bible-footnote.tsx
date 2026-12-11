@@ -2,7 +2,10 @@
 
 import { MessageCircle } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import type { BibleFootnoteProps } from "./types";
+import type { ReactNode } from "react";
+
+/** Only rendered content and a serialisable label cross the client boundary. */
+export type BibleFootnoteProps = { label?: string; children: ReactNode };
 
 export function BibleFootnote({ label = "Footnote", children }: BibleFootnoteProps) {
   return (

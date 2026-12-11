@@ -1,11 +1,12 @@
 import { Fragment, type ReactNode } from "react";
-import { BibleFootnote } from "./bible-footnote";
-import type { BibleHighlight, BibleInline, BibleInlinesProps, InlineOptions } from "./types";
+import type { BibleHighlight, BibleInline, BibleInlinesProps, InlineOptions } from "./types.ts";
 
 type ResolvedInlineOptions<T extends BibleHighlight> = Required<
-  Pick<InlineOptions<T>, "links" | "linkHref" | "highlightLabel">
+  Pick<InlineOptions<T>, "links" | "linkHref" | "highlightLabel" | "wordsOfJesusClassName">
 > &
-  Pick<InlineOptions<T>, "footnoteLabel" | "renderMark" | "renderNote" | "renderLink">;
+  Pick<InlineOptions<T>, "footnoteLabel" | "renderMark" | "renderNote" | "renderLink"> & {
+    noteId: () => string;
+  };
 
 function defaultMark<T extends BibleHighlight>(
   annotations: T[],
@@ -34,7 +35,12 @@ function textNode<T extends BibleHighlight>(
   options: ResolvedInlineOptions<T>,
   isRed: boolean,
 ): ReactNode {
-  const children = isRed ? <span className="wj">{node.text}</span> : node.text;
+  const children = isRed ? (
+    <span className={options.wordsOfJesusClassName}>{node.text}</span>
+  ) : (
+    node.text
+  );
+
   const annotations = "annotations" in node ? node.annotations : [];
   if (!annotations.length) return children;
 
@@ -53,11 +59,7 @@ function linkNode<T extends BibleHighlight>(
   if (options.renderLink) return options.renderLink(target, children);
 
   return (
-    <a
-      data-entity-link=""
-      href={target}
-      className="text-primary decoration-primary/40 underline-offset-2 hover:underline"
-    >
+    <a data-entity-link="" href={target} className="bible-link">
       {children}
     </a>
   );
@@ -90,7 +92,13 @@ function renderInlines<T extends BibleHighlight>(
       case "break":
         result = <br />;
         break;
-      case "note":
+      case "space":
+        result = <span data-bible-space=""> </span>;
+        break;
+
+      case "note": {
+        const id = options.noteId();
+
         if (options.renderNote) {
           result = options.renderNote(node);
         } else {
@@ -102,13 +110,37 @@ function renderInlines<T extends BibleHighlight>(
               )
             : node.text;
 
-          result = <BibleFootnote label={options.footnoteLabel}>{children}</BibleFootnote>;
+          result = (
+            <>
+              <button
+                type="button"
+                data-footnote=""
+                popoverTarget={id}
+                aria-label={options.footnoteLabel ?? "Footnote"}
+                className="bible-footnote"
+              >
+                ✱
+              </button>
+              <span id={id} popover="auto" className="bible-note-content">
+                {children}
+              </span>
+            </>
+          );
         }
 
+        result = <span data-bible-note="">{result}</span>;
         break;
+      }
+
       case "link":
         result = linkNode(node.href, renderInlines(node.children, options, isRed), options);
         break;
+
+      default: {
+        const exhaustive: never = node;
+
+        throw new Error(`Unknown inline: ${exhaustive}`);
+      }
     }
 
     return <Fragment key={index}>{result}</Fragment>;
@@ -122,18 +154,24 @@ export function BibleInlines<T extends BibleHighlight = BibleHighlight>({
   linkHref = (href) => href,
   highlightLabel = (highlight) => (highlight.hasNote ? "Highlight with note" : "Highlight"),
   footnoteLabel,
+  wordsOfJesusClassName = "bible-wj wj",
   renderMark,
   renderNote,
   renderLink,
+  noteId = (index) => `v0-n${index}`,
 }: BibleInlinesProps<T>) {
+  let noteIndex = 0;
+
   const options = {
     links,
     linkHref,
     highlightLabel,
     footnoteLabel,
+    wordsOfJesusClassName,
     renderMark,
     renderNote,
     renderLink,
+    noteId: () => noteId(++noteIndex),
   };
 
   return renderInlines(content, options, red);

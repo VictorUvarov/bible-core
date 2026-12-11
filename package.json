@@ -18,7 +18,8 @@
     "test:release": "node --test scripts/release-tree.test.mjs scripts/git-release.test.mjs scripts/release-workflow.test.mjs",
     "test:git": "node packages/bible-core/scripts/test-git.mjs",
     "registry:validate": "pnpm --filter @bible-atlas/ui-react exec shadcn registry validate --cwd ../.. && pnpm --filter @bible-atlas/ui-react exec shadcn registry validate --cwd ../ui-svelte",
-    "test:registry-install": "node packages/ui-svelte/scripts/test-registry-install.mjs"
+    "test:registry-install": "node packages/ui-svelte/scripts/test-registry-install.mjs",
+    "pack:trial": "pnpm --filter @bible-atlas/bible-core run build && pnpm --filter @bible-atlas/bible-text run build && pnpm --dir packages/bible-core pack --pack-destination ../../.trial && pnpm --dir packages/bible-text pack --pack-destination ../../.trial"
   },
   "devDependencies": {
     "@stylistic/eslint-plugin": "6.0.1",

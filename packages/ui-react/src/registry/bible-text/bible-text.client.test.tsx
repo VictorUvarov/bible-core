@@ -24,16 +24,12 @@ function container() {
 }
 
 describe("client rendering", () => {
-  it("preserves every segment's UTF-16 offsets without SSR comment nodes", async () => {
-    const { passage, highlights, verses } = fixture();
+  it("opens the default note in a portaled Popover", async () => {
+    const { passage, highlights } = fixture();
     const host = container();
     const root = createRoot(host);
     roots.push(root);
     await act(() => root.render(<BibleText passage={passage} highlights={highlights} />));
-    expect(host.innerHTML).not.toContain("<!--");
-
-    expectVerseOffsets(host, passage, verses);
-
     const trigger = host.querySelector("button")!;
     expect(trigger.textContent).toBe("");
     await act(() => trigger.click());
@@ -64,7 +60,9 @@ describe("client rendering", () => {
 
     const before = snapshot();
     expectVerseOffsets(host, passage, verses);
-    expect(host.querySelector(".wj")).not.toBeNull();
+    const wordsOfJesus = [...host.querySelectorAll(".wj")];
+    expect(wordsOfJesus.map((node) => node.className)).toEqual(["wj", "wj"]);
+    expect(wordsOfJesus.map((node) => node.textContent).join("")).toBe("glow");
     expect(initial.some((node) => node.matches("mark"))).toBe(true);
     expect(initial.some((node) => node.matches("button[data-footnote]"))).toBe(true);
     expect(host.querySelectorAll("a[data-entity-link]")).toHaveLength(1);
