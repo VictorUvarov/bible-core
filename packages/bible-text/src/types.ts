@@ -5,7 +5,7 @@ import type {
   Inline,
   Passage,
 } from "@bible-atlas/bible-core/passage";
-import type { ComponentPropsWithoutRef, MouseEvent, ReactNode } from "react";
+import type { ComponentPropsWithoutRef, CSSProperties, MouseEvent, ReactNode } from "react";
 
 /** Host annotations use verse-relative, half-open UTF-16 offsets. */
 export type BibleHighlight = {
@@ -44,7 +44,8 @@ export type BibleVerseTarget<T extends BibleHighlight = BibleHighlight> = {
   segment: BibleSegment<T>;
 };
 
-export type BibleSegmentProps = ComponentPropsWithoutRef<"span"> & {
+export type BibleSegmentProps = Omit<ComponentPropsWithoutRef<"span">, "style"> & {
+  style?: CSSProperties;
   [attribute: `data-${string}`]: unknown;
 };
 

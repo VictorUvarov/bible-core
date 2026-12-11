@@ -1,5 +1,5 @@
 import { fromUsj } from "@bible-atlas/bible-core/adapters/usj";
-import { verseText } from "@bible-atlas/bible-core/passage";
+import { decoratePassage, inlineText, verseText } from "@bible-atlas/bible-core/passage";
 import { Window } from "happy-dom";
 import { renderToString } from "react-dom/server";
 import type { ReactNode } from "react";
@@ -139,14 +139,26 @@ export function expectVerseOffsets(
   passage: Passage,
   verses: readonly number[] = fixtureVerses,
 ): void {
+  const coreSegments = decoratePassage(passage, new Map()).blocks.flatMap((block) =>
+    block.kind === "para" || block.kind === "poetry"
+      ? block.verses
+      : block.kind === "table"
+        ? block.rows.flatMap((row) => row.cells.flatMap((cell) => cell.verses))
+        : [],
+  );
+
   for (const verse of verses) {
     const expected = verseText(passage, verse);
     const segments = [...root.querySelectorAll(`[data-verse="${verse}"]`)];
     expect(segments.length).toBeGreaterThan(0);
+    const expectedSegments = coreSegments.filter((segment) => segment.verse === verse);
+    expect(segments).toHaveLength(expectedSegments.length);
     let offset = 0;
 
-    for (const span of segments) {
+    for (const [index, span] of segments.entries()) {
       const text = selectionText(span);
+      expect(Number(span.getAttribute("data-offset"))).toBe(expectedSegments[index].offset);
+      expect(text).toBe(inlineText(expectedSegments[index].content));
       expect(Number(span.getAttribute("data-offset"))).toBe(offset);
       expect(text).toBe(expected.slice(offset, offset + text.length));
       offset += text.length;
