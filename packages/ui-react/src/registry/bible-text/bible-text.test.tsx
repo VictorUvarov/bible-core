@@ -35,7 +35,7 @@ describe("BibleText", () => {
 
     const poetry = [...document.querySelectorAll('[data-verse="13"]')];
 
-    expect(poetry.map(selectionText)).toEqual([
+    expect(poetry.map((segment) => selectionText(segment))).toEqual([
       "Paper 🌙 birds ascend, ",
       "silver shadows bend, ",
       "and every story ends.",
@@ -319,7 +319,9 @@ describe("host renderers", () => {
 
     for (const verse of fixtureVerses) {
       expect(
-        [...document.querySelectorAll(`[data-verse="${verse}"]`)].map(selectionText).join(""),
+        [...document.querySelectorAll(`[data-verse="${verse}"]`)]
+          .map((segment) => selectionText(segment))
+          .join(""),
       ).toBe(verseText(passage, verse));
     }
   });

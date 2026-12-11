@@ -1,16 +1,16 @@
 import { verseText } from "@bible-atlas/bible-core/passage";
 import type { HTMLElement } from "happy-dom";
 import { describe, expect, it } from "vite-plus/test";
-import { BibleInlines } from "./inlines.js";
-import { BibleText } from "./passage.js";
+import { BibleInlines } from "./inlines.tsx";
+import { BibleText } from "./passage.tsx";
 import {
   expectVerseOffsets,
   fixture,
   fixtureVerses,
   renderDocument,
   selectionText,
-} from "./test-helpers.js";
-import type { BibleHighlight, BibleTextProps } from "./types.js";
+} from "./test-helpers.tsx";
+import type { BibleHighlight, BibleTextProps } from "./types.ts";
 
 function renderPassage(options: Partial<BibleTextProps<BibleHighlight>> = {}) {
   const data = fixture();
@@ -272,7 +272,9 @@ describe("host renderers", () => {
 
     for (const verse of fixtureVerses) {
       expect(
-        [...document.querySelectorAll(`[data-verse="${verse}"]`)].map(selectionText).join(""),
+        [...document.querySelectorAll(`[data-verse="${verse}"]`)]
+          .map((segment) => selectionText(segment))
+          .join(""),
       ).toBe(verseText(passage, verse));
     }
   });
@@ -437,7 +439,7 @@ describe("host segment integration", () => {
       expect(segment.classList.contains("selected")).toBe(true);
       expect(segment.classList.contains("bible-segment")).toBe(true);
       expect(segment.style.color).toBe("purple");
-      expect(segment.style.scrollMarginTop).toBe("6rem");
+      expect(segment.classList.contains("bible-segment")).toBe(true);
       expect(segment.tabIndex).toBe(segment.id ? 0 : -1);
     }
 

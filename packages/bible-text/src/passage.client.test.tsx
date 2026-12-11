@@ -3,8 +3,8 @@ import { act, StrictMode } from "react";
 import { createRoot, hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { BibleText } from "./passage.js";
-import { expectVerseOffsets, fixture, selectionText } from "./test-helpers.js";
+import { BibleText } from "./passage.tsx";
+import { expectVerseOffsets, fixture, selectionText } from "./test-helpers.tsx";
 
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 const roots: Root[] = [];

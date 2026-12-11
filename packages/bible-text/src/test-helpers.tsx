@@ -5,7 +5,7 @@ import { renderToString } from "react-dom/server";
 import type { ReactNode } from "react";
 import type { Passage } from "@bible-atlas/bible-core/passage";
 import { afterEach, expect } from "vite-plus/test";
-import type { BibleHighlight } from "./types.js";
+import type { BibleHighlight } from "./types.ts";
 
 export const fixtureVerses = [11, 13, 14, 15] as const;
 
@@ -110,7 +110,12 @@ afterEach(async () => {
 });
 
 // Collect offset text, excluding presentation-only descendants.
-export function selectionText(element: { ownerDocument: unknown }): string {
+export const OFFSET_EXCLUDED = "[data-verse-number], [data-bible-note], [data-bible-space]";
+
+export function selectionText(
+  element: { ownerDocument: unknown },
+  excluded = OFFSET_EXCLUDED,
+): string {
   const document = element.ownerDocument as Document;
 
   const walker = document.createTreeWalker(
@@ -122,8 +127,7 @@ export function selectionText(element: { ownerDocument: unknown }): string {
   let node = walker.nextNode();
 
   while (node) {
-    if (!node.parentElement?.closest("[data-verse-number], [data-bible-note], [data-bible-space]"))
-      text += node.textContent;
+    if (!node.parentElement?.closest(excluded)) text += node.textContent;
     node = walker.nextNode();
   }
 
@@ -164,7 +168,7 @@ export function expectVerseOffsets(
       offset += text.length;
     }
 
-    expect(segments.map(selectionText).join("")).toBe(expected);
+    expect(segments.map((segment) => selectionText(segment)).join("")).toBe(expected);
     expect(offset).toBe(expected.length);
   }
 }
