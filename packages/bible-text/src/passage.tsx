@@ -28,6 +28,17 @@ function segmentKey(verse: number | string | null, offset: number | string | nul
   return `${verse}:${offset}`;
 }
 
+function countNotes(nodes: readonly BibleInline[]): number {
+  let total = 0;
+
+  for (const node of nodes) {
+    if (node.kind === "note") total += 1 + countNotes(node.content ?? []);
+    else if ("children" in node) total += countNotes(node.children);
+  }
+
+  return total;
+}
+
 export function BibleText<T extends BibleHighlight = BibleHighlight>({
   passage,
   highlights = new Map(),
@@ -60,20 +71,7 @@ export function BibleText<T extends BibleHighlight = BibleHighlight>({
   function noteIds(verse: number, content: readonly BibleInline<T>[]) {
     const start = noteCounts.get(verse) ?? 0;
 
-    function count(nodes: readonly BibleInline<T>[]): number {
-      return nodes.reduce(
-        (total, node) =>
-          total +
-          (node.kind === "note"
-            ? 1 + (node.content ? count(node.content) : 0)
-            : "children" in node
-              ? count(node.children)
-              : 0),
-        0,
-      );
-    }
-
-    noteCounts.set(verse, start + count(content));
+    noteCounts.set(verse, start + countNotes(content));
 
     return (index: number) => `${idPrefix}${verse}-n${start + index}`;
   }
@@ -165,6 +163,7 @@ export function BibleText<T extends BibleHighlight = BibleHighlight>({
       {decorated.blocks.map((block, index) => {
         switch (block.kind) {
           case "heading": {
+            // Headings have no verse; negative block indices keep note IDs distinct from verse notes.
             const Heading = block.level <= 1 ? "h2" : "h3";
 
             return renderHeading ? (
