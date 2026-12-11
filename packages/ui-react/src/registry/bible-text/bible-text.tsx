@@ -13,6 +13,7 @@ import { BibleFootnote } from "./bible-footnote";
 function inlineOptions<T extends BibleHighlight>(options: InlineOptions<T>): InlineOptions<T> {
   return {
     ...options,
+    wordsOfJesusClassName: "wj",
     renderNote:
       options.renderNote ??
       ((note) => (
@@ -24,6 +25,7 @@ function inlineOptions<T extends BibleHighlight>(options: InlineOptions<T>): Inl
                 linkHref: options.linkHref,
                 renderLink: options.renderLink,
                 footnoteLabel: options.footnoteLabel,
+                wordsOfJesusClassName: "wj",
               })
             : note.text}
         </BibleFootnote>

@@ -75,13 +75,14 @@ is required. Public types are exported from the package root.
 | `renderLink(href, children)`                            | Host link markup. Preserve the supplied children.                                                                  |
 | `renderHeading(block)`                                  | Host heading markup. Return `null` to hide headings.                                                               |
 | `links`, `linkHref(href)`                               | Enable links (default `true`) and transform destinations.                                                          |
+| `wordsOfJesusClassName`                                 | Replace the default `bible-wj wj` classes. The copy-in registry uses `wj`.                                         |
 | `highlightLabel(highlight)`, `footnoteLabel`            | Accessible labels for default highlights and note triggers.                                                        |
 | `idPrefix`                                              | Verse/note ID prefix, default `v`. Use a distinct prefix for each passage on a page.                               |
 | `verseHref(verse)`                                      | Number destination, default `#v${verse}`. Adjust it when changing the prefix.                                      |
 | `verseLabel(segment)`, `verseAriaLabel(label, segment)` | Visible and accessible verse labels; bridges default to ranges.                                                    |
 
 `BibleInlines` accepts `content`, the inline options above (`links`, `linkHref`,
-labels and note/mark/link renderers), `red` and `noteId(index)`. Standalone note
+labels, `wordsOfJesusClassName` and note/mark/link renderers), `red` and `noteId(index)`. Standalone note
 IDs default to `v0-nN`; provide `noteId` for multiple standalone trees.
 The [Preact chapter example](./examples/preact-chapter.tsx) shows a highlight,
 a host note and a verse click callback.

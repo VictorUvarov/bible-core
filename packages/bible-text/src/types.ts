@@ -25,6 +25,8 @@ export type InlineOptions<T extends BibleHighlight = BibleHighlight> = {
   linkHref?: (href: string) => string;
   highlightLabel?: (highlight: T) => string | undefined;
   footnoteLabel?: string;
+  /** Replace the default words-of-Jesus classes (bible-wj wj). */
+  wordsOfJesusClassName?: string;
   renderMark?: (annotations: T[], children: ReactNode) => ReactNode;
   renderNote?: (note: BibleNote) => ReactNode;
   renderLink?: (href: string, children: ReactNode) => ReactNode;

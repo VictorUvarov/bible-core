@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import type { BibleHighlight, BibleInline, BibleInlinesProps, InlineOptions } from "./types.ts";
 
 type ResolvedInlineOptions<T extends BibleHighlight> = Required<
-  Pick<InlineOptions<T>, "links" | "linkHref" | "highlightLabel">
+  Pick<InlineOptions<T>, "links" | "linkHref" | "highlightLabel" | "wordsOfJesusClassName">
 > &
   Pick<InlineOptions<T>, "footnoteLabel" | "renderMark" | "renderNote" | "renderLink"> & {
     noteId: () => string;
@@ -35,7 +35,12 @@ function textNode<T extends BibleHighlight>(
   options: ResolvedInlineOptions<T>,
   isRed: boolean,
 ): ReactNode {
-  const children = isRed ? <span className="bible-wj wj">{node.text}</span> : node.text;
+  const children = isRed ? (
+    <span className={options.wordsOfJesusClassName}>{node.text}</span>
+  ) : (
+    node.text
+  );
+
   const annotations = "annotations" in node ? node.annotations : [];
   if (!annotations.length) return children;
 
@@ -149,6 +154,7 @@ export function BibleInlines<T extends BibleHighlight = BibleHighlight>({
   linkHref = (href) => href,
   highlightLabel = (highlight) => (highlight.hasNote ? "Highlight with note" : "Highlight"),
   footnoteLabel,
+  wordsOfJesusClassName = "bible-wj wj",
   renderMark,
   renderNote,
   renderLink,
@@ -161,6 +167,7 @@ export function BibleInlines<T extends BibleHighlight = BibleHighlight>({
     linkHref,
     highlightLabel,
     footnoteLabel,
+    wordsOfJesusClassName,
     renderMark,
     renderNote,
     renderLink,

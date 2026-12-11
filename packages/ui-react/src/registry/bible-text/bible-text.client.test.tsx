@@ -64,7 +64,9 @@ describe("client rendering", () => {
 
     const before = snapshot();
     expectVerseOffsets(host, passage, verses);
-    expect(host.querySelector(".wj")).not.toBeNull();
+    const wordsOfJesus = [...host.querySelectorAll(".wj")];
+    expect(wordsOfJesus.map((node) => node.className)).toEqual(["wj", "wj"]);
+    expect(wordsOfJesus.map((node) => node.textContent).join("")).toBe("glow");
     expect(initial.some((node) => node.matches("mark"))).toBe(true);
     expect(initial.some((node) => node.matches("button[data-footnote]"))).toBe(true);
     expect(host.querySelectorAll("a[data-entity-link]")).toHaveLength(1);

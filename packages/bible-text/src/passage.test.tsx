@@ -220,7 +220,10 @@ describe("BibleInlines", () => {
     expect(document.querySelector("[data-verse-number]")).toBeNull();
     expect(document.querySelector("em")?.textContent).toBe("bright ");
     expect(document.querySelector("[data-char='nd']")?.textContent).toBe("lanterns ");
-    expect(document.querySelector(".bible-wj")?.textContent).toBe("glow");
+
+    expect(document.querySelector(".bible-wj")?.outerHTML).toBe(
+      '<span class="bible-wj wj">glow</span>',
+    );
 
     expect(document.querySelector("a[data-entity-link]")?.getAttribute("href")).toBe(
       "/places/garden",

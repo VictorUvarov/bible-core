@@ -12,6 +12,7 @@ import {
   selectionText,
 } from "./test-helpers";
 import type { BibleHighlight, BibleTextProps } from "@/components/types";
+import { passage as demoPassage } from "../../demo/passage";
 
 function renderPassage(options: Partial<BibleTextProps<BibleHighlight>> = {}) {
   const data = fixture();
@@ -24,6 +25,29 @@ function renderPassage(options: Partial<BibleTextProps<BibleHighlight>> = {}) {
 }
 
 describe("BibleText", () => {
+  it("keeps the registry's exact words-of-Jesus markup and demo offsets", () => {
+    const document = renderDocument(<BibleText passage={demoPassage} />);
+    expect(document.querySelector('article[data-slot="bible-text"]')).not.toBeNull();
+
+    expect([...document.querySelectorAll(".wj")].map((node) => node.outerHTML)).toEqual([
+      '<span class="wj">across the garden</span>',
+    ]);
+
+    const poetry = [...document.querySelectorAll('[data-verse="13"]')];
+
+    expect(poetry.map(selectionText)).toEqual([
+      "Paper 🌙 birds ascend, ",
+      "silver shadows bend, ",
+      "and every story ends.",
+    ]);
+
+    expect(poetry.map((node) => Number(node.getAttribute("data-offset")))).toEqual([
+      0,
+      "Paper 🌙 birds ascend, ".length,
+      "Paper 🌙 birds ascend, silver shadows bend, ".length,
+    ]);
+  });
+
   it("gives only the first segment of each verse a unique ID and number link", () => {
     const { document } = renderPassage();
     const spans = [...document.querySelectorAll("span[data-verse]")];
@@ -221,7 +245,7 @@ describe("BibleInlines", () => {
     expect(document.querySelector("[data-verse-number]")).toBeNull();
     expect(document.querySelector("em")?.textContent).toBe("bright ");
     expect(document.querySelector("[data-char='nd']")?.textContent).toBe("lanterns ");
-    expect(document.querySelector(".wj")?.textContent).toBe("glow");
+    expect(document.querySelector(".wj")?.outerHTML).toBe('<span class="wj">glow</span>');
 
     expect(document.querySelector("a[data-entity-link]")?.getAttribute("href")).toBe(
       "/places/garden",
