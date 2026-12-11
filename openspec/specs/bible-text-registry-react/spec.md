@@ -41,7 +41,7 @@ Each verse segment SHALL render as a `span` with `data-verse` set to its start v
 
 ### Requirement: Text offset invariant
 
-For every verse span, the non-empty text nodes inside it, excluding the verse-number link and footnote markers, SHALL concatenate to exactly the visible text of that segment. Concatenating every span of a verse in document order SHALL equal Bible Core's `verseText` for that verse. Highlights, links, words of Jesus and footnotes SHALL NOT add or remove characters. This SHALL hold for both server-rendered and client-rendered output.
+For every verse span, the non-empty text nodes inside it, excluding descendants of the verse-number element, note elements (`[data-bible-note]`) and presentation spaces (`[data-bible-space]`), SHALL concatenate to exactly the visible text of that segment. Concatenating every span of a verse in document order SHALL equal Bible Core's `verseText` for that verse. Highlights, links, words of Jesus, footnotes, presentation spaces and host-rendered notes SHALL NOT add or remove characters. This SHALL hold for both server-rendered and client-rendered output.
 
 #### Scenario: Decorated verse
 
@@ -52,6 +52,11 @@ For every verse span, the non-empty text nodes inside it, excluding the verse-nu
 
 - **WHEN** a passage is rendered to an HTML string on the server and parsed into a DOM
 - **THEN** the offset invariant holds, ignoring comment nodes the renderer inserts between adjacent text
+
+#### Scenario: Presentation space
+
+- **WHEN** a verse containing a `space` inline is rendered
+- **THEN** a `[data-bible-space]` element containing one space is present, and the collected text still equals `verseText(passage, verse)`
 
 ### Requirement: Highlights
 
@@ -129,7 +134,7 @@ The registry SHALL provide a loading placeholder that announces itself as busy t
 
 ### Requirement: Registry distribution
 
-The repository SHALL be a shadcn GitHub source registry: a `registry.json` at the repository root SHALL define a `bible-text` item (the passage, inline and footnote components with shared types) and a `bible-text-skeleton` item, with source paths in the React UI package. Consumers SHALL be able to install either item from a pinned Git ref with no registry server or committed generated JSON. Items SHALL declare upstream shadcn primitives as registry dependencies and npm packages as dependencies. Items SHALL document that Bible Core must be installed from its Git release. Installed files SHALL import primitives and utilities through the consumer's configured aliases, and imports between an item's own files SHALL resolve after installation.
+The repository SHALL be a shadcn GitHub source registry: a `registry.json` at the repository root SHALL define a `bible-text` item (the passage, inline and footnote components with shared types) and a `bible-text-skeleton` item. The `bible-text` item's renderer files SHALL be sourced from the installable Bible Text package, so the repository keeps one renderer implementation. Only the popover footnote and the registry's styled wrapper SHALL come from the React UI package. Consumers SHALL be able to install either item from a pinned Git ref with no registry server or committed generated JSON, and SHALL keep importing the passage component from the same installed path as before. Items SHALL declare upstream shadcn primitives as registry dependencies and npm packages as dependencies. Items SHALL document that Bible Core must be installed from its Git release. Installed files SHALL import primitives and utilities through the consumer's configured aliases, and imports between an item's own files SHALL resolve after installation.
 
 #### Scenario: Validate the registry
 
@@ -146,14 +151,19 @@ The repository SHALL be a shadcn GitHub source registry: a `registry.json` at th
 - **WHEN** a consumer installs with a tag or full commit SHA
 - **THEN** the installed source is the source at that ref, whatever is on the default branch
 
+#### Scenario: Single renderer source
+
+- **WHEN** the registry's `bible-text` item is inspected
+- **THEN** its passage and inline renderer files are paths inside the Bible Text package, and no other copy of that renderer exists in the repository
+
 ### Requirement: Workspace verification
 
-The React UI package SHALL take part in the root `build`, `typecheck`, `lint`, `format:check` and `test` commands, with automated tests covering the markup contract, the offset invariant, highlights, link toggling, ID prefixes and the skeleton. All dependencies in its manifest SHALL be pinned to exact versions.
+The React UI package and the Bible Text package SHALL take part in the root `build`, `typecheck`, `lint`, `format:check` and `test` commands. Automated tests SHALL cover the markup contract, the offset invariant, highlights, link toggling, ID prefixes and the skeleton, together with the registry wrapper's popover footnote. All dependencies in their manifests SHALL be pinned to exact versions.
 
 #### Scenario: Root checks
 
 - **WHEN** a contributor runs the root verification commands
-- **THEN** the React UI package is built, type checked and tested, and any failure gives a nonzero exit status
+- **THEN** both packages are built, type checked and tested, and any failure gives a nonzero exit status
 
 ### Requirement: Styling hooks
 
