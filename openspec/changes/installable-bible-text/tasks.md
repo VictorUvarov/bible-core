@@ -26,9 +26,9 @@
 
 ## 5. Trial artifact and docs
 
-- [ ] 5.1 Add a root `pack:trial` script that builds and packs Core and Bible Text into a gitignored `.trial/`. Verify by installing both tarballs into a fresh pnpm project in the scratch directory, with Core pinned by override, and rendering the example chapter.
-- [ ] 5.2 Write `packages/bible-text/README.md`: install and import commands, required and optional styles, props, and the DOM and offset contract with a worked example that maps a DOM position to a verse offset. Verify that its TypeScript examples type-check.
-- [ ] 5.3 Add a "Trying one chapter" section to `docs/integrations/seed-bible.md`. It covers:
+- [x] 5.1 Add a root `pack:trial` script that builds and packs Core and Bible Text into a gitignored `.trial/`. Verify by installing both tarballs into a fresh pnpm project in the scratch directory, with Core pinned by override, and rendering the example chapter.
+- [x] 5.2 Write `packages/bible-text/README.md`: install and import commands, required and optional styles, props, and the DOM and offset contract with a worked example that maps a DOM position to a verse offset. Verify that its TypeScript examples type-check.
+- [x] 5.3 Add a "Trying one chapter" section to `docs/integrations/seed-bible.md`. It covers:
   - exact Seed install steps (tarball `file:` dependency and Core override);
   - the adapter call (`noteSpacing: "presentation"`);
   - the Seed functions a trial replaces (`splitVerseIntoSegments`, `reorderFootnoteBeforeLineBreak`, `getPoemIndentLevel`, `isLineBreakPart`, `isFootnotePart`, `getInlineText`, `getVersePlainText`, `renderInlineContent`, the verse-node and entry loop of `renderChapterContent`);
@@ -39,8 +39,8 @@
 
 ## 6. Final verification and report
 
-- [ ] 6.1 Run root `build`, `typecheck`, `lint`, `format:check`, `test`, `test:pack` and `registry:validate`, plus `openspec validate installable-bible-text --strict`. Verify that all pass, and report any failure with its output.
-- [ ] 6.2 Report line counts from `git diff --stat` and `wc`:
+- [x] 6.1 Run root `build`, `typecheck`, `lint`, `format:check`, `test`, `test:pack` and `registry:validate`, plus `openspec validate installable-bible-text --strict`. Verify that all pass, and report any failure with its output.
+- [x] 6.2 Report line counts from `git diff --stat` and `wc`:
   - Core production lines added;
   - package production lines, split into moved and new;
   - registry wrapper lines;
