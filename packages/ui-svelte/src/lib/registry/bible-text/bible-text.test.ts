@@ -402,3 +402,21 @@ describe("styling hooks", () => {
     expect(renderPassage().document.querySelector("article")?.hasAttribute("dir")).toBe(false);
   });
 });
+
+it("Presentation space", () => {
+  const { passage, content } = fixture();
+  content.push({ kind: "space" }, { kind: "text", text: "Son" });
+  const document = parse(render(BibleText, { props: { passage } }).body);
+  expect(document.querySelector("[data-bible-space]")?.textContent).toBe(" ");
+
+  expectVerseOffsets(
+    document,
+    passage,
+    [11, 13, 14, 15],
+    "[data-verse-number], [data-bible-space]",
+  );
+
+  expect(
+    selectionText(document.querySelector("#v11")!, "[data-verse-number], [data-bible-space]"),
+  ).toBe(verseText(passage, 11));
+});
