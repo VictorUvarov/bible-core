@@ -17,6 +17,8 @@ Documentation for the Bible Core workspace is indexed here. Start with the [root
 - [Architecture](./architecture.md): workspace layout, package boundaries, data model and data flow.
 - [Roadmap](./roadmap.md): status, known limitations and planned work.
 
+- [Bible Text package](../packages/bible-text/README.md): installable React/Preact renderer, props and offset contract.
+
 ## Integrations
 
 - [Seed Bible](./integrations/seed-bible.md): integration proposal for Seed Bible and the Free Use Bible API.

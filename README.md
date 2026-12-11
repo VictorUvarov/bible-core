@@ -55,7 +55,7 @@ Bible Core is not published to npm. Choose a published `bible-core-v<version>` t
 pnpm add 'git+https://github.com/VictorUvarov/bible-core.git#bible-core-v<version>'
 ```
 
-Replace `<version>` with a published version, and commit both `package.json` and `pnpm-lock.yaml`. The components are copied into your app with the shadcn CLI. See the [React](./packages/ui-react/README.md#install-into-an-app) and [Svelte](./packages/ui-svelte/README.md#install-into-an-app) instructions.
+Replace `<version>` with a published version, and commit both `package.json` and `pnpm-lock.yaml`. For an installable renderer, use the [Bible Text trial](./packages/bible-text/README.md). Registry components are copied into your app with the shadcn CLI. See the [React](./packages/ui-react/README.md#install-into-an-app) and [Svelte](./packages/ui-svelte/README.md#install-into-an-app) instructions.
 
 Node.js `^22.18.0 || ^24.11.0 || >=26.0.0` is required.
 
@@ -156,7 +156,7 @@ Bible Core is pre-release. The `Passage` model and the component DOM contract ar
 - USFM machine references, such as `JHN.3.16`, are supported. Human-typed references are not parsed.
 - A complete canon with chapters starting at 1 is required for navigation.
 - Word-level data is not supported.
-- Tailwind and shadcn are required by the components.
+- Registry components require Tailwind and shadcn. The installable Bible Text trial has optional plain CSS.
 
 See the [roadmap](./docs/roadmap.md) for planned work.
 
