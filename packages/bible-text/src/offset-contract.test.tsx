@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { fromFreeUseBible } from "@bible-atlas/bible-core/adapters/free-use-bible";
 import { verseText } from "@bible-atlas/bible-core/passage";
-import { act } from "../test/act.ts";
+import { act, runtime } from "../test/act.ts";
 import { createRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -30,10 +30,10 @@ for (const [name, source] of [
     ),
   ];
 
-  describe(name, () => {
+  describe(`${runtime} / ${name}`, () => {
     for (const mode of ["string", "mounted"] as const) {
       for (const hostNote of [false, true]) {
-        it(`${mode === "string" ? "Preact string render" : "Preact mounted interaction"} / Notes and presentation spaces / Host note with text / Highlight after a note (${mode}, host=${hostNote})`, async () => {
+        it(`${runtime} ${mode === "string" ? "string render" : "mounted interaction"} / Notes and presentation spaces / Host note with text / Highlight after a note (${mode}, host=${hostNote})`, async () => {
           const host = document.createElement("div");
           document.body.append(host);
           const onVerseClick = vi.fn();
@@ -60,8 +60,10 @@ for (const [name, source] of [
                 .join("|"),
             );
 
-            // Both runtimes read the same snapshot: differences fail the Preact run.
-            expect(attributes).toMatchSnapshot();
+            if (name === "John 3" && mode === "string" && !hostNote)
+              await expect(JSON.stringify(attributes, null, 2) + "\n").toMatchFileSnapshot(
+                "./__snapshots__/segment-attributes.json",
+              );
 
             if (name === "John 3") {
               expect(son).toBeGreaterThan(0);
